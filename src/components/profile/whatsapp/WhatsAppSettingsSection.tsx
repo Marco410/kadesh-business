@@ -1,11 +1,15 @@
 "use client";
 
 import { useState } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import FeatureBetaBadge from "kadesh/components/profile/sales/planes/FeatureBetaBadge";
 import { WhatsAppChatsTab } from "./WhatsAppChatsTab";
 import { WhatsAppConfigTab } from "./WhatsAppConfigTab";
 
 type WhatsAppTab = "chats" | "config";
+
+/** `&vista=configuracion` opens Configuración (links, reloads); anything else opens Chats. */
+const CONFIG_VIEW = "configuracion";
 
 export interface WhatsAppSettingsSectionProps {
   companyId: string | null;
@@ -20,16 +24,29 @@ export interface WhatsAppSettingsSectionProps {
 
 /**
  * Contenedor de WhatsApp Business: "Chats" y, si hay permiso, "Configuración".
- * Sin permiso de configurar arranca en Chats.
+ * Siempre arranca en Chats: la configuración se hace una vez y el día a día son los mensajes.
+ * Antes un admin caía en Configuración cada vez que entraba, aunque ya estuviera conectado.
  */
 export function WhatsAppSettingsSection({
   companyId,
   beta = false,
   canConfigure = false,
 }: WhatsAppSettingsSectionProps) {
-  const [tab, setTab] = useState<WhatsAppTab>(
-    canConfigure ? "config" : "chats",
-  );
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const [unreadCount, setUnreadCount] = useState(0);
+
+  const requested: WhatsAppTab =
+    searchParams.get("vista") === CONFIG_VIEW ? "config" : "chats";
+  const activeTab: WhatsAppTab = canConfigure ? requested : "chats";
+
+  const setTab = (next: WhatsAppTab) => {
+    const params = new URLSearchParams(searchParams.toString());
+    if (next === "config") params.set("vista", CONFIG_VIEW);
+    else params.delete("vista");
+    router.replace(`${pathname}?${params.toString()}`, { scroll: false });
+  };
 
   const tabs: Array<{ id: WhatsAppTab; label: string }> = canConfigure
     ? [
@@ -37,9 +54,6 @@ export function WhatsAppSettingsSection({
         { id: "config", label: "Configuración" },
       ]
     : [{ id: "chats", label: "Chats" }];
-
-  const activeTab =
-    !canConfigure && tab === "config" ? "chats" : tab;
 
   return (
     <div className="flex flex-col gap-4">
@@ -59,6 +73,7 @@ export function WhatsAppSettingsSection({
         >
           {tabs.map((item) => {
             const selected = item.id === activeTab;
+            const badge = item.id === "chats" && unreadCount > 0 ? unreadCount : null;
             return (
               <button
                 key={item.id}
@@ -66,13 +81,19 @@ export function WhatsAppSettingsSection({
                 role="tab"
                 aria-selected={selected}
                 onClick={() => setTab(item.id)}
-                className={`h-10 min-w-28 rounded-lg px-4 text-sm font-semibold transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400 ${
+                className={`inline-flex h-10 min-w-28 items-center justify-center gap-2 rounded-lg px-4 text-sm font-semibold transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400 ${
                   selected
                     ? "bg-white text-dash-ink shadow-sm dark:bg-[#3a3a3a]"
                     : "text-dash-muted hover:text-dash-ink"
                 }`}
               >
                 {item.label}
+                {badge ? (
+                  <span className="min-w-5 rounded-full bg-emerald-500 px-1.5 text-center text-[11px] font-semibold leading-5 text-white tabular-nums">
+                    <span className="sr-only">, sin leer: </span>
+                    {badge}
+                  </span>
+                ) : null}
               </button>
             );
           })}
@@ -80,7 +101,12 @@ export function WhatsAppSettingsSection({
       ) : null}
 
       {activeTab === "chats" ? (
-        <WhatsAppChatsTab companyId={companyId} />
+        <WhatsAppChatsTab
+          companyId={companyId}
+          canConfigure={canConfigure}
+          onOpenConfig={() => setTab("config")}
+          onUnreadChange={setUnreadCount}
+        />
       ) : (
         <WhatsAppConfigTab companyId={companyId} beta={beta} />
       )}

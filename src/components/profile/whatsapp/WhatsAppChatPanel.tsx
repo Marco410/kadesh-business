@@ -4,14 +4,15 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { useApolloClient, useMutation, useQuery } from "@apollo/client";
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
+  ArrowDown01Icon,
   Attachment01Icon,
   FileAttachmentIcon,
   SentIcon,
-  Tick02Icon,
-  TickDouble02Icon,
 } from "@hugeicons/core-free-icons";
 import { sileo } from "sileo";
-import { formatDateShort } from "kadesh/utils/format-date";
+import DeliveryTicks from "./DeliveryTicks";
+import WhatsAppText from "./WhatsAppText";
+import { dayKey, formatChatTime, formatDaySeparator } from "./chatFormat";
 import { skipPollWhenHidden, useOnPageVisible } from "kadesh/utils/pageVisibility";
 import {
   BUSINESS_LEAD_WHATSAPP_STATUS_QUERY,
@@ -81,21 +82,6 @@ function templateStatusMessage(templateStatus: string | null): string {
  * plataforma). En ese caso se muestra "Iniciar conversación" en vez del composer.
  */
 /** Junta lotes de mensajes sin repetir ninguno (por id), en orden cronológico. */
-/** WhatsApp-style ticks of a message we sent: ✓ sent, ✓✓ delivered, blue ✓✓ read. */
-function DeliveryTicks({ status }: { status: WhatsAppMessageItem["status"] }) {
-  if (status === "failed" || status === "received") return null;
-  const label = status === "read" ? "Leído" : status === "delivered" ? "Entregado" : "Enviado";
-  return (
-    <span title={label} aria-label={label} className="inline-flex">
-      <HugeiconsIcon
-        icon={status === "sent" ? Tick02Icon : TickDouble02Icon}
-        size={14}
-        className={status === "read" ? "text-sky-500" : "text-dash-muted"}
-      />
-    </span>
-  );
-}
-
 /** Last messages whose ticks the poll keeps re-reading (see `syncNewer`). */
 const TICK_WINDOW = 20;
 
@@ -135,6 +121,9 @@ export default function WhatsAppChatPanel({
   const [justStarted, setJustStarted] = useState(false);
   const [templatePickerOpen, setTemplatePickerOpen] = useState(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const composerRef = useRef<HTMLTextAreaElement | null>(null);
+  const [awayFromBottom, setAwayFromBottom] = useState(false);
+  const [unseenCount, setUnseenCount] = useState(0);
 
   // Los mensajes se traen de a páginas: al abrir, solo los ÚLTIMOS; los anteriores se piden al
   // subir con el scroll. Antes se traían los 200 más viejos y se bajaba con animación hasta el
@@ -228,7 +217,10 @@ export default function WhatsAppChatPanel({
         // Solo baja solo si ya estabas abajo (o si lo mandaste tú): si subiste a leer el
         // historial, un mensaje nuevo no te jala de regreso. Un cambio de palomitas no mueve nada.
         if (hasNew) {
-          scrollIntent.current = forceScroll || isNearBottom() ? "bottom-smooth" : null;
+          const follow = forceScroll || isNearBottom();
+          scrollIntent.current = follow ? "bottom-smooth" : null;
+          // Reading history: count what arrived for the «go to latest» button instead of jumping.
+          if (!follow) setUnseenCount((n) => n + (fresh.length - (newestIndex + 1)));
         }
         setMessages((prev) => mergeMessages(prev, fresh, "end"));
       } catch {
@@ -276,7 +268,23 @@ export default function WhatsAppChatPanel({
 
   const handleScroll = () => {
     const el = scrollRef.current;
-    if (el && el.scrollTop < NEAR_EDGE_PX) void loadOlder();
+    if (!el) return;
+    if (el.scrollTop < NEAR_EDGE_PX) void loadOlder();
+    const away = !isNearBottom();
+    setAwayFromBottom(away);
+    if (!away) setUnseenCount(0);
+  };
+
+  const jumpToLatest = () => {
+    scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" });
+    setUnseenCount(0);
+  };
+
+  /** The composer grows with the text up to ~6 lines, then scrolls (like the phone). */
+  const fitComposer = (el: HTMLTextAreaElement | null) => {
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = `${Math.min(el.scrollHeight, 160)}px`;
   };
 
   useLayoutEffect(() => {
@@ -362,6 +370,7 @@ export default function WhatsAppChatPanel({
         return;
       }
       setDraft("");
+      if (composerRef.current) composerRef.current.style.height = "";
       await syncNewer(true);
     } catch (err) {
       sileo.error({
@@ -383,6 +392,7 @@ export default function WhatsAppChatPanel({
         return;
       }
       setDraft("");
+      if (composerRef.current) composerRef.current.style.height = "";
       await syncNewer(true);
     } catch (err) {
       sileo.error({
@@ -427,10 +437,12 @@ export default function WhatsAppChatPanel({
 
   return (
     <div className={`flex flex-col ${className}`}>
+      <div className="relative flex min-h-0 flex-1 flex-col">
       <div
         ref={scrollRef}
         onScroll={handleScroll}
-        className="flex-1 overflow-y-auto min-h-0 px-4 py-4 space-y-3 bg-dash-surface-2 dark:bg-[#161616]"
+        // Quiet dotted backdrop so bubbles read as objects on a surface, from the panel's own tokens.
+        className="flex-1 overflow-y-auto overscroll-contain min-h-0 px-3 pb-3 pt-1 sm:px-6 bg-dash-surface-2 dark:bg-[#141414] [background-image:radial-gradient(var(--dash-line-strong)_1px,transparent_1px)] [background-size:22px_22px]"
       >
         {hasMore && messages.length > 0 ? (
           <div className="flex justify-center pb-1">
@@ -452,95 +464,157 @@ export default function WhatsAppChatPanel({
             <span className="animate-spin size-8 border-2 border-orange-500 border-t-transparent rounded-full" />
           </div>
         ) : messages.length === 0 ? (
-          <p className="text-sm text-dash-muted py-4 text-center">
-            Todavía no hay mensajes en esta conversación.
-          </p>
+          <div className="flex justify-center py-8">
+            <p className="rounded-full bg-dash-surface/95 px-4 py-1.5 text-sm text-dash-muted shadow-sm">
+              Todavía no hay mensajes en este chat.
+            </p>
+          </div>
         ) : (
-          messages.map((msg: WhatsAppMessageItem) => {
+          messages.map((msg: WhatsAppMessageItem, index: number) => {
+            const previous = index > 0 ? messages[index - 1] : null;
+            const newDay = !previous || dayKey(previous.createdAt) !== dayKey(msg.createdAt);
+            // Consecutive messages from the same side within 5 minutes stack like on the phone:
+            // tighter spacing and only the first one carries the bubble's tail.
+            const continues =
+              !newDay &&
+              previous?.direction === msg.direction &&
+              Date.parse(msg.createdAt) - Date.parse(previous.createdAt) < 5 * 60_000;
+
             const isImported = msg.source === "imported";
             const isTemplate = msg.messageKind === "template";
-            const tags = [
-              isImported ? "importado" : null,
-              isTemplate ? "inicio de conversación" : null,
-              msg.status === "failed" ? "no enviado" : null,
-            ].filter(Boolean);
-            const tagText = tags.length > 0 ? ` · ${tags.join(" · ")}` : "";
+            const isOutbound = msg.direction === "outbound";
+            const failed = msg.status === "failed";
+            const hasImage = msg.mediaType === "image" && Boolean(msg.mediaUrl);
 
-            const mediaContent =
-              msg.mediaType === "image" && msg.mediaUrl ? (
+            const separator = newDay ? (
+              <div className="flex justify-center py-2" role="separator">
+                <span className="rounded-full bg-dash-surface/95 px-3 py-1 text-xs font-medium text-dash-soft shadow-sm backdrop-blur">
+                  {formatDaySeparator(msg.createdAt)}
+                </span>
+              </div>
+            ) : null;
+
+            const meta = (
+              <span className="ml-auto inline-flex shrink-0 translate-y-1 items-center gap-1 pl-3 text-[11px] leading-none text-dash-faint">
+                {isImported ? <span>importado ·</span> : null}
+                <span className="tabular-nums">{formatChatTime(msg.createdAt)}</span>
+                {isOutbound && !isImported ? <DeliveryTicks status={msg.status} size={15} /> : null}
+              </span>
+            );
+
+            const media = hasImage ? (
+              <a
+                href={msg.mediaUrl as string}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="-mx-1.5 -mt-0.5 mb-1.5 block overflow-hidden rounded-xl bg-black/5 dark:bg-white/5"
+                title="Ver imagen completa"
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element -- signed or external URL, shown as sent */}
                 <img
-                  src={msg.mediaUrl}
+                  src={msg.mediaUrl as string}
                   alt={msg.mediaFileName || "Imagen"}
-                  className="mb-1.5 max-h-64 w-full rounded-lg object-cover"
+                  loading="lazy"
+                  // The image arrives after the first scroll: keep the newest message in view.
+                  onLoad={() => {
+                    const el = scrollRef.current;
+                    if (el && !awayFromBottom) el.scrollTop = el.scrollHeight;
+                  }}
+                  className="block h-auto max-h-[22rem] w-full object-cover"
                 />
-              ) : msg.mediaType === "document" && msg.mediaUrl ? (
-                <a
-                  href={msg.mediaUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="mb-1.5 flex items-center gap-2 rounded-lg bg-dash-surface-2 px-3 py-2 text-sm font-medium hover:bg-black/10 dark:hover:bg-white/20"
-                >
-                  <HugeiconsIcon icon={FileAttachmentIcon} size={16} className="shrink-0" />
-                  <span className="truncate">{msg.mediaFileName || "Documento"}</span>
-                </a>
-              ) : null;
+              </a>
+            ) : msg.mediaType === "document" && msg.mediaUrl ? (
+              <a
+                href={msg.mediaUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mb-1.5 flex items-center gap-2.5 rounded-xl bg-black/5 px-3 py-2.5 text-sm font-medium hover:bg-black/10 dark:bg-white/10 dark:hover:bg-white/15"
+              >
+                <HugeiconsIcon icon={FileAttachmentIcon} size={18} className="shrink-0" />
+                <span className="truncate">{msg.mediaFileName || "Documento"}</span>
+              </a>
+            ) : null;
 
             if (msg.direction === "unknown") {
               return (
-                <div key={msg.id} className="flex justify-center">
-                  <div className="max-w-[85%] rounded-2xl border border-dashed border-dash-line bg-white/60 px-4 py-2 text-sm dark:bg-[#2a2a2a]/60">
-                    {msg.senderLabel && (
-                      <p className="text-[10px] font-semibold uppercase tracking-wide text-dash-faint dark:text-[#888]">
-                        {msg.senderLabel}
-                      </p>
-                    )}
-                    {mediaContent}
-                    {msg.body && (
-                      <p className="whitespace-pre-wrap break-words text-dash-ink">
-                        {msg.body}
-                      </p>
-                    )}
-                    <p className="mt-1 text-[10px] text-dash-muted">
-                      {formatDateShort(msg.createdAt)}
-                      {tagText}
-                    </p>
+                <div key={msg.id}>
+                  {separator}
+                  <div className="flex justify-center py-1">
+                    <div className="max-w-[85%] rounded-2xl border border-dashed border-dash-line-strong bg-dash-surface/70 px-3.5 py-2 text-sm">
+                      {msg.senderLabel ? (
+                        <p className="text-[11px] font-semibold text-dash-muted">{msg.senderLabel}</p>
+                      ) : null}
+                      {media}
+                      <div className="flex flex-wrap items-end">
+                        {msg.body ? (
+                          <p className="whitespace-pre-wrap break-words text-dash-ink">
+                            <WhatsAppText text={msg.body} />
+                          </p>
+                        ) : null}
+                        {meta}
+                      </div>
+                    </div>
                   </div>
                 </div>
               );
             }
 
-            const isOutbound = msg.direction === "outbound";
             return (
-              <div
-                key={msg.id}
-                className={`flex ${isOutbound ? "justify-end" : "justify-start"}`}
-              >
+              <div key={msg.id}>
+                {separator}
                 <div
-                  className={`max-w-[80%] rounded-2xl px-4 py-2 text-sm shadow-sm ${
-                    isOutbound
-                      ? "bg-[#DCF8C6] dark:bg-emerald-900/40 text-dash-ink rounded-br-sm"
-                      : "bg-white dark:bg-[#2a2a2a] text-dash-ink rounded-bl-sm"
+                  className={`flex ${isOutbound ? "justify-end" : "justify-start"} ${
+                    continues ? "pt-0.5" : "pt-2"
                   }`}
                 >
-                  {mediaContent}
-                  {msg.body && <p className="whitespace-pre-wrap break-words">{msg.body}</p>}
-                  <p className="mt-1 flex items-center gap-1 text-[10px] text-dash-muted">
-                    <span>
-                      {formatDateShort(msg.createdAt)}
-                      {tagText}
-                    </span>
-                    {isOutbound && !isImported ? <DeliveryTicks status={msg.status} /> : null}
-                  </p>
-                  {msg.status === "failed" && msg.errorMessage ? (
-                    <p className="mt-0.5 text-[10px] text-red-700 dark:text-red-400">
-                      {msg.errorMessage}
-                    </p>
-                  ) : null}
+                  <div
+                    className={`relative px-2.5 pb-1.5 pt-1.5 text-[14.5px] leading-[1.45] text-dash-ink shadow-[0_1px_1px_rgba(0,0,0,0.08)] ${
+                      hasImage ? "w-[min(85%,22rem)]" : "max-w-[85%] md:max-w-[65%]"
+                    } ${
+                      isOutbound
+                        ? `bg-[#d9fdd3] dark:bg-[#144d37] rounded-2xl ${continues ? "" : "rounded-tr-md"}`
+                        : `bg-white dark:bg-[#262626] rounded-2xl ${continues ? "" : "rounded-tl-md"}`
+                    } ${failed ? "ring-1 ring-red-500/60" : ""}`}
+                  >
+                    {isTemplate ? (
+                      <p className="mb-1 text-[11px] font-medium text-dash-muted">Plantilla · inicio de conversación</p>
+                    ) : null}
+                    {media}
+                    <div className="flex flex-wrap items-end">
+                      {msg.body ? (
+                        <p className="min-w-0 whitespace-pre-wrap break-words [overflow-wrap:anywhere]">
+                          <WhatsAppText text={msg.body} />
+                        </p>
+                      ) : null}
+                      {meta}
+                    </div>
+                    {failed ? (
+                      <p className="mt-1 text-xs text-red-700 dark:text-red-300">
+                        No enviado{msg.errorMessage ? `: ${msg.errorMessage}` : ""}
+                      </p>
+                    ) : null}
+                  </div>
                 </div>
               </div>
             );
           })
         )}
+      </div>
+      {awayFromBottom && messages.length > 0 ? (
+        <button
+          type="button"
+          onClick={jumpToLatest}
+          className="absolute bottom-4 right-4 flex size-11 items-center justify-center rounded-full bg-dash-surface text-dash-soft shadow-[0_4px_14px_rgba(0,0,0,0.16)] transition-colors hover:text-dash-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400"
+          aria-label={unseenCount > 0 ? `Ir a lo más reciente (${unseenCount} nuevos)` : "Ir a lo más reciente"}
+        >
+          <HugeiconsIcon icon={ArrowDown01Icon} size={20} />
+          {unseenCount > 0 ? (
+            <span className="absolute -top-1.5 -right-1 min-w-5 rounded-full bg-emerald-500 px-1.5 text-center text-[11px] font-semibold leading-5 text-white tabular-nums">
+              {unseenCount}
+            </span>
+          ) : null}
+        </button>
+      ) : null}
       </div>
 
       {statusLoading && !statusData ? (
@@ -548,7 +622,7 @@ export default function WhatsAppChatPanel({
           <span className="size-5 animate-spin rounded-full border-2 border-orange-500 border-t-transparent" />
         </div>
       ) : canReplyFreely ? (
-        <div className="p-3 border-t border-dash-line flex items-end gap-2 bg-dash-surface">
+        <div className="flex items-end gap-2 border-t border-dash-line bg-dash-surface px-2 py-2.5 sm:px-3">
           <input
             ref={fileInputRef}
             type="file"
@@ -563,14 +637,19 @@ export default function WhatsAppChatPanel({
             type="button"
             onClick={() => fileInputRef.current?.click()}
             disabled={busy}
-            className="inline-flex items-center justify-center rounded-lg p-2.5 text-dash-muted transition-colors hover:bg-dash-hover disabled:cursor-not-allowed disabled:opacity-60"
+            className="inline-flex size-11 shrink-0 items-center justify-center rounded-full text-dash-muted transition-colors hover:bg-dash-hover hover:text-dash-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400 disabled:cursor-not-allowed disabled:opacity-60"
             aria-label="Adjuntar imagen o documento"
+            title="Adjuntar imagen o documento"
           >
             <HugeiconsIcon icon={Attachment01Icon} size={20} />
           </button>
           <textarea
+            ref={composerRef}
             value={draft}
-            onChange={(e) => setDraft(e.target.value)}
+            onChange={(e) => {
+              setDraft(e.target.value);
+              fitComposer(e.target);
+            }}
             onKeyDown={(e) => {
               if (e.key === "Enter" && !e.shiftKey) {
                 e.preventDefault();
@@ -578,15 +657,16 @@ export default function WhatsAppChatPanel({
               }
             }}
             rows={1}
-            placeholder="Escribe un mensaje..."
+            placeholder="Escribe un mensaje"
+            aria-label="Mensaje"
             disabled={busy}
-            className="flex-1 resize-none rounded-lg border border-dash-line bg-dash-surface px-3 py-2 text-sm text-dash-ink placeholder:text-dash-faint focus:outline-none focus:ring-2 focus:ring-orange-500 disabled:opacity-60"
+            className="max-h-40 min-h-11 flex-1 resize-none rounded-3xl border border-transparent bg-dash-surface-2 px-4 py-2.5 text-[14.5px] leading-6 text-dash-ink placeholder:text-dash-faint focus:border-dash-line-strong focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400 disabled:opacity-60"
           />
           <button
             type="button"
             onClick={() => void handleSend()}
             disabled={busy || !draft.trim()}
-            className="inline-flex items-center justify-center rounded-full dash-grad-accent p-2.5 text-white transition-colors hover:shadow-dash-accent-lift disabled:cursor-not-allowed disabled:opacity-60 shadow-dash-accent"
+            className="inline-flex size-11 shrink-0 items-center justify-center rounded-full dash-grad-accent text-white shadow-dash-accent transition-shadow hover:shadow-dash-accent-lift focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400 focus-visible:ring-offset-2 focus-visible:ring-offset-dash-surface disabled:cursor-not-allowed disabled:opacity-50"
             aria-label="Enviar mensaje"
           >
             {sending ? (
