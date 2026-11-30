@@ -120,6 +120,8 @@ export function WhatsAppChatsTab({ companyId }: { companyId: string | null }) {
         lastMessageBody: "",
         lastMessageAt: "",
         lastMessageDirection: "unknown",
+        petPlaceId: null,
+        petPlaceDeclined: null,
         isNew: true,
       });
     }
@@ -296,9 +298,18 @@ export function WhatsAppChatsTab({ companyId }: { companyId: string | null }) {
                       <span className="truncate text-xs text-dash-muted">
                         {preview}
                       </span>
+                      {c.petPlaceDeclined ? (
+                        <span className="w-fit rounded-full bg-red-500/10 px-2 py-0.5 text-[10px] font-semibold text-red-700 dark:text-red-300">
+                          No le interesa
+                        </span>
+                      ) : null}
                       {c.kind === "team" ? (
                         <span className="text-[11px] font-medium text-dash-muted">
                           Chat interno
+                        </span>
+                      ) : c.petPlaceId && c.kind === "phone" ? (
+                        <span className="text-[11px] font-medium text-orange-700 dark:text-orange-400">
+                          Kadesh Pet · invitación a reclamar su ficha
                         </span>
                       ) : c.kind === "phone" ? (
                         <span className="text-[11px] font-medium text-amber-700 dark:text-amber-400">

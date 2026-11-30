@@ -32,6 +32,8 @@ const PET_PLACE_FIELDS = gql`
     claimNotes
     claimedAt
     createdAt
+    whatsappInvitationSentAt
+    whatsappInvitationDeclinedAt
     user {
       id
       name
