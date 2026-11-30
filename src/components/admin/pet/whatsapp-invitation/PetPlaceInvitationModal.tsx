@@ -159,11 +159,15 @@ export default function PetPlaceInvitationModal({
               <p className="whitespace-pre-wrap px-1.5 pt-2 pb-1 text-sm text-[#111b21] dark:text-[#e9edef]">
                 {preview.body ?? "No se pudo leer el texto de la plantilla en Meta."}
               </p>
-              <div className="mt-1 grid grid-cols-1 divide-y divide-black/10 border-t border-black/10 text-center text-sm font-medium text-[#00a5f4] dark:divide-white/10 dark:border-white/10">
-                <span className="py-2">No me interesa</span>
-                {/* The real label is set in Meta's template; here we only show where it goes. */}
-                <span className="py-2">Botón con el link a su ficha</span>
-              </div>
+              {preview.buttons.length > 0 ? (
+                <div className="mt-1 grid grid-cols-1 divide-y divide-black/10 border-t border-black/10 text-center text-sm font-medium text-[#00a5f4] dark:divide-white/10 dark:border-white/10">
+                  {preview.buttons.map((label, index) => (
+                    <span key={`${index}-${label}`} className="py-2">
+                      {label}
+                    </span>
+                  ))}
+                </div>
+              ) : null}
             </div>
           </figure>
 

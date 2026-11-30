@@ -24,6 +24,7 @@ export const PET_PLACE_WHATSAPP_INVITATION_PREVIEW_QUERY = gql`
       link
       imageUrl
       body
+      buttons
     }
   }
 `;
@@ -48,6 +49,8 @@ export type PetPlaceInvitationPreview = {
   link: string | null;
   imageUrl: string;
   body: string | null;
+  /** Button labels of the approved template, in order. */
+  buttons: string[];
 };
 
 export type PetPlaceInvitationPreviewResponse = {
