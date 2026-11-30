@@ -146,7 +146,7 @@ Don't copy these patterns or add load to them. Several need a kadesh-back change
 - **Project picker**: `take: 500`, filtered locally. `src/components/shared/ClientProjectAutocomplete.tsx`. Should follow `ClientLeadAutocomplete`.
 - **Large unpaginated lists**: calendar events `take: 1000` (`sales/google-calendar/queries.ts`), lead statuses `take: 500` (`sales/queries.ts`), company users `take: 300` (`sales/queries.ts`, `sales/workspaces/queries.ts`, `usuarios/queries.ts`).
 - **Operaciones counters keep polling in a hidden tab**: the two `pollInterval: 60_000` in `src/components/admin/AdminDashboard.tsx` lack `skipPollAttempt`.
-- **WhatsApp inbox**: the list comes from the custom `whatsappConversations` resolver in kadesh-back and is polled every 15 s, so its cost per call lives there. Don't add fields to `WHATSAPP_CONVERSATIONS_QUERY` without checking that resolver.
+- **WhatsApp inbox**: the list comes from the custom `whatsappConversations` resolver in kadesh-back and is polled every 15 s, so its cost per call lives there. Don't add fields to `WHATSAPP_CONVERSATIONS_QUERY` without checking that resolver. `petPlaceId` / `petPlaceDeclined` (vet invitations) cost one batched to-one query per poll (`petPlace` of the scanned messages).
 
 ### Checking that a feature adds no load
 

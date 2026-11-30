@@ -3,7 +3,13 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useApolloClient, useMutation, useQuery } from "@apollo/client";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { Attachment01Icon, FileAttachmentIcon, SentIcon } from "@hugeicons/core-free-icons";
+import {
+  Attachment01Icon,
+  FileAttachmentIcon,
+  SentIcon,
+  Tick02Icon,
+  TickDouble02Icon,
+} from "@hugeicons/core-free-icons";
 import { sileo } from "sileo";
 import { formatDateShort } from "kadesh/utils/format-date";
 import { skipPollWhenHidden, useOnPageVisible } from "kadesh/utils/pageVisibility";
@@ -75,15 +81,42 @@ function templateStatusMessage(templateStatus: string | null): string {
  * plataforma). En ese caso se muestra "Iniciar conversación" en vez del composer.
  */
 /** Junta lotes de mensajes sin repetir ninguno (por id), en orden cronológico. */
+/** WhatsApp-style ticks of a message we sent: ✓ sent, ✓✓ delivered, blue ✓✓ read. */
+function DeliveryTicks({ status }: { status: WhatsAppMessageItem["status"] }) {
+  if (status === "failed" || status === "received") return null;
+  const label = status === "read" ? "Leído" : status === "delivered" ? "Entregado" : "Enviado";
+  return (
+    <span title={label} aria-label={label} className="inline-flex">
+      <HugeiconsIcon
+        icon={status === "sent" ? Tick02Icon : TickDouble02Icon}
+        size={14}
+        className={status === "read" ? "text-sky-500" : "text-dash-muted"}
+      />
+    </span>
+  );
+}
+
+/** Last messages whose ticks the poll keeps re-reading (see `syncNewer`). */
+const TICK_WINDOW = 20;
+
+/** Adds unknown messages and refreshes the status of known ones (ticks, «no enviado»). */
 function mergeMessages(
   current: WhatsAppMessageItem[],
   incoming: WhatsAppMessageItem[],
   position: "start" | "end",
 ): WhatsAppMessageItem[] {
+  const byId = new Map(incoming.map((m) => [m.id, m]));
+  let changed = false;
+  const updated = current.map((m) => {
+    const next = byId.get(m.id);
+    if (!next || (next.status === m.status && next.errorMessage === m.errorMessage)) return m;
+    changed = true;
+    return { ...m, status: next.status, errorMessage: next.errorMessage };
+  });
   const known = new Set(current.map((m) => m.id));
   const fresh = incoming.filter((m) => !known.has(m.id));
-  if (fresh.length === 0) return current;
-  return position === "start" ? [...fresh, ...current] : [...current, ...fresh];
+  if (fresh.length === 0) return changed ? updated : current;
+  return position === "start" ? [...fresh, ...updated] : [...updated, ...fresh];
 }
 
 export default function WhatsAppChatPanel({
@@ -154,6 +187,18 @@ export default function WhatsAppChatPanel({
   }, [active, targetId, fetchMessages]);
 
   const newestId = messages[messages.length - 1]?.id ?? null;
+  // Oldest recent message of ours still waiting for a tick (sent/delivered): the poll starts
+  // there instead of after the newest one, so the same single request also brings its new
+  // status. Bounded to the last TICK_WINDOW messages.
+  const tickCursorId =
+    messages
+      .slice(-TICK_WINDOW)
+      .find(
+        (m) =>
+          m.direction === "outbound" &&
+          m.source !== "imported" &&
+          (m.status === "sent" || m.status === "delivered"),
+      )?.id ?? null;
 
   const isNearBottom = () => {
     const el = scrollRef.current;
@@ -168,23 +213,29 @@ export default function WhatsAppChatPanel({
           ? await fetchMessages({
               orderBy: WHATSAPP_OLDEST_FIRST,
               take: 100,
-              skip: 1,
-              cursor: { id: newestId },
+              // From the message waiting for a tick (included), or after the newest one.
+              skip: tickCursorId ? 0 : 1,
+              cursor: { id: tickCursorId ?? newestId },
             })
           : await fetchMessages({
               orderBy: WHATSAPP_NEWEST_FIRST,
               take: WHATSAPP_MESSAGES_PAGE_SIZE,
             }).then((page) => page.reverse());
         if (fresh.length === 0) return;
+        // From a tick cursor the page also brings messages we have: new = after `newestId`.
+        const newestIndex = tickCursorId ? fresh.findIndex((m) => m.id === newestId) : -1;
+        const hasNew = newestIndex < fresh.length - 1;
         // Solo baja solo si ya estabas abajo (o si lo mandaste tú): si subiste a leer el
-        // historial, un mensaje nuevo no te jala de regreso.
-        scrollIntent.current = forceScroll || isNearBottom() ? "bottom-smooth" : null;
+        // historial, un mensaje nuevo no te jala de regreso. Un cambio de palomitas no mueve nada.
+        if (hasNew) {
+          scrollIntent.current = forceScroll || isNearBottom() ? "bottom-smooth" : null;
+        }
         setMessages((prev) => mergeMessages(prev, fresh, "end"));
       } catch {
         // el siguiente ciclo lo reintenta
       }
     },
-    [fetchMessages, newestId],
+    [fetchMessages, newestId, tickCursorId],
   );
 
   useEffect(() => {
@@ -473,10 +524,18 @@ export default function WhatsAppChatPanel({
                 >
                   {mediaContent}
                   {msg.body && <p className="whitespace-pre-wrap break-words">{msg.body}</p>}
-                  <p className="mt-1 text-[10px] text-dash-muted">
-                    {formatDateShort(msg.createdAt)}
-                    {tagText}
+                  <p className="mt-1 flex items-center gap-1 text-[10px] text-dash-muted">
+                    <span>
+                      {formatDateShort(msg.createdAt)}
+                      {tagText}
+                    </span>
+                    {isOutbound && !isImported ? <DeliveryTicks status={msg.status} /> : null}
                   </p>
+                  {msg.status === "failed" && msg.errorMessage ? (
+                    <p className="mt-0.5 text-[10px] text-red-700 dark:text-red-400">
+                      {msg.errorMessage}
+                    </p>
+                  ) : null}
                 </div>
               </div>
             );

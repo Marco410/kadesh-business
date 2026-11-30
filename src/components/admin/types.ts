@@ -146,6 +146,10 @@ export type AdminPetPlaceRow = {
   claimNotes: string | null;
   claimedAt: string | null;
   createdAt: string | null;
+  /** Last WhatsApp invitation to claim the listing (admin only). */
+  whatsappInvitationSentAt: string | null;
+  /** Answered «No me interesa» to the invitation (tag «No le interesa»). */
+  whatsappInvitationDeclinedAt: string | null;
   user: {
     id: string;
     name: string | null;
