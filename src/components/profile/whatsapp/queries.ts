@@ -86,6 +86,7 @@ export const WHATSAPP_CONVERSATIONS_QUERY = gql`
         lastMessageBody
         lastMessageAt
         lastMessageDirection
+        lastMessageStatus
         petPlaceId
         petPlaceDeclined
       }
@@ -112,6 +113,8 @@ export interface WhatsAppConversationSummary {
   lastMessageBody: string;
   lastMessageAt: string;
   lastMessageDirection: "inbound" | "outbound" | "unknown";
+  /** Ticks of the last message (sent | delivered | read | failed | received). */
+  lastMessageStatus: string | null;
   /** Kadesh Pet vet invited to claim its listing (name comes as «Clínica · Kadesh Pet»). */
   petPlaceId: string | null;
   /** The vet answered «No me interesa». */
@@ -655,6 +658,31 @@ export interface AssignWhatsAppConversationResponse {
 export interface AssignWhatsAppConversationVariables {
   businessLeadId: string;
   salesPersonId?: string | null;
+}
+
+/** Permanent: every message and file of the chat. Only who can configure WhatsApp. */
+export const DELETE_WHATSAPP_CONVERSATION_MUTATION = gql`
+  mutation DeleteWhatsAppConversation($businessLeadId: ID, $teamMemberId: ID, $phone: String) {
+    deleteWhatsAppConversation(
+      businessLeadId: $businessLeadId
+      teamMemberId: $teamMemberId
+      phone: $phone
+    ) {
+      success
+      message
+      deletedCount
+    }
+  }
+`;
+
+export interface DeleteWhatsAppConversationResponse {
+  deleteWhatsAppConversation: { success: boolean; message: string; deletedCount: number };
+}
+
+export interface DeleteWhatsAppConversationVariables {
+  businessLeadId?: string | null;
+  teamMemberId?: string | null;
+  phone?: string | null;
 }
 
 /** Al guardar como cliente un número que escribió solo: enlaza el historial que ya tenía. */
