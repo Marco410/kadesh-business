@@ -20,8 +20,6 @@ export const PET_HELP = {
   animalsTotal:
     "Animales registrados en Kadesh Pet. No cuenta los reportes repetidos que se unieron a otro. Abajo, cuántos se registraron en el periodo elegido.",
   lost: `Animales cuyo estatus actual es "Perdido". ${STATUS_RULE}`,
-  found: `Animales cuyo estatus actual es "Encontrado": alguien lo vio o lo tiene y busca a su familia. ${STATUS_RULE}`,
-  inAdoption: `Animales cuyo estatus actual es "En adopción". ${STATUS_RULE}`,
   home: `Animales que ya tienen hogar: su estatus actual es "En familia" (regresó a casa) o "Adoptado". ${STATUS_RULE}`,
   facebook: "Animales publicados en la página de Facebook de Kadesh Pet. Abajo, los que faltan.",
   animalsSeries:
