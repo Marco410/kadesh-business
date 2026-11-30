@@ -86,6 +86,8 @@ export const WHATSAPP_CONVERSATIONS_QUERY = gql`
         lastMessageBody
         lastMessageAt
         lastMessageDirection
+        petPlaceId
+        petPlaceDeclined
       }
     }
   }
@@ -110,6 +112,10 @@ export interface WhatsAppConversationSummary {
   lastMessageBody: string;
   lastMessageAt: string;
   lastMessageDirection: "inbound" | "outbound" | "unknown";
+  /** Kadesh Pet vet invited to claim its listing (name comes as «Clínica · Kadesh Pet»). */
+  petPlaceId: string | null;
+  /** The vet answered «No me interesa». */
+  petPlaceDeclined: boolean | null;
 }
 
 export interface WhatsAppConversationsResult {
@@ -326,7 +332,8 @@ export interface WhatsAppMessageItem {
   senderLabel: string | null;
   messageKind: "text" | "template";
   body: string;
-  status: "sent" | "received" | "failed";
+  /** delivered/read come from Meta's webhook (ticks); they only move forward. */
+  status: "sent" | "delivered" | "read" | "received" | "failed";
   errorMessage: string | null;
   mediaUrl: string | null;
   mediaType: "image" | "document" | null;

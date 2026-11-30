@@ -8,6 +8,7 @@ import {
   Call02Icon,
   Edit02Icon,
   Link01Icon,
+  WhatsappIcon,
 } from "@hugeicons/core-free-icons";
 import { sileo } from "sileo";
 import { useApplyOnKeyChange } from "kadesh/utils/useApplyOnKeyChange";
@@ -52,6 +53,10 @@ import {
 } from "kadesh/constants/constans";
 import { adminErrorText } from "./errors";
 import { useConfirm } from "kadesh/components/shared";
+import { formatShortDateMx } from "kadesh/utils/format-date";
+import PetPlaceInvitationModal from "./pet/whatsapp-invitation/PetPlaceInvitationModal";
+import PetPlaceBulkInvitationModal from "./pet/whatsapp-invitation/PetPlaceBulkInvitationModal";
+import { invitationBlockReason } from "./pet/whatsapp-invitation/helpers";
 
 const fieldClass =
   "h-11 w-full rounded-xl border border-dash-line bg-dash-surface px-3 text-sm text-dash-ink placeholder:text-dash-faint focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400";
@@ -67,13 +72,23 @@ function PlaceActionButtons({
   place,
   onReview,
   onEdit,
+  onInvite,
+  inviting,
   fullWidthReview = false,
 }: {
   place: AdminPetPlaceRow;
   onReview: () => void;
   onEdit: () => void;
+  onInvite: () => void;
+  /** An invitation to this vet is being sent (single or bulk). */
+  inviting: boolean;
   fullWidthReview?: boolean;
 }) {
+  const inviteBlocked = invitationBlockReason(place);
+  const inviteTitle = inviting
+    ? "Enviando invitación…"
+    : inviteBlocked ?? "Enviar invitación por WhatsApp";
+
   async function copyLink() {
     try {
       await copyText(petPlacePublicUrl(place));
@@ -132,6 +147,18 @@ function PlaceActionButtons({
       >
         <HugeiconsIcon icon={Call02Icon} size={18} />
       </button>
+      {/* The wrapper carries the tooltip: a disabled button gets no hover events. */}
+      <span title={inviteTitle} className="inline-flex">
+        <button
+          type="button"
+          onClick={onInvite}
+          disabled={Boolean(inviteBlocked) || inviting}
+          className={actionIconClass}
+          aria-label={`${inviteTitle}: ${place.name}`}
+        >
+          <HugeiconsIcon icon={WhatsappIcon} size={18} />
+        </button>
+      </span>
       <button
         type="button"
         onClick={onEdit}
@@ -154,6 +181,50 @@ function PlaceActionButtons({
       </button>
     </div>
   );
+}
+
+/** Selection for «Enviar invitación a seleccionadas»; disabled (with the reason) if it can't be invited. */
+function InviteCheckbox({
+  place,
+  checked,
+  onToggle,
+}: {
+  place: AdminPetPlaceRow;
+  checked: boolean;
+  onToggle: () => void;
+}) {
+  const blocked = invitationBlockReason(place);
+  return (
+    <span title={blocked ?? "Seleccionar para invitar por WhatsApp"} className="inline-flex">
+      <input
+        type="checkbox"
+        checked={!blocked && checked}
+        disabled={Boolean(blocked)}
+        onChange={onToggle}
+        aria-label={`Seleccionar ${place.name} para invitar por WhatsApp`}
+        className="mt-1 size-4 cursor-pointer accent-orange-500 disabled:cursor-not-allowed disabled:opacity-40"
+      />
+    </span>
+  );
+}
+
+/** «No le interesa» tag, or when the last invitation went out. */
+function InvitationStatusLine({ place }: { place: AdminPetPlaceRow }) {
+  if (place.whatsappInvitationDeclinedAt) {
+    return (
+      <div className="mt-1.5">
+        <AdminStatusBadge label="No le interesa" tone="danger" />
+      </div>
+    );
+  }
+  if (place.whatsappInvitationSentAt) {
+    return (
+      <p className="mt-1 text-xs text-dash-muted">
+        Invitación WhatsApp: {formatShortDateMx(place.whatsappInvitationSentAt)}
+      </p>
+    );
+  }
+  return null;
 }
 
 function PipelineSelect({
@@ -216,6 +287,10 @@ export default function AdminPetPlacesPanel({
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [editId, setEditId] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [inviteId, setInviteId] = useState<string | null>(null);
+  const [invitingIds, setInvitingIds] = useState<ReadonlySet<string>>(() => new Set());
+  const [checkedIds, setCheckedIds] = useState<ReadonlySet<string>>(() => new Set());
+  const [bulkPlaces, setBulkPlaces] = useState<AdminPetPlaceRow[] | null>(null);
   const debouncedSearch = useDebouncedValue(search);
   const debouncedCity = useDebouncedValue(city);
 
@@ -293,6 +368,41 @@ export default function AdminPetPlacesPanel({
     places.find((p) => p.id === selectedId) ??
     selectedData?.petPlace ??
     null;
+
+  // A new page or filter shows other rows: the selection for the bulk invitation starts over.
+  useApplyOnKeyChange(`${page}|${JSON.stringify(where)}`, () => {
+    setCheckedIds(new Set());
+  });
+
+  const invitePlace = places.find((p) => p.id === inviteId) ?? null;
+  const invitablePlaces = places.filter((p) => !invitationBlockReason(p));
+  const checkedPlaces = invitablePlaces.filter((p) => checkedIds.has(p.id));
+  const allInvitableChecked =
+    invitablePlaces.length > 0 && checkedPlaces.length === invitablePlaces.length;
+
+  function setInviting(placeId: string, sending: boolean) {
+    setInvitingIds((prev) => {
+      const next = new Set(prev);
+      if (sending) next.add(placeId);
+      else next.delete(placeId);
+      return next;
+    });
+  }
+
+  function toggleChecked(placeId: string) {
+    setCheckedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(placeId)) next.delete(placeId);
+      else next.add(placeId);
+      return next;
+    });
+  }
+
+  function toggleAllChecked() {
+    setCheckedIds(
+      allInvitableChecked ? new Set() : new Set(invitablePlaces.map((p) => p.id)),
+    );
+  }
 
   useApplyOnKeyChange(initialPlaceId ?? "", () => {
     if (!initialPlaceId) return;
@@ -401,6 +511,23 @@ export default function AdminPetPlacesPanel({
         onReject={() => (selected ? runVerify(selected, false) : Promise.resolve())}
         onUnverify={() => (selected ? runUnverify(selected) : Promise.resolve())}
       />
+      <PetPlaceInvitationModal
+        place={invitePlace}
+        onClose={() => setInviteId(null)}
+        onSendingChange={setInviting}
+        onSent={() => {
+          void refetch();
+        }}
+      />
+      <PetPlaceBulkInvitationModal
+        places={bulkPlaces}
+        onClose={() => setBulkPlaces(null)}
+        onSendingChange={setInviting}
+        onFinished={() => {
+          setCheckedIds(new Set());
+          void refetch();
+        }}
+      />
       <AdminPetPlaceEditor
         placeId={editId}
         onClose={() => setEditId(null)}
@@ -474,19 +601,51 @@ export default function AdminPetPlacesPanel({
         />
       ) : (
         <>
+          {checkedPlaces.length > 0 ? (
+            <div className="flex flex-col gap-2 rounded-2xl border border-dash-line bg-dash-surface-2/60 p-3 sm:flex-row sm:items-center sm:justify-between">
+              <p className="text-sm text-dash-soft">
+                {checkedPlaces.length} seleccionada{checkedPlaces.length === 1 ? "" : "s"}
+              </p>
+              <div className="flex flex-col gap-2 sm:flex-row">
+                <button
+                  type="button"
+                  onClick={() => setCheckedIds(new Set())}
+                  className="h-11 rounded-full px-4 text-sm font-semibold text-dash-soft hover:bg-dash-hover cursor-pointer"
+                >
+                  Quitar selección
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setBulkPlaces(checkedPlaces)}
+                  className="inline-flex h-11 items-center justify-center gap-2 rounded-full bg-orange-500 px-4 text-sm font-semibold text-white hover:bg-orange-600 cursor-pointer"
+                >
+                  <HugeiconsIcon icon={WhatsappIcon} size={18} />
+                  Enviar invitación a seleccionadas
+                </button>
+              </div>
+            </div>
+          ) : null}
           <div className="flex flex-col gap-3 md:hidden">
             {places.map((place) => (
               <article key={place.id} className={`${surfaceClass} p-4`}>
                 <div className="flex items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <p className="font-semibold text-dash-ink">
-                      {place.name}
-                    </p>
-                    <p className="text-xs text-dash-muted mt-0.5">
-                      {[place.municipality, place.state]
-                        .filter(Boolean)
-                        .join(", ") || "Sin ubicación"}
-                    </p>
+                  <div className="flex min-w-0 items-start gap-3">
+                    <InviteCheckbox
+                      place={place}
+                      checked={checkedIds.has(place.id)}
+                      onToggle={() => toggleChecked(place.id)}
+                    />
+                    <div className="min-w-0">
+                      <p className="font-semibold text-dash-ink">
+                        {place.name}
+                      </p>
+                      <p className="text-xs text-dash-muted mt-0.5">
+                        {[place.municipality, place.state]
+                          .filter(Boolean)
+                          .join(", ") || "Sin ubicación"}
+                      </p>
+                      <InvitationStatusLine place={place} />
+                    </div>
                   </div>
                   <AdminStatusBadge
                     label={
@@ -519,6 +678,8 @@ export default function AdminPetPlacesPanel({
                     place={place}
                     onReview={() => setSelectedId(place.id)}
                     onEdit={() => setEditId(place.id)}
+                    onInvite={() => setInviteId(place.id)}
+                    inviting={invitingIds.has(place.id)}
                     fullWidthReview
                   />
                 </div>
@@ -530,6 +691,17 @@ export default function AdminPetPlacesPanel({
             <table className="min-w-[1080px] w-full text-sm">
               <thead>
                 <tr className="text-left text-dash-muted border-b border-dash-line text-[12px] font-semibold uppercase tracking-[0.04em] bg-dash-surface-2/60">
+                  <th className="w-12 py-3 pl-4">
+                    <input
+                      type="checkbox"
+                      checked={allInvitableChecked}
+                      disabled={invitablePlaces.length === 0}
+                      onChange={toggleAllChecked}
+                      aria-label="Seleccionar todas las que se pueden invitar"
+                      title="Seleccionar las que se pueden invitar por WhatsApp"
+                      className="size-4 cursor-pointer accent-orange-500 disabled:cursor-not-allowed"
+                    />
+                  </th>
                   <th className="px-4 py-3">Clínica</th>
                   <th className="px-4 py-3">Solicitante</th>
                   <th className="px-4 py-3">Estado</th>
@@ -544,6 +716,13 @@ export default function AdminPetPlacesPanel({
                     key={place.id}
                     className="border-b border-dash-line last:border-0"
                   >
+                    <td className="w-12 py-3 pl-4 align-top">
+                      <InviteCheckbox
+                        place={place}
+                        checked={checkedIds.has(place.id)}
+                        onToggle={() => toggleChecked(place.id)}
+                      />
+                    </td>
                     <td className="px-4 py-3 align-top">
                       <div className="font-semibold text-dash-ink">
                         {place.name}
@@ -553,6 +732,7 @@ export default function AdminPetPlacesPanel({
                           .filter(Boolean)
                           .join(", ") || "—"}
                       </div>
+                      <InvitationStatusLine place={place} />
                     </td>
                     <td className="px-4 py-3 align-top">
                       {place.user ? (
@@ -597,6 +777,8 @@ export default function AdminPetPlacesPanel({
                         place={place}
                         onReview={() => setSelectedId(place.id)}
                         onEdit={() => setEditId(place.id)}
+                        onInvite={() => setInviteId(place.id)}
+                        inviting={invitingIds.has(place.id)}
                       />
                     </td>
                   </tr>
