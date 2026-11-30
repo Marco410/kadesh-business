@@ -3,7 +3,7 @@
 import { useState, type ReactNode } from "react";
 import { useQuery } from "@apollo/client";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { Bone01Icon, EyeIcon } from "@hugeicons/core-free-icons";
+import { Bone01Icon, CheckmarkCircle02Icon, EyeIcon } from "@hugeicons/core-free-icons";
 import { HBarList, cssStaggerDelay } from "kadesh/components/app-shell";
 import { cn } from "kadesh/utils/cn";
 import {
@@ -20,6 +20,7 @@ import {
   AdminSectionCard,
   AdminStatTile,
   AdminStatusBadge,
+  InfoTip,
 } from "../../ui";
 import ViewGuide from "../../analytics/ViewGuide";
 import {
@@ -159,6 +160,12 @@ function newInPeriodText(range: PetRangeOption, current: number) {
   return `+${fmt(current)} en ${range.label}`;
 }
 
+/** "72% de los registrados" bajo una cifra que es parte del total. */
+function shareText(count: number, total: number) {
+  if (total <= 0) return undefined;
+  return `${Math.round((count / total) * 100)}% de los registrados`;
+}
+
 type ColorBarItem = {
   key: string;
   label: string;
@@ -168,7 +175,10 @@ type ColorBarItem = {
   selectable?: boolean;
 };
 
-/** Barras horizontales con el color de cada estatus. Las filas tocables abren la lista filtrada. */
+/**
+ * Barras horizontales con el color de cada estatus. Las filas tocables abren la lista filtrada.
+ * Las filas en cero no ocupan una barra vacía: se nombran en una línea al final.
+ */
 function ColorBars({
   items,
   onSelect,
@@ -180,62 +190,72 @@ function ColorBars({
 }) {
   const max = Math.max(1, ...items.map((item) => item.count));
   const total = items.reduce((sum, item) => sum + item.count, 0);
+  const shown = items.filter((item) => item.count > 0);
+  const empty = items.filter((item) => item.count === 0);
+  if (shown.length === 0) return <p className="text-sm text-dash-muted">Todavía no hay datos.</p>;
   return (
-    <ul className="-mx-1.5 space-y-0.5" aria-label={ariaLabel}>
-      {items.map((item, index) => {
-        const share = total > 0 ? Math.round((item.count / total) * 100) : 0;
-        const clickable = Boolean(onSelect && item.selectable && item.count > 0);
-        const content = (
-          <>
-            <span
-              className={cn(
-                "flex min-w-0 items-center gap-1.5 truncate text-sm",
-                item.count > 0 ? "text-dash-ink" : "text-dash-faint",
-              )}
-            >
-              <span className={cn("size-2.5 shrink-0 rounded-full", item.barClass)} aria-hidden />
-              {item.label}
-            </span>
-            <span className="h-2.5 overflow-hidden rounded-full bg-dash-surface-2">
-              {item.count > 0 ? (
-                <span
-                  className={cn("block h-full rounded-full dashboard-bar-grow", item.barClass)}
-                  style={{
-                    width: `${Math.max((item.count / max) * 100, 3)}%`,
-                    animationDelay: cssStaggerDelay(index),
-                  }}
-                />
-              ) : null}
-            </span>
-            <span className="text-right text-sm tabular-nums text-dash-ink">
-              {fmt(item.count)}
-              <span className="ml-1 text-xs text-dash-faint">{share}%</span>
-            </span>
-          </>
-        );
-        const rowClass =
-          "grid w-full grid-cols-[7.5rem_1fr_4.75rem] items-center gap-2.5 rounded-lg px-1.5 py-1.5 text-left sm:grid-cols-[9rem_1fr_5rem]";
-        return (
-          <li key={item.key}>
-            {clickable ? (
-              <button
-                type="button"
-                onClick={() => onSelect?.(item.key)}
-                title={`Ver ${item.label.toLowerCase()} en la lista`}
+    <div>
+      <ul className="-mx-1.5 space-y-0.5" aria-label={ariaLabel}>
+        {shown.map((item, index) => {
+          const share = total > 0 ? Math.round((item.count / total) * 100) : 0;
+          const clickable = Boolean(onSelect && item.selectable && item.count > 0);
+          const content = (
+            <>
+              <span
                 className={cn(
-                  rowClass,
-                  "cursor-pointer transition-colors hover:bg-dash-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400",
+                  "flex min-w-0 items-center gap-1.5 truncate text-sm",
+                  item.count > 0 ? "text-dash-ink" : "text-dash-faint",
                 )}
               >
-                {content}
-              </button>
-            ) : (
-              <div className={rowClass}>{content}</div>
-            )}
-          </li>
-        );
-      })}
-    </ul>
+                <span className={cn("size-2.5 shrink-0 rounded-full", item.barClass)} aria-hidden />
+                {item.label}
+              </span>
+              <span className="h-2.5 overflow-hidden rounded-full bg-dash-surface-2">
+                {item.count > 0 ? (
+                  <span
+                    className={cn("block h-full rounded-full dashboard-bar-grow", item.barClass)}
+                    style={{
+                      width: `${Math.max((item.count / max) * 100, 3)}%`,
+                      animationDelay: cssStaggerDelay(index),
+                    }}
+                  />
+                ) : null}
+              </span>
+              <span className="text-right text-sm tabular-nums text-dash-ink">
+                {fmt(item.count)}
+                <span className="ml-1 text-xs text-dash-faint">{share}%</span>
+              </span>
+            </>
+          );
+          const rowClass =
+            "grid w-full grid-cols-[7.5rem_1fr_4.75rem] items-center gap-2.5 rounded-lg px-1.5 py-1.5 text-left sm:grid-cols-[9rem_1fr_5rem]";
+          return (
+            <li key={item.key}>
+              {clickable ? (
+                <button
+                  type="button"
+                  onClick={() => onSelect?.(item.key)}
+                  title={`Ver ${item.label.toLowerCase()} en la lista`}
+                  className={cn(
+                    rowClass,
+                    "cursor-pointer transition-colors hover:bg-dash-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400",
+                  )}
+                >
+                  {content}
+                </button>
+              ) : (
+                <div className={rowClass}>{content}</div>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+      {empty.length > 0 ? (
+        <p className="mt-2 text-xs text-dash-faint">
+          En cero: {empty.map((item) => item.label).join(", ")}.
+        </p>
+      ) : null}
+    </div>
   );
 }
 
@@ -275,6 +295,93 @@ function SplitBar({ title, items }: { title: string; items: ColorBarItem[] }) {
   );
 }
 
+type PendingItem = {
+  key: string;
+  label: string;
+  /** `null` = todavía no llega (se cuenta en otra consulta). */
+  count: number | null;
+  help: string;
+  /** Si es trabajo de Kadesh: en ámbar cuando hay algo. Facebook es informativo. */
+  actionable: boolean;
+  onClick?: () => void;
+};
+
+/**
+ * Pendientes en una tira de filas cortas (no tarjetas KPI): casi siempre están en cero y no
+ * merecen el alto de un número grande. Lo que espera respuesta se pinta en ámbar y va primero.
+ */
+function PendingStrip({ items }: { items: PendingItem[] }) {
+  const waiting = items.filter((item) => item.actionable && (item.count ?? 0) > 0).length;
+  const sorted = [...items].sort((a, b) => Number(b.actionable && (b.count ?? 0) > 0) - Number(a.actionable && (a.count ?? 0) > 0));
+  return (
+    <div className="rounded-3xl border border-dash-line bg-dash-surface p-2 shadow-dash">
+      {waiting === 0 ? (
+        <p className="flex items-center gap-1.5 px-2.5 pb-1 pt-1.5 text-[13px] font-medium text-green-700 dark:text-green-400">
+          <HugeiconsIcon icon={CheckmarkCircle02Icon} size={16} aria-hidden />
+          Nada espera respuesta de Kadesh.
+        </p>
+      ) : null}
+      <ul className="grid grid-cols-1 gap-1 sm:grid-cols-2 xl:grid-cols-5">
+        {sorted.map((item) => {
+          const hot = item.actionable && (item.count ?? 0) > 0;
+          const content = (
+            <>
+              <span className="min-w-0 truncate text-sm text-dash-soft">{item.label}</span>
+              <span
+                className={cn(
+                  "shrink-0 rounded-full px-2 py-0.5 text-sm font-semibold tabular-nums",
+                  hot
+                    ? "bg-amber-100 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300"
+                    : (item.count ?? 0) > 0
+                      ? "text-dash-ink"
+                      : "text-dash-faint",
+                )}
+              >
+                {item.count == null ? "—" : fmt(item.count)}
+              </span>
+            </>
+          );
+          const rowClass = cn(
+            "flex min-h-11 w-full items-center justify-between gap-2 rounded-2xl py-2 pl-3 pr-2 text-left",
+            hot && "bg-amber-50 dark:bg-amber-500/10",
+          );
+          return (
+            <li key={item.key} className="flex items-center gap-0.5">
+              {item.onClick ? (
+                <button
+                  type="button"
+                  onClick={item.onClick}
+                  className={cn(
+                    rowClass,
+                    "cursor-pointer transition-colors hover:bg-dash-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400",
+                  )}
+                >
+                  {content}
+                </button>
+              ) : (
+                <div className={rowClass}>{content}</div>
+              )}
+              <span className="shrink-0 pr-1">
+                <InfoTip label={item.label}>{item.help}</InfoTip>
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
+
+/** Cifra chica sin caja propia, para cuando ya está dentro de una tarjeta. */
+function InlineStat({ label, value }: { label: string; value: number }) {
+  return (
+    <div className="min-w-0 sm:px-4 sm:first:pl-0">
+      <p className="truncate text-[13px] text-dash-muted">{label}</p>
+      <p className="text-2xl font-bold leading-tight tracking-[-0.03em] tabular-nums text-dash-ink">{fmt(value)}</p>
+    </div>
+  );
+}
+
 // ---------------------------------------------------------------------------------------------
 // Tarjetas que dependen del resumen
 
@@ -307,11 +414,11 @@ function EngagementCard({
   const period = range.days == null ? "Desde el inicio" : `Últimos ${range.label}`;
   return (
     <AdminSectionCard title="Interacción" description={period} help={PET_HELP.engagement}>
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-        <AdminStatTile label="Vistas" value={fmt(engagement.views)} />
-        <AdminStatTile label="Con sesión" value={fmt(engagement.viewsSignedIn)} />
-        <AdminStatTile label="Favoritos" value={fmt(engagement.favorites)} />
-        <AdminStatTile label="Comentarios" value={fmt(engagement.comments)} />
+      <div className="grid grid-cols-2 gap-y-3 sm:grid-cols-4 sm:divide-x sm:divide-dash-line">
+        <InlineStat label="Vistas" value={engagement.views} />
+        <InlineStat label="Con sesión" value={engagement.viewsSignedIn} />
+        <InlineStat label="Favoritos" value={engagement.favorites} />
+        <InlineStat label="Comentarios" value={engagement.comments} />
       </div>
       <h4 className="mb-1 mt-4 text-xs font-medium uppercase tracking-wide text-dash-faint">Más vistos</h4>
       {engagement.topViewed.length === 0 ? (
@@ -461,15 +568,7 @@ export default function AdminPetOverview() {
 
   return (
     <div className="flex flex-col gap-8">
-      <div className="flex flex-col gap-4">
-        <ViewGuide note="Los días van en hora de Ciudad de México.">
-          Cómo va Kadesh Pet: animales registrados y en qué estatus están, veterinarias del directorio y
-          cuentas nuevas. El estatus de cada animal es el de su registro más reciente en la bitácora. Los
-          reportes repetidos que se unieron a otro no cuentan
-          {animals?.duplicatesMerged ? ` (${fmt(animals.duplicatesMerged)})` : ""}. Toca un número o un
-          estatus para abrir la lista ya filtrada.
-        </ViewGuide>
-
+      <div className="flex flex-col gap-3">
         <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-6">
           <AdminFilterChips label="Periodo" options={PET_RANGE_OPTIONS} value={range.value} onChange={changeRange} />
           <AdminFilterChips
@@ -480,59 +579,70 @@ export default function AdminPetOverview() {
           />
         </div>
 
+        <ViewGuide collapsible note="Los días van en hora de Ciudad de México.">
+          Cómo va Kadesh Pet: animales registrados y en qué estatus están, veterinarias del directorio y
+          cuentas nuevas. El estatus de cada animal es el de su registro más reciente en la bitácora. Los
+          reportes repetidos que se unieron a otro no cuentan
+          {animals?.duplicatesMerged ? ` (${fmt(animals.duplicatesMerged)})` : ""}. Toca un número o un
+          estatus para abrir la lista ya filtrada.
+        </ViewGuide>
+
         {error && !summary ? <AdminErrorState message={adminErrorText(error, "No se pudo cargar esta sección. Intenta de nuevo.")} /> : null}
       </div>
 
-      <PetGroup title="Pendientes por revisar" description="Lo que espera una respuesta de Kadesh.">
+      <PetGroup title="Pendientes por revisar">
         {pending ? (
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
-            <AdminStatTile
-              label="Fichas en revisión"
-              value={fmt(pending.placeClaims)}
-              hint="Reclamos de veterinarias"
-              help={PET_HELP.placeClaims}
-              tone={pending.placeClaims > 0 ? "warning" : "default"}
-              onClick={() => openPetList(PET_VISTAS.PLACES, { estado: PET_PLACE_CLAIM_STATUS.PENDING })}
-            />
-            <AdminStatTile
-              label="Servicios por aprobar"
-              value={fmt(pending.services)}
-              hint="Pedidos por veterinarias"
-              help={PET_HELP.services}
-              tone={pending.services > 0 ? "warning" : "default"}
-              onClick={() => openPetList(PET_VISTAS.SERVICES)}
-            />
-            <AdminStatTile
-              label="Eventos por revisar"
-              value={pendingEvents == null ? "—" : fmt(pendingEvents)}
-              hint="Campañas y jornadas"
-              help={PET_HELP.events}
-              tone={pendingEvents ? "warning" : "default"}
-              onClick={() => openPetList(PET_VISTAS.EVENTS)}
-            />
-            <AdminStatTile
-              label="Sin publicar en Facebook"
-              value={fmt(pending.facebookPending)}
-              hint="Animales"
-              help={PET_HELP.facebookPending}
-              onClick={() => openAnimals({ facebook: "pendiente" })}
-            />
-            <AdminStatTile
-              label="Reclamos de animales"
-              value={fmt(pending.animalClaims)}
-              hint="Se resuelven en Kadesh Pet"
-              help={PET_HELP.animalClaims}
-              tone={pending.animalClaims > 0 ? "warning" : "default"}
-            />
-          </div>
+          <PendingStrip
+            items={[
+              {
+                key: "placeClaims",
+                label: "Fichas en revisión",
+                count: pending.placeClaims,
+                help: PET_HELP.placeClaims,
+                actionable: true,
+                onClick: () => openPetList(PET_VISTAS.PLACES, { estado: PET_PLACE_CLAIM_STATUS.PENDING }),
+              },
+              {
+                key: "services",
+                label: "Servicios por aprobar",
+                count: pending.services,
+                help: PET_HELP.services,
+                actionable: true,
+                onClick: () => openPetList(PET_VISTAS.SERVICES),
+              },
+              {
+                key: "events",
+                label: "Eventos por revisar",
+                count: pendingEvents,
+                help: PET_HELP.events,
+                actionable: true,
+                onClick: () => openPetList(PET_VISTAS.EVENTS),
+              },
+              {
+                key: "animalClaims",
+                label: "Reclamos de animales",
+                count: pending.animalClaims,
+                help: PET_HELP.animalClaims,
+                actionable: true,
+              },
+              {
+                key: "facebook",
+                label: "Sin publicar en Facebook",
+                count: pending.facebookPending,
+                help: PET_HELP.facebookPending,
+                actionable: false,
+                onClick: () => openAnimals({ facebook: "pendiente" }),
+              },
+            ]}
+          />
         ) : (
-          <TilesSkeleton count={5} className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5" />
+          <div className="dash-shimmer h-[64px] rounded-3xl" />
         )}
       </PetGroup>
 
       <PetGroup title="Animales" description="Reportes de animales perdidos, encontrados y en adopción.">
         {animals ? (
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 2xl:grid-cols-6">
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             <AdminStatTile
               variant="dark"
               icon={Bone01Icon}
@@ -548,20 +658,9 @@ export default function AdminPetOverview() {
               variant="tint"
               label="Perdidos"
               value={countOf(animals.byStatus, "lost")}
+              hint={shareText(countOf(animals.byStatus, "lost"), animals.total)}
               help={PET_HELP.lost}
               onClick={() => openAnimals({ estado: "lost" })}
-            />
-            <AdminStatTile
-              label="Encontrados"
-              value={fmt(countOf(animals.byStatus, "found"))}
-              help={PET_HELP.found}
-              onClick={() => openAnimals({ estado: "found" })}
-            />
-            <AdminStatTile
-              label="En adopción"
-              value={fmt(countOf(animals.byStatus, "in_adoption"))}
-              help={PET_HELP.inAdoption}
-              onClick={() => openAnimals({ estado: "in_adoption" })}
             />
             <AdminStatTile
               label="De vuelta en casa"
@@ -579,7 +678,7 @@ export default function AdminPetOverview() {
             />
           </div>
         ) : (
-          <TilesSkeleton count={6} className="grid grid-cols-2 gap-3 sm:grid-cols-3 2xl:grid-cols-6" />
+          <TilesSkeleton count={4} className="grid grid-cols-2 gap-3 lg:grid-cols-4" />
         )}
 
         <PetSeriesCard
@@ -682,7 +781,7 @@ export default function AdminPetOverview() {
 
       <PetGroup title="Veterinarias" description="Fichas del directorio de Kadesh Pet.">
         {places ? (
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 2xl:grid-cols-6">
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             <AdminStatTile
               label="Fichas"
               value={fmt(places.total)}
@@ -691,21 +790,19 @@ export default function AdminPetOverview() {
               help={PET_HELP.placesTotal}
               onClick={() => openPetList(PET_VISTAS.PLACES)}
             />
-            <AdminStatTile label="Veterinarias" value={fmt(places.veterinaries)} help={PET_HELP.veterinaries} />
+            <AdminStatTile
+              label="Veterinarias"
+              value={fmt(places.veterinaries)}
+              hint={`${fmt(places.fromGoogle)} desde Google`}
+              help={`${PET_HELP.veterinaries} ${PET_HELP.fromGoogle}`}
+            />
             <AdminStatTile
               label="Verificadas"
               value={fmt(places.verified)}
-              help={PET_HELP.verified}
+              hint={`${fmt(pending?.placeClaims ?? 0)} en revisión`}
+              help={`${PET_HELP.verified} ${PET_HELP.placesPending}`}
               onClick={() => openPetList(PET_VISTAS.PLACES, { estado: PET_PLACE_CLAIM_STATUS.VERIFIED })}
             />
-            <AdminStatTile
-              label="En revisión"
-              value={fmt(pending?.placeClaims ?? 0)}
-              help={PET_HELP.placesPending}
-              tone={(pending?.placeClaims ?? 0) > 0 ? "warning" : "default"}
-              onClick={() => openPetList(PET_VISTAS.PLACES, { estado: PET_PLACE_CLAIM_STATUS.PENDING })}
-            />
-            <AdminStatTile label="Desde Google" value={fmt(places.fromGoogle)} help={PET_HELP.fromGoogle} />
             <AdminStatTile
               label="Reseñas"
               value={fmt(places.reviews)}
@@ -714,7 +811,7 @@ export default function AdminPetOverview() {
             />
           </div>
         ) : (
-          <TilesSkeleton count={6} className="grid grid-cols-2 gap-3 sm:grid-cols-3 2xl:grid-cols-6" />
+          <TilesSkeleton count={4} className="grid grid-cols-2 gap-3 lg:grid-cols-4" />
         )}
 
         <PetSeriesCard
@@ -751,24 +848,30 @@ export default function AdminPetOverview() {
         />
 
         {places ? (
+          // Dos columnas: a la izquierda las dos tarjetas cortas apiladas, a la derecha la larga.
+          // Así no queda un hueco bajo "Estado del reclamo" ni "Más vistas" sola en otra fila.
           <div className="grid grid-cols-1 gap-3 lg:grid-cols-2 lg:items-start">
-            <AdminSectionCard
-              title="Estado del reclamo"
-              description="Toca un estado para ver esas fichas."
-              help={PET_HELP.claimStatus}
-            >
-              <ColorBars
-                ariaLabel="Fichas por estado del reclamo"
-                items={CLAIM_ORDER.map((key) => ({
-                  key,
-                  label: PET_PLACE_CLAIM_STATUS_LABELS[key] ?? key,
-                  count: countOf(places.byClaimStatus, key),
-                  barClass: CLAIM_BAR_CLASS[key],
-                  selectable: true,
-                }))}
-                onSelect={(key) => openPetList(PET_VISTAS.PLACES, { estado: key })}
-              />
-            </AdminSectionCard>
+            <div className="flex min-w-0 flex-col gap-3">
+              <AdminSectionCard
+                title="Estado del reclamo"
+                description="Toca un estado para ver esas fichas."
+                help={PET_HELP.claimStatus}
+              >
+                <ColorBars
+                  ariaLabel="Fichas por estado del reclamo"
+                  items={CLAIM_ORDER.map((key) => ({
+                    key,
+                    label: PET_PLACE_CLAIM_STATUS_LABELS[key] ?? key,
+                    count: countOf(places.byClaimStatus, key),
+                    barClass: CLAIM_BAR_CLASS[key],
+                    selectable: true,
+                  }))}
+                  onSelect={(key) => openPetList(PET_VISTAS.PLACES, { estado: key })}
+                />
+              </AdminSectionCard>
+
+              <TopViewedPlacesCard places={places} />
+            </div>
 
             <AdminSectionCard title="Tipos y estados" help={PET_HELP.placeTypes}>
               <HBarList
@@ -787,37 +890,38 @@ export default function AdminPetOverview() {
                 emptyLabel="Las fichas todavía no tienen estado."
               />
             </AdminSectionCard>
-
-            <TopViewedPlacesCard places={places} />
           </div>
         ) : null}
       </PetGroup>
 
       <PetGroup title="Usuarios de Kadesh Pet" description="Cuentas creadas en Kadesh Pet.">
-        {summary ? (
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 2xl:grid-cols-6">
-            <AdminStatTile label="Cuentas" value={fmt(summary.users.total)} help={PET_HELP.usersTotal} />
-            {range.days != null ? (
-              <AdminStatTile
-                label={`Nuevas en ${range.label}`}
-                value={fmt(summary.users.newInPeriod)}
-                hint={`Antes: ${fmt(summary.users.newPrevPeriod)}`}
-                delta={periodDelta(range, summary.users.newInPeriod, summary.users.newPrevPeriod)}
-              />
-            ) : null}
-          </div>
-        ) : (
-          <TilesSkeleton count={2} className="grid grid-cols-2 gap-3 sm:grid-cols-3 2xl:grid-cols-6" />
-        )}
+        {/* Solo dos cifras: van en una columna junto a la gráfica en vez de dejar media fila vacía. */}
+        <div className="grid grid-cols-1 gap-3 lg:grid-cols-[minmax(0,15rem)_minmax(0,1fr)]">
+          {summary ? (
+            <div className="grid grid-cols-2 gap-3 lg:grid-cols-1 lg:content-start">
+              <AdminStatTile label="Cuentas" value={fmt(summary.users.total)} help={PET_HELP.usersTotal} />
+              {range.days != null ? (
+                <AdminStatTile
+                  label={`Nuevas en ${range.label}`}
+                  value={fmt(summary.users.newInPeriod)}
+                  hint={`${fmt(summary.users.newPrevPeriod)} el periodo anterior`}
+                  delta={periodDelta(range, summary.users.newInPeriod, summary.users.newPrevPeriod)}
+                />
+              ) : null}
+            </div>
+          ) : (
+            <TilesSkeleton count={2} className="grid grid-cols-2 gap-3 lg:grid-cols-1 lg:content-start" />
+          )}
 
-        <PetSeriesCard
-          title="Cuentas nuevas"
-          help={PET_HELP.usersSeries}
-          metric="pet_users"
-          range={range}
-          granularity={granularity.api}
-          unitLabel="cuentas"
-        />
+          <PetSeriesCard
+            title="Cuentas nuevas"
+            help={PET_HELP.usersSeries}
+            metric="pet_users"
+            range={range}
+            granularity={granularity.api}
+            unitLabel="cuentas"
+          />
+        </div>
       </PetGroup>
 
       {loading && summary ? (

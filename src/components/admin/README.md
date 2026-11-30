@@ -240,10 +240,12 @@ Grupo **Kadesh Pet** del menú (`?tab=veterinarias`). La **Tienda** (`&vista=tie
 **Resumen** (`pet/overview/`, 2026-11-03): cómo va Kadesh Pet. Sale de `adminPetSummary` y `adminPetSeries` (kadesh-back, `queries/admin/adminPet.ts`).
 
 - **Controles globales** en la URL: **Periodo** (`&rango=30d|90d|6m|12m|todo`, default 90 días) y **Agrupar** (`&agrupar=dia|semana|mes`, default semana). "Día" solo aparece con 30 o 90 días; si cambias a un rango más largo, regresa a semana. El periodo también define "nuevos en el periodo" (con % contra el periodo anterior del mismo largo) y la interacción.
-- **Pendientes por revisar**: fichas en revisión, servicios por aprobar, eventos por revisar (se cuentan aparte: no vienen en `adminPetSummary`), animales sin publicar en Facebook y reclamos de animales (este último solo se cuenta: se resuelve en Kadesh Pet).
-- **Animales**: registrados, perdidos, encontrados, en adopción, de vuelta en casa (en familia + adoptados) y en Facebook. Gráfica **Animales registrados** con **Desglose** (`&desglose=estatus|origen`): barras apiladas por estatus actual o por quién lo publicó. Estatus actual (todos los de la bitácora + "Sin estatus"), tipo, quién lo publicó / quién lo reporta, dónde se reportan (estados o ciudades) e interacción con los más vistos.
-- **Veterinarias**: fichas, veterinarias, verificadas, en revisión, desde Google y reseñas. Gráfica con **Métrica** (`&metrica=altas|reclamadas|verificadas`) y **tipo de lugar** (`&tipo_lugar=`), estado del reclamo y tipos / estados.
-- **Usuarios de Kadesh Pet**: cuentas (sin cuentas de Negocios ni de prueba) y cuentas nuevas en el tiempo.
+- **Cómo leer esta vista** va plegada (`ViewGuide collapsible`), debajo de Periodo y Agrupar.
+- **Pendientes por revisar**: una tira de filas cortas, no tarjetas KPI. Fichas en revisión, servicios por aprobar, eventos por revisar (se cuentan aparte: no vienen en `adminPetSummary`), reclamos de animales (solo se cuentan: se resuelven en Kadesh Pet) y animales sin publicar en Facebook (informativo: nunca va en ámbar). Lo que espera respuesta va primero y en ámbar; si no hay nada, dice "Nada espera respuesta de Kadesh".
+- **Animales**: registrados, perdidos (con su % del total), de vuelta en casa (en familia + adoptados) y en Facebook. Encontrados y En adopción están en **Estatus actual**, justo abajo. Gráfica **Animales registrados** con **Desglose** (`&desglose=estatus|origen`): barras apiladas por estatus actual o por quién lo publicó. Estatus actual (todos los de la bitácora + "Sin estatus"), tipo, quién lo publicó / quién lo reporta, dónde se reportan (estados o ciudades) e interacción con los más vistos.
+- **Veterinarias**: fichas, veterinarias (con cuántas vienen de Google), verificadas (con cuántas están en revisión) y reseñas. Gráfica con **Métrica** (`&metrica=altas|reclamadas|verificadas`) y **tipo de lugar** (`&tipo_lugar=`). Abajo, en dos columnas: estado del reclamo y más vistas apiladas a la izquierda, tipos / estados a la derecha.
+- En **Estatus actual** y **Estado del reclamo** las filas en cero no llevan barra: se nombran en una línea "En cero: …".
+- **Usuarios de Kadesh Pet**: cuentas (sin cuentas de Negocios ni de prueba) y nuevas en el periodo, en una columna junto a la gráfica de cuentas nuevas.
 - Las tarjetas y filas tocables abren la lista ya filtrada con `push` (atrás regresa al Resumen): un estatus → Animales `&estado={valor}`, Facebook → `&facebook=pendiente|publicado`, un estado de reclamo → Veterinarias `&estado={valor}`. Esos params solo fijan el filtro inicial de la lista.
 - Gráfica: `StackedSeriesBars`, barras con divs como el resto de Operaciones. Con 14 barras o menos cada una lleva fecha; con más, solo los extremos. La barra del periodo en curso va más clara. Colores de estatus en `ANIMAL_STATUS_BAR_CLASS` (`animals/constants.ts`). Ayudas ⓘ en `pet/overview/help.ts`.
 
@@ -293,6 +295,14 @@ Qué: Pedidos abre en "Por surtir" y no en la lista completa; el detalle es un p
 Por qué: quien opera la tienda entra a resolver lo que falta, no a consultar el historial. Las colas con contador responden "¿qué tengo que hacer hoy?" sin filtros. Confirmar una transferencia pide ver primero el comprobante y recuerda revisar el banco, porque una captura no prueba el pago.
 
 Qué no hacer: no agregar un botón que marque "pagado" un pedido con tarjeta (eso lo dice Stripe); no reembolsar desde Stripe sin necesidad (el pedido se actualiza igual por el webhook, pero aquí queda quién lo hizo y el motivo); no mostrar el margen fuera de Operaciones.
+
+### 2026-11-30 — Resumen de Kadesh Pet más compacto
+
+Qué: la guía "Cómo leer esta vista" va plegada; los pendientes pasaron de cinco tarjetas KPI a una tira de filas; Animales y Veterinarias bajaron de seis a cuatro tarjetas; las barras en cero se resumen en una línea; Interacción ya no tiene cajas dentro de la tarjeta; las tarjetas de Veterinarias y de Usuarios se acomodan para no dejar huecos.
+
+Por qué: es la vista que se abre a diario. La guía ocupaba lo primero de la pantalla cada vez. Los pendientes casi siempre están en cero y cada uno ocupaba una tarjeta alta. Había cifras repetidas: Encontrados y En adopción también están en Estatus actual, "En revisión" estaba en Pendientes y en Estado del reclamo, y Veterinarias y Desde Google daban el mismo número. Abajo quedaban huecos: bajo Estado del reclamo, Más vistas sola en otra fila y dos tarjetas de Usuarios en una fila de seis.
+
+Qué no hacer: no volver a poner un número que ya está a un toque, en otra tarjeta de la misma vista. No pintar Facebook en ámbar: no espera respuesta de nadie. Este cambio no agrega consultas: usa los mismos `adminPetSummary`, `adminPetSeries` y el conteo de eventos.
 
 ### 2026-11-18 — Tienda de Kadesh Pet en Operaciones
 
