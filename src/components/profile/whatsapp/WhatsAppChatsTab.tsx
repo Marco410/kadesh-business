@@ -89,9 +89,16 @@ const FILTERS: Array<{
   },
 ];
 
-/** The list shows plain text: WhatsApp format markers (*bold*, _italic_, ~strike~) are dropped. */
+/**
+ * The list shows plain text: WhatsApp format markers (*bold*, _italic_, ~strike~) are dropped,
+ * but only at word edges, like `WhatsAppText`. Inside a word they are literal text:
+ * «servicios_software_presentacion» keeps its underscores.
+ */
 function previewText(body: string): string {
-  return body.replace(/[*_~]+(?=\S)|(?<=\S)[*_~]+/g, "").replace(/\s+/g, " ").trim();
+  return body
+    .replace(/(?<![\p{L}\p{N}])[*_~]+(?=\S)|(?<=\S)[*_~]+(?![\p{L}\p{N}])/gu, "")
+    .replace(/\s+/g, " ")
+    .trim();
 }
 
 function matchesSearch(c: ConversationRow, query: string): boolean {
