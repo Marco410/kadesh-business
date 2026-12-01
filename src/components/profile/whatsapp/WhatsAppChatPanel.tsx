@@ -413,10 +413,11 @@ export default function WhatsAppChatPanel({
       const payload = result.data?.startWhatsAppConversation;
       if (!payload?.success) {
         sileo.error({ title: payload?.message || "No se pudo iniciar la conversación" });
-        return;
+        return false;
       }
       setTemplatePickerOpen(false);
       sileo.success({ title: payload.message || "Conversación iniciada" });
+      syncLeadPipeline(payload);
       // El mensaje ya se mandó, pero canReplyFreely sigue en false (mandar una plantilla no
       // abre la ventana libre, solo la respuesta del lead la abre) — sin este flag el botón se
       // ve exactamente igual de clicable y nada avisa que ya se mandó, así que un doble clic
@@ -424,11 +425,41 @@ export default function WhatsAppChatPanel({
       setJustStarted(true);
       setTimeout(() => setJustStarted(false), 8000);
       await Promise.all([refetchStatus(), syncNewer(true)]);
+      return true;
     } catch (err) {
       sileo.error({
         title: friendlyErrorText(err, "No se pudo iniciar la conversación"),
       });
+      return false;
     }
+  };
+
+  /**
+   * The backend moved the lead to «03 - Contactado»: patch the status already in the Apollo
+   * cache so the lead detail (and its pipeline select) shows it without fetching the lead again.
+   * Only if that row was never loaded (a lead with no status yet) the open lead query refetches.
+   */
+  const syncLeadPipeline = ({
+    statusId,
+    pipelineStatus,
+    firstContactDate,
+  }: {
+    statusId: string | null;
+    pipelineStatus: string | null;
+    firstContactDate: string | null;
+  }) => {
+    if (!statusId || !pipelineStatus) return;
+    const cacheId = client.cache.identify({ __typename: "TechStatusBusinessLead", id: statusId });
+    const patched = cacheId
+      ? client.cache.modify({
+          id: cacheId,
+          fields: {
+            pipelineStatus: () => pipelineStatus,
+            firstContactDate: (current) => firstContactDate ?? current,
+          },
+        })
+      : false;
+    if (!patched) void client.refetchQueries({ include: ["TechBusinessLead"] });
   };
 
   const lastMessage = messages[messages.length - 1];

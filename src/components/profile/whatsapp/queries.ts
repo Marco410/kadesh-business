@@ -89,6 +89,8 @@ export const WHATSAPP_CONVERSATIONS_QUERY = gql`
         lastMessageStatus
         petPlaceId
         petPlaceDeclined
+        pipelineStatusId
+        pipelineStatus
       }
     }
   }
@@ -119,6 +121,9 @@ export interface WhatsAppConversationSummary {
   petPlaceId: string | null;
   /** The vet answered «No me interesa». */
   petPlaceDeclined: boolean | null;
+  /** Lead's pipeline row for this company (lead chats only; null when it has no stage yet). */
+  pipelineStatusId: string | null;
+  pipelineStatus: string | null;
 }
 
 export interface WhatsAppConversationsResult {
@@ -505,6 +510,10 @@ export const COMPANY_WHATSAPP_TEMPLATES_QUERY = gql`
         bodyText
         footerText
         variableCount
+        headerFormat
+        headerImageUrl
+        buttonTexts
+        variableExamples
       }
     }
   }
@@ -518,6 +527,13 @@ export interface WhatsappTemplateOption {
   bodyText: string;
   footerText: string | null;
   variableCount: number;
+  /** TEXT, IMAGE, VIDEO, DOCUMENT, or null without header. */
+  headerFormat: string | null;
+  /** Image the recipient sees in the header (what Kadesh sends, or Meta's sample). */
+  headerImageUrl: string | null;
+  buttonTexts: string[];
+  /** Sample values registered in Meta, one per `{{n}}`: a hint of what each variable is. */
+  variableExamples: string[];
 }
 
 export interface CompanyWhatsappTemplatesResponse {
@@ -552,6 +568,9 @@ export const START_WHATSAPP_CONVERSATION_MUTATION = gql`
     ) {
       success
       message
+      statusId
+      pipelineStatus
+      firstContactDate
     }
   }
 `;
@@ -559,6 +578,10 @@ export const START_WHATSAPP_CONVERSATION_MUTATION = gql`
 export interface StartWhatsAppConversationResult {
   success: boolean;
   message: string;
+  /** Lead's pipeline row after sending: it moves to «03 - Contactado» from Detectado/Seleccionado. */
+  statusId: string | null;
+  pipelineStatus: string | null;
+  firstContactDate: string | null;
 }
 
 export interface StartWhatsAppConversationResponse {
@@ -703,4 +726,43 @@ export interface LinkWhatsAppContactToLeadResponse {
 export interface LinkWhatsAppContactToLeadVariables {
   businessLeadId: string;
   phone: string;
+}
+
+/** Change a lead's stage from the chat header: only what the inbox shows comes back. */
+export const UPDATE_CHAT_LEAD_PIPELINE_MUTATION = gql`
+  mutation UpdateChatLeadPipeline($id: ID!, $pipelineStatus: String!) {
+    updateTechStatusBusinessLead(where: { id: $id }, data: { pipelineStatus: $pipelineStatus }) {
+      id
+      pipelineStatus
+    }
+  }
+`;
+
+/** First stage of a lead that has no pipeline row in this company yet. */
+export const CREATE_CHAT_LEAD_PIPELINE_MUTATION = gql`
+  mutation CreateChatLeadPipeline($leadId: ID!, $companyId: ID!, $pipelineStatus: String!) {
+    createTechStatusBusinessLead(
+      data: {
+        businessLead: { connect: { id: $leadId } }
+        saasCompany: { connect: { id: $companyId } }
+        pipelineStatus: $pipelineStatus
+      }
+    ) {
+      id
+      pipelineStatus
+    }
+  }
+`;
+
+export interface ChatLeadPipelineRow {
+  id: string;
+  pipelineStatus: string | null;
+}
+
+export interface UpdateChatLeadPipelineResponse {
+  updateTechStatusBusinessLead: ChatLeadPipelineRow | null;
+}
+
+export interface CreateChatLeadPipelineResponse {
+  createTechStatusBusinessLead: ChatLeadPipelineRow | null;
 }

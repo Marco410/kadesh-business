@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { useMutation, useQuery } from "@apollo/client";
+import { useApolloClient, useMutation, useQuery } from "@apollo/client";
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
   Add01Icon,
+  ArrowDown01Icon,
   ArrowLeft01Icon,
   Cancel01Icon,
   Delete02Icon,
@@ -22,10 +23,16 @@ import { formatListTime } from "./chatFormat";
 import { useSeenConversations } from "./useSeenConversations";
 import { isAdminCompanyUser, isPlatformAdminUser } from "kadesh/utils/user-roles";
 import { skipPollWhenHidden, useOnPageVisible } from "kadesh/utils/pageVisibility";
+import { PIPELINE_STATUS, PIPELINE_STATUS_COLORS } from "kadesh/constants/constans";
 import {
   ASSIGN_WHATSAPP_CONVERSATION_MUTATION,
   COMPANY_WHATSAPP_TEAM_QUERY,
+  CREATE_CHAT_LEAD_PIPELINE_MUTATION,
   DELETE_WHATSAPP_CONVERSATION_MUTATION,
+  UPDATE_CHAT_LEAD_PIPELINE_MUTATION,
+  type ChatLeadPipelineRow,
+  type CreateChatLeadPipelineResponse,
+  type UpdateChatLeadPipelineResponse,
   WHATSAPP_CONVERSATIONS_QUERY,
   type AssignWhatsAppConversationResponse,
   type AssignWhatsAppConversationVariables,
@@ -125,6 +132,18 @@ function contextLabel(
   return null;
 }
 
+const PIPELINE_STAGES: string[] = Object.values(PIPELINE_STATUS);
+
+/** «03 - Contactado» → «Contactado». */
+function stageLabel(stage: string): string {
+  return stage.replace(/^\d+\s*-\s*/, "");
+}
+
+/** Same badge colors as the CRM pipeline, so a stage reads the same everywhere. */
+function stageTone(stage: string | null | undefined): string {
+  return (stage && PIPELINE_STATUS_COLORS[stage]) || "bg-dash-surface-2 text-dash-muted";
+}
+
 const LABEL_TONES = {
   muted: "text-dash-muted",
   accent: "text-orange-700 dark:text-orange-300",
@@ -155,6 +174,7 @@ export function WhatsAppChatsTab({
   onUnreadChange?: (count: number) => void;
 }) {
   const { user } = useUser();
+  const apolloCache = useApolloClient().cache;
   const canAssign = isAdminCompanyUser(user) || isPlatformAdminUser(user);
 
   const [selected, setSelected] = useState<SelectedConversation | null>(null);
@@ -163,6 +183,8 @@ export function WhatsAppChatsTab({
   const [isSaveContactOpen, setIsSaveContactOpen] = useState(false);
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<InboxFilter>("all");
+  /** Pipeline stage filter (client chats); empty = any stage. */
+  const [stageFilter, setStageFilter] = useState("");
 
   const conversationsQueryOptions = {
     query: WHATSAPP_CONVERSATIONS_QUERY,
@@ -228,6 +250,8 @@ export function WhatsAppChatsTab({
         lastMessageStatus: null,
         petPlaceId: null,
         petPlaceDeclined: null,
+        pipelineStatusId: null,
+        pipelineStatus: null,
         isNew: true,
       });
     }
@@ -276,8 +300,21 @@ export function WhatsAppChatsTab({
     (f) => f.value === "all" || f.count > 0 || f.value === filter,
   );
   const activeFilter = FILTERS.find((f) => f.value === filter) ?? FILTERS[0];
-  const listed = searched.filter(activeFilter.matches);
-  const isFiltering = Boolean(searchQuery) || filter !== "all";
+  // Stages with at least one client chat, in pipeline order (plus the active one, so it stays).
+  const stageCounts = new Map<string, number>();
+  for (const c of searched) {
+    if (c.kind === "lead") {
+      const stage = c.pipelineStatus || PIPELINE_STATUS.DETECTADO;
+      stageCounts.set(stage, (stageCounts.get(stage) ?? 0) + 1);
+    }
+  }
+  const stageOptions = PIPELINE_STAGES.filter((s) => stageCounts.has(s) || s === stageFilter);
+  // A lead without a pipeline row counts as «Detectado», the stage the CRM gives it by default.
+  const matchesStage = (c: ConversationRow) =>
+    !stageFilter ||
+    (c.kind === "lead" && (c.pipelineStatus || PIPELINE_STATUS.DETECTADO) === stageFilter);
+  const listed = searched.filter((c) => activeFilter.matches(c) && matchesStage(c));
+  const isFiltering = Boolean(searchQuery) || filter !== "all" || Boolean(stageFilter);
 
   const selectedRow = selected
     ? conversations.find(
@@ -413,6 +450,59 @@ export function WhatsAppChatsTab({
     }
   };
 
+  const [updatePipeline, { loading: updatingPipeline }] =
+    useMutation<UpdateChatLeadPipelineResponse>(UPDATE_CHAT_LEAD_PIPELINE_MUTATION);
+  const [createPipeline, { loading: creatingPipeline }] =
+    useMutation<CreateChatLeadPipelineResponse>(CREATE_CHAT_LEAD_PIPELINE_MUTATION);
+  const savingPipeline = updatingPipeline || creatingPipeline;
+
+  /** Writes the stage into the inbox list in the cache: no refetch of the conversations. */
+  const patchConversationStage = (leadId: string, row: ChatLeadPipelineRow) => {
+    apolloCache.updateQuery<WhatsAppConversationsResponse, WhatsAppConversationsVariables>(
+      { query: WHATSAPP_CONVERSATIONS_QUERY, variables: { companyId: companyId ?? "" } },
+      (current) =>
+        current && {
+          whatsappConversations: {
+            ...current.whatsappConversations,
+            conversations: current.whatsappConversations.conversations.map((c) =>
+              c.kind === "lead" && c.leadId === leadId
+                ? { ...c, pipelineStatusId: row.id, pipelineStatus: row.pipelineStatus }
+                : c,
+            ),
+          },
+        },
+    );
+  };
+
+  /** Moves the open client chat's lead to another stage (same rules as the lead detail). */
+  const handlePipelineChange = async (stage: string) => {
+    if (!selected || selected.target.kind !== "lead" || !stage || savingPipeline) return;
+    if (stage === selectedRow?.pipelineStatus) return;
+    const leadId = selected.target.id;
+    try {
+      let row: ChatLeadPipelineRow | null = null;
+      if (selectedRow?.pipelineStatusId) {
+        const result = await updatePipeline({
+          variables: { id: selectedRow.pipelineStatusId, pipelineStatus: stage },
+        });
+        row = result.data?.updateTechStatusBusinessLead ?? null;
+      } else if (companyId) {
+        const result = await createPipeline({
+          variables: { leadId, companyId, pipelineStatus: stage },
+        });
+        row = result.data?.createTechStatusBusinessLead ?? null;
+      }
+      if (!row) {
+        sileo.error({ title: "No se pudo cambiar la etapa" });
+        return;
+      }
+      patchConversationStage(leadId, row);
+      sileo.success({ title: `Etapa: ${stageLabel(row.pipelineStatus ?? stage)}` });
+    } catch (err) {
+      sileo.error({ title: friendlyErrorText(err, "No se pudo cambiar la etapa") });
+    }
+  };
+
   return (
     <div className="flex h-[calc(100dvh-15rem)] min-h-[460px] overflow-hidden rounded-3xl border border-dash-line bg-dash-surface shadow-sm">
       <WhatsAppNewConversationModal
@@ -511,7 +601,7 @@ export function WhatsAppChatsTab({
           >
             {shownFilters.map((f) => {
               const active = f.value === filter;
-              return (
+              const chipButton = (
                 <button
                   key={f.value}
                   type="button"
@@ -535,6 +625,37 @@ export function WhatsAppChatsTab({
                     </span>
                   ) : null}
                 </button>
+              );
+              if (f.value !== "all" || (stageOptions.length === 0 && !stageFilter)) return chipButton;
+              // Stage filter sits right after «Todos»: it combines with the other chips.
+              return (
+                <Fragment key={f.value}>
+                  {chipButton}
+                  <label className="relative shrink-0">
+                    <span className="sr-only">Filtrar por etapa del pipeline</span>
+                    <select
+                      value={stageFilter}
+                      onChange={(e) => setStageFilter(e.target.value)}
+                      className={`h-9 max-w-[9.5rem] cursor-pointer appearance-none truncate rounded-full border-0 py-0 pl-3.5 pr-8 text-[13px] font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400 ${
+                        stageFilter
+                          ? stageTone(stageFilter)
+                          : "bg-dash-surface-2 text-dash-soft hover:bg-dash-hover hover:text-dash-ink"
+                      }`}
+                    >
+                      <option value="">Etapa</option>
+                      {stageOptions.map((stage) => (
+                        <option key={stage} value={stage}>
+                          {stageLabel(stage)} ({stageCounts.get(stage) ?? 0})
+                        </option>
+                      ))}
+                    </select>
+                    <HugeiconsIcon
+                      icon={ArrowDown01Icon}
+                      size={14}
+                      className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 opacity-70"
+                    />
+                  </label>
+                </Fragment>
               );
             })}
           </div>
@@ -590,6 +711,7 @@ export function WhatsAppChatsTab({
                   onClick={() => {
                     setSearch("");
                     setFilter("all");
+                    setStageFilter("");
                   }}
                   className="h-10 rounded-full border border-dash-line-strong px-4 text-sm font-semibold text-dash-ink hover:border-orange-400"
                 >
@@ -673,9 +795,21 @@ export function WhatsAppChatsTab({
                             </span>
                           ) : null}
                         </span>
-                        {label ? (
-                          <span className={`truncate text-[11px] font-medium ${LABEL_TONES[label.tone]}`}>
-                            {label.text}
+                        {label || c.kind === "lead" ? (
+                          <span className="flex min-w-0 items-center gap-1.5">
+                            {c.kind === "lead" ? (
+                              <span
+                                className={`shrink-0 rounded-full px-1.5 text-[10.5px] font-semibold leading-[18px] ${stageTone(c.pipelineStatus || PIPELINE_STATUS.DETECTADO)}`}
+                                title={`Etapa: ${c.pipelineStatus || PIPELINE_STATUS.DETECTADO}`}
+                              >
+                                {stageLabel(c.pipelineStatus || PIPELINE_STATUS.DETECTADO)}
+                              </span>
+                            ) : null}
+                            {label ? (
+                              <span className={`truncate text-[11px] font-medium ${LABEL_TONES[label.tone]}`}>
+                                {label.text}
+                              </span>
+                            ) : null}
                           </span>
                         ) : null}
                       </span>
@@ -737,6 +871,32 @@ export function WhatsAppChatsTab({
                   })()}
                 </span>
               </div>
+              {selected.target.kind === "lead" && !selectedRow?.isNew ? (
+                // Phone: its own row under the name (it would squeeze the name); from sm up, inline.
+                <label className="relative order-last flex w-full items-center sm:order-none sm:w-auto sm:shrink-0">
+                  <span className="sr-only">Etapa del pipeline</span>
+                  <select
+                    value={selectedRow?.pipelineStatus || PIPELINE_STATUS.DETECTADO}
+                    disabled={savingPipeline || !selectedRow}
+                    onChange={(e) => void handlePipelineChange(e.target.value)}
+                    title="Etapa del pipeline"
+                    className={`h-10 w-full cursor-pointer appearance-none truncate rounded-full sm:w-auto sm:max-w-48 border-0 py-0 pl-3.5 pr-8 text-xs font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400 disabled:opacity-60 ${stageTone(
+                      selectedRow?.pipelineStatus || PIPELINE_STATUS.DETECTADO,
+                    )}`}
+                  >
+                    {PIPELINE_STAGES.map((stage) => (
+                      <option key={stage} value={stage}>
+                        {stage}
+                      </option>
+                    ))}
+                  </select>
+                  <HugeiconsIcon
+                    icon={ArrowDown01Icon}
+                    size={14}
+                    className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 opacity-70"
+                  />
+                </label>
+              ) : null}
               {selected.target.kind === "phone" ? (
                 canAssign ? (
                   <button
