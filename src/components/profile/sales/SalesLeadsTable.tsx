@@ -1,10 +1,15 @@
 "use client";
 
-import { useRef, useEffect } from "react";
+import { useRef, useEffect, useState } from "react";
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
+import { HugeiconsIcon } from "@hugeicons/react";
+import { WhatsappIcon } from "@hugeicons/core-free-icons";
 import type { TechBusinessLeadsResponse } from "kadesh/components/profile/sales/queries";
-import { PIPELINE_STATUS_COLORS } from "kadesh/constants/constans";
+import { PIPELINE_STATUS_COLORS, PLAN_FEATURE_KEYS } from "kadesh/constants/constans";
+import { hasPlanFeature } from "./helpers/plan-features";
+import { useSubscription } from "./SubscriptionContext";
 import { Routes } from "kadesh/core/routes";
 import { getCategoryLabel } from "./helpers/category";
 import { companyLeadStatus } from "./helpers/company-lead-status";
@@ -12,6 +17,12 @@ import { ApolloError } from "@apollo/client";
 import { CopyPhoneButton } from "./CopyPhoneButton";
 import LeadsPageNav from "./LeadsPageNav";
 import type { LeadsPageSize } from "./leadsPagination";
+
+// The chat (messages, templates, start-message picker) only loads when someone opens it from a row.
+const WhatsAppChatModal = dynamic(
+  () => import("kadesh/components/profile/whatsapp/WhatsAppChatModal"),
+  { ssr: false },
+);
 
 const DEFAULT_PIPELINE_COLOR =
   "bg-neutral-100 text-neutral-600 dark:bg-neutral-700 dark:text-neutral-300";
@@ -54,6 +65,11 @@ export default function SalesLeadsTable({
   isAdminCompany = false,
 }: SalesLeadsTableProps) {
   const router = useRouter();
+  const { subscription } = useSubscription();
+  const canWhatsApp = hasPlanFeature(subscription?.planFeatures, PLAN_FEATURE_KEYS.WHATSAPP);
+  // Kept after closing so the modal can play its exit animation.
+  const [chatLead, setChatLead] = useState<{ id: string; name: string } | null>(null);
+  const [chatOpen, setChatOpen] = useState(false);
   const leadIds = leads.map((l) => l.id);
   const allSelected =
     leadIds.length > 0 && leadIds.every((id) => selectedLeadIds.has(id));
@@ -218,6 +234,20 @@ export default function SalesLeadsTable({
                           {lead.phone}
                         </a>
                         <CopyPhoneButton phone={lead.phone} />
+                        {canWhatsApp && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setChatLead({ id: lead.id, name: lead.businessName || "" });
+                              setChatOpen(true);
+                            }}
+                            className="inline-flex size-7 shrink-0 items-center justify-center rounded-md text-emerald-600 transition-colors hover:bg-emerald-500/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 dark:text-emerald-400"
+                            aria-label={`Abrir WhatsApp con ${lead.businessName || "este cliente"}`}
+                            title="WhatsApp"
+                          >
+                            <HugeiconsIcon icon={WhatsappIcon} className="size-4" />
+                          </button>
+                        )}
                       </span>
                     ) : (
                       "—"
@@ -308,6 +338,14 @@ export default function SalesLeadsTable({
         onPageSizeChange={onPageSizeChange}
         loading={loading}
       />
+      {chatLead && (
+        <WhatsAppChatModal
+          isOpen={chatOpen}
+          onClose={() => setChatOpen(false)}
+          leadId={chatLead.id}
+          leadName={chatLead.name}
+        />
+      )}
     </div>
   );
 }

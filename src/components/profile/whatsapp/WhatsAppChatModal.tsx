@@ -37,7 +37,7 @@ export default function WhatsAppChatModal({
               className="fixed inset-0 z-[90] flex items-center justify-center p-4 pointer-events-none"
             >
               <div
-                className="bg-[#ffffff] dark:bg-[#1e1e1e] rounded-2xl shadow-2xl max-w-lg w-full max-h-[min(90vh,700px)] flex flex-col overflow-hidden pointer-events-auto border border-dash-line"
+                className="bg-[#ffffff] dark:bg-[#1e1e1e] rounded-2xl shadow-2xl max-w-3xl w-full h-[min(90vh,820px)] flex flex-col overflow-hidden pointer-events-auto border border-dash-line"
                 onClick={(e) => e.stopPropagation()}
               >
                 <div className="flex justify-between items-start p-6 pb-4 border-b border-dash-line">
