@@ -32,13 +32,16 @@ const authLink = setContext((_, { headers }) => {
 });
 
 /** Si el back avisa que el token ya no vale, se avisa a la app (la saca al login). */
-const sessionEndedLink = new ApolloLink((operation, forward) =>
-  forward(operation).map((result) => {
+const sessionEndedLink = new ApolloLink((operation, forward) => {
+  // Set by `authLink` before this link runs: the token this request goes out with.
+  const authorization = operation.getContext().headers?.authorization as string | undefined;
+  const sentToken = authorization?.replace(/^Bearer\s+/i, "") ?? null;
+  return forward(operation).map((result) => {
     const notice = readSessionEndNotice(result.extensions);
-    if (notice) notifySessionEnded(notice);
+    if (notice) notifySessionEnded(notice, sentToken);
     return result;
-  }),
-);
+  });
+});
 
 const uploadLink = createUploadLink({
   uri: process.env.NEXT_PUBLIC_API_URL,

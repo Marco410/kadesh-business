@@ -128,7 +128,7 @@ function send(batch: QueuedEvent[], keepalive: boolean) {
     .then((response) => (keepalive ? null : response.json()))
     .then((result) => {
       const notice = readSessionEndNotice(result?.extensions);
-      if (notice) notifySessionEnded(notice);
+      if (notice) notifySessionEnded(notice, token);
     })
     .catch(() => {
       // Sin red o back caído: un reintento más tarde; si vuelve a fallar, se pierde.
