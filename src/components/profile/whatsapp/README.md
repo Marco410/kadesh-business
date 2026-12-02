@@ -73,6 +73,8 @@ Credenciales (Phone Number ID, WABA ID, Access Token, App Secret), guardar / pro
 
 `WhatsAppChatPanel` recibe `target` (`{ kind: "lead" | "team", id }`) y lo usan el tab de Chats **y** el modal de la ficha del cliente. Es a propósito: polling, plantilla de inicio, adjuntos y ventana de 24 h se comportan igual en los dos sitios. Si cambias uno, cambia el otro sin querer. El modal solo pone el marco.
 
+`WhatsAppChatModal` se abre desde dos lugares: la tarjeta «WhatsApp» del detalle del cliente y el ícono de WhatsApp junto al teléfono en la tabla de Clientes (`SalesLeadsTable`). La tabla solo muestra el ícono si el cliente tiene teléfono y el plan incluye WhatsApp, igual que la tarjeta del detalle. El modal se carga con `next/dynamic` y se monta hasta el primer clic, así que la lista no hace ninguna petición de WhatsApp por fila. Mide `max-w-3xl` y tiene alto fijo (`min(90vh, 820px)`): con `max-w-lg` el panel quedaba angosto para las burbujas y la vista previa de las plantillas.
+
 `WhatsAppNewConversationModal` reutiliza `ADD_OWN_LEAD_MUTATION`, que `sales/lead` exporta en su barrel para esto.
 
 ## Copy
