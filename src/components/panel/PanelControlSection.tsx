@@ -7,6 +7,7 @@ import { useUser } from "kadesh/utils/UserContext";
 import { Routes } from "kadesh/core/routes";
 import { preserveRegisterSuccessParam } from "kadesh/utils/facebook-pixel";
 import ProfileData from "kadesh/components/profile/ProfileData";
+import PasswordSection from "kadesh/components/profile/PasswordSection";
 import { AiSection } from "kadesh/components/profile/ai/AiSection";
 import SalesSection from "kadesh/components/profile/sales/SalesSection";
 import VendedoresSection from "kadesh/components/profile/sales/vendedores/VendedoresSection";
@@ -324,6 +325,13 @@ function PanelControlSectionContent({
                     backLabel="Volver al inicio"
                   />
                 ))}
+
+              {/* Own password: not behind «ver perfil», it is the person's own account. */}
+              {selectedTab === "profile" && user?.email ? (
+                <div className="mt-6">
+                  <PasswordSection email={user.email} />
+                </div>
+              ) : null}
 
               {selectedTab === "usuarios" &&
                 (canManageUsers ? (

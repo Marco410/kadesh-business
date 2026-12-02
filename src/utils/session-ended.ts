@@ -5,6 +5,8 @@
  * quien saca a la persona al login es `SessionEndedListener` (kadesh/components/auth).
  */
 
+import { readSessionToken } from "./sessionToken";
+
 export const SESSION_ENDED_EVENT = "kadesh:session-ended";
 
 /** `expired`, `revoked`, `suspended`, `anonymized` o `impersonation_expired` (ver kadesh-back `auth/sessionGuards.ts`). */
@@ -21,7 +23,13 @@ export function readSessionEndNotice(extensions: unknown): SessionEndNotice | nu
   };
 }
 
-export function notifySessionEnded(notice: SessionEndNotice): void {
+/**
+ * `sentToken` is the token the request carried. If the stored one changed since (e.g. «Cambiar
+ * contraseña» closes every session and saves a fresh token), the notice is about the old token and
+ * is ignored: a poll that left just before the swap must not send the person to the login.
+ */
+export function notifySessionEnded(notice: SessionEndNotice, sentToken: string | null): void {
   if (typeof window === "undefined") return;
+  if (sentToken && sentToken !== readSessionToken()) return;
   window.dispatchEvent(new CustomEvent<SessionEndNotice>(SESSION_ENDED_EVENT, { detail: notice }));
 }

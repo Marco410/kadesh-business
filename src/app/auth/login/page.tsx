@@ -10,7 +10,10 @@ import {
   ViewOffIcon,
   Tick02Icon,
 } from "@hugeicons/core-free-icons";
+import Link from "next/link";
 import AuthPageVisual from "kadesh/components/auth/AuthPageVisual";
+import { AUTH_LINK_CLASS } from "kadesh/components/auth/AuthShell";
+import { Routes } from "kadesh/core/routes";
 import {
   SESSION_ENDED_PARAM,
   sessionEndedMessage,
@@ -221,12 +224,20 @@ function LoginPageContent() {
                   </div>
 
                   <div className="space-y-2">
-                    <label
-                      htmlFor="login-password"
-                      className="block text-sm font-medium text-[#212121] dark:text-[#ffffff]"
-                    >
-                      Contraseña <span className="text-red-500">*</span>
-                    </label>
+                    <div className="flex items-baseline justify-between gap-3">
+                      <label
+                        htmlFor="login-password"
+                        className="block text-sm font-medium text-[#212121] dark:text-[#ffffff]"
+                      >
+                        Contraseña <span className="text-red-500">*</span>
+                      </label>
+                      <Link
+                        href={Routes.auth.forgotPassword(loginEmail.trim() || undefined)}
+                        className={`${AUTH_LINK_CLASS} text-sm py-1`}
+                      >
+                        ¿Olvidaste tu contraseña?
+                      </Link>
+                    </div>
                     <div className="relative">
                       <input
                         id="login-password"
