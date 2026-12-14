@@ -145,9 +145,14 @@ export default function VendedorDetailModal({
     null,
   );
 
-  useEffect(() => {
+  // Each time the modal opens (or shows another seller) it starts on "Resumen".
+  // Adjusted during render instead of in an effect, so there is no extra render.
+  const tabResetKey = `${isOpen}:${vendedorId ?? ""}`;
+  const [prevTabResetKey, setPrevTabResetKey] = useState(tabResetKey);
+  if (tabResetKey !== prevTabResetKey) {
+    setPrevTabResetKey(tabResetKey);
     if (isOpen) setActiveTab("resumen");
-  }, [isOpen, vendedorId]);
+  }
 
   useEffect(() => {
     if (!isOpen) return;
