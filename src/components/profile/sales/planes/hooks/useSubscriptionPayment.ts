@@ -10,11 +10,15 @@ import {
   GET_PAYMENT_METHOD,
   CREATE_PAYMENT_METHOD,
   CREATE_COMPANY_SUBSCRIPTION,
+  CONFIRM_COMPANY_SUBSCRIPTION,
+  type ConfirmCompanySubscriptionResponse,
   type CreateCompanySubscriptionResponse,
+  type CreateCompanySubscriptionResult,
   type SaasPlanItem,
 } from "kadesh/components/profile/sales/queries";
 import { Routes } from "kadesh/core/routes";
 import { friendlyErrorText } from "kadesh/utils/errorText";
+import { confirmStripeIntent } from "kadesh/components/profile/sales/billing/confirmStripeIntent";
 
 export interface SubscriptionPaymentFormData {
   nameCard: string;
@@ -37,6 +41,8 @@ export function useSubscriptionPayment(
   const [createPaymentMethod] = useMutation(CREATE_PAYMENT_METHOD);
   const [createCompanySubscription] =
     useMutation<CreateCompanySubscriptionResponse>(CREATE_COMPANY_SUBSCRIPTION);
+  const [confirmCompanySubscription] =
+    useMutation<ConfirmCompanySubscriptionResponse>(CONFIRM_COMPANY_SUBSCRIPTION);
 
   const processSubscriptionPayment = async (
     plan: SaasPlanItem,
@@ -176,7 +182,35 @@ export function useSubscriptionPayment(
         },
       });
 
-      const result = response.data?.createCompanySubscription;
+      let result: CreateCompanySubscriptionResult | undefined =
+        response.data?.createCompanySubscription;
+
+      // The bank asks for its check (3D Secure): the cardholder approves it in Stripe's window,
+      // then the back activates the plan once Stripe reports the charge as paid.
+      if (result?.requiresAction && result.clientSecret && result.stripeSubscriptionId) {
+        const stripeError = await confirmStripeIntent(
+          stripe,
+          result.clientSecret,
+          result.intent,
+        );
+        if (stripeError) {
+          setLoadingPayment(false);
+          sileo.error({ title: "No se completó el pago: " + stripeError });
+          return;
+        }
+        const confirmed = await confirmCompanySubscription({
+          variables: { stripeSubscriptionId: result.stripeSubscriptionId },
+        });
+        result = confirmed.data?.confirmCompanySubscription;
+        if (result && !result.success && result.requiresAction) {
+          setLoadingPayment(false);
+          sileo.error({
+            title:
+              "Tu banco todavía no confirma el pago. Revisa la app de tu banco e intenta de nuevo en unos minutos.",
+          });
+          return;
+        }
+      }
 
       if (result?.success) {
         setRedirecting(true);

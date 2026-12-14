@@ -62,10 +62,12 @@ function AdminPlansCatalog() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
+  // Negocios plans only: Kadesh POS plans are edited in Keystone.
   const where = useMemo(() => {
-    if (filter === "active") return { active: { equals: true } };
-    if (filter === "inactive") return { active: { equals: false } };
-    return {};
+    const app = { app: { equals: "negocios" } };
+    if (filter === "active") return { ...app, active: { equals: true } };
+    if (filter === "inactive") return { ...app, active: { equals: false } };
+    return app;
   }, [filter]);
 
   const { data, loading, error } = useQuery<AdminPlansResponse>(

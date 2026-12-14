@@ -38,10 +38,13 @@ const labelClass =
  * Nombre y descripción globales: lista + editor (no una tarjeta por módulo).
  * Al guardar se sincroniza en todos los planes y suscripciones.
  */
+/** The module catalog is Negocios'; Kadesh POS plans are edited in Keystone. */
+const NEGOCIOS_PLANS = { app: { equals: "negocios" } };
+
 export default function AdminPlanModulesPanel() {
   const { data, loading, error } = useQuery<AdminPlansResponse>(
     ADMIN_PLANS_QUERY,
-    { variables: { where: {} }, fetchPolicy: "network-only" },
+    { variables: { where: NEGOCIOS_PLANS }, fetchPolicy: "network-only" },
   );
   const [formEpoch, setFormEpoch] = useState(0);
 
@@ -93,7 +96,7 @@ function AdminPlanModulesForm({
       UPDATE_PLAN_FEATURE_CATALOG_MUTATION,
       {
         refetchQueries: [
-          { query: ADMIN_PLANS_QUERY, variables: { where: {} } },
+          { query: ADMIN_PLANS_QUERY, variables: { where: NEGOCIOS_PLANS } },
         ],
       },
     );
