@@ -19,7 +19,7 @@ export default function PrivacidadPage() {
             Kadesh — Plataforma de Prospección B2B
           </p>
           <p className="text-sm text-[#5c4033]/80 dark:text-[#d4c4b8]/80 text-center">
-            Última actualización: 4 de noviembre de 2026
+            Última actualización: 14 de diciembre de 2026
           </p>
 
           <h2 className="text-2xl text-orange-500 mt-4 font-semibold">
@@ -54,6 +54,16 @@ export default function PrivacidadPage() {
             </a>{" "}
             o al teléfono indicado arriba.
           </p>
+          <p className="text-base text-[#5c4033] dark:text-[#d4c4b8]">
+            Kadesh POS, el punto de venta de Kadesh, tiene su propio aviso en 
+            <a
+              href="https://pos.kadesh.com.mx/privacidad"
+              className="text-orange-600 dark:text-orange-400 underline"
+            >
+              pos.kadesh.com.mx/privacidad
+            </a>
+            . Lo que ese aviso no trate se rige por este.
+          </p>
 
           <h2 className="text-2xl text-orange-500 mt-4 font-semibold">
             II. Datos personales que se recaban
@@ -68,6 +78,20 @@ export default function PrivacidadPage() {
             <li>Número de teléfono o WhatsApp</li>
             <li>Información sobre actividad profesional o giro comercial</li>
             <li>Datos de facturación (en caso de suscripción de pago)</li>
+            <li>
+              Datos bancarios (banco, CLABE o número de tarjeta), solo cuando
+              usted los registra para recibir el pago de comisiones como
+              vendedor o por el programa de referidos
+            </li>
+            <li>
+              El contenido que usted captura o sube a la plataforma: prospectos,
+              notas, cotizaciones, proyectos, archivos y conversaciones
+            </li>
+            <li>
+              Origen de su visita antes de registrarse: parámetros de campaña
+              (UTM) del enlace con el que llegó, el dominio del sitio que lo
+              envió y la primera página que vio (ver sección VIII)
+            </li>
             <li>
               Información de uso y de seguridad de la plataforma: acciones que
               realiza, pantallas que visita, errores que se le presentan, sesiones,
@@ -92,6 +116,11 @@ export default function PrivacidadPage() {
             voluntaria dentro del contenido que gestione en la plataforma (por
             ejemplo, notas o eventos de calendario).
           </p>
+          <p className="text-base text-[#5c4033] dark:text-[#d4c4b8]">
+            Los datos bancarios son datos financieros: solo los tratamos con su
+            consentimiento expreso, que usted otorga al registrarlos, y
+            únicamente para pagarle sus comisiones.
+          </p>
 
           <h2 className="text-2xl text-orange-500 mt-4 font-semibold">
             III. Finalidades del tratamiento
@@ -107,6 +136,13 @@ export default function PrivacidadPage() {
               Proveer acceso a las funcionalidades del servicio contratado
             </li>
             <li>Procesar pagos y emitir comprobantes fiscales</li>
+            <li>
+              Pagar comisiones a vendedores y a quienes recomiendan Kadesh
+            </li>
+            <li>
+              Generar las sugerencias y resúmenes de Kadesh AI a partir de la
+              información de su negocio y de su CRM, cuando usted lo activa
+            </li>
             <li>Brindar soporte técnico y atención al cliente</li>
             <li>
               Enviar notificaciones relacionadas con su cuenta y el servicio
@@ -139,10 +175,15 @@ export default function PrivacidadPage() {
               Realización de encuestas de satisfacción y mejora del servicio
             </li>
             <li>Elaboración de estadísticas internas de uso</li>
+            <li>
+              Medir por qué canales llegan las cuentas nuevas y la eficacia de
+              nuestros anuncios (origen de la visita y Meta Pixel)
+            </li>
           </ul>
           <p className="text-base text-[#5c4033] dark:text-[#d4c4b8]">
             Si no desea que sus datos sean tratados para las finalidades
-            secundarias, puede manifestarlo enviando un correo a{" "}
+            secundarias, puede rechazar las cookies en el aviso del sitio o
+            manifestarlo enviando un correo a{" "}
             <a
               href="mailto:contacto@kadesh.com.mx"
               className="text-orange-600 dark:text-orange-400 underline"
@@ -163,8 +204,16 @@ export default function PrivacidadPage() {
           <ul className="list-disc pl-6 space-y-2 text-base text-[#5c4033] dark:text-[#d4c4b8]">
             <li>
               Proveedores de servicios tecnológicos necesarios para la operación
-              de la plataforma (hosting, procesamiento de pagos, envío de
-              correos electrónicos)
+              de la plataforma (hosting, base de datos, almacenamiento, envío de
+              correos electrónicos y procesamiento de pagos con Stripe, que
+              recibe los datos de su tarjeta; Kadesh no los guarda)
+            </li>
+            <li>
+              Proveedores de inteligencia artificial (Anthropic, OpenAI o Google)
+              cuando usa Kadesh AI: reciben la información necesaria para
+              generar cada respuesta y no pueden usarla para otros fines. Si
+              conecta su propia API key, la información se envía al proveedor
+              que usted eligió, bajo las condiciones de su cuenta con él
             </li>
             <li>Autoridades competentes cuando exista una obligación legal</li>
           </ul>
@@ -338,6 +387,31 @@ export default function PrivacidadPage() {
             personalizar el contenido. Estas tecnologías no recaban datos
             sensibles.
           </p>
+          <p className="text-base text-[#5c4033] dark:text-[#d4c4b8]">
+            <strong className="font-semibold">Aviso de cookies.</strong> La
+            primera vez que visita {SITE_HOST} le preguntamos si acepta o
+            rechaza las cookies, y guardamos su decisión en su navegador.
+          </p>
+          <ul className="list-disc pl-6 space-y-2 text-base text-[#5c4033] dark:text-[#d4c4b8]">
+            <li>
+              <strong className="font-semibold">Meta Pixel.</strong> Mide visitas
+              y registros para nuestros anuncios en Facebook e Instagram. Solo
+              envía información a Meta si usted acepta las cookies.
+            </li>
+            <li>
+              <strong className="font-semibold">Origen de la visita.</strong> 
+              Guardamos en su navegador, hasta por 90 días, de dónde llegó (ver
+              sección II) y solo lo enviamos si crea una cuenta. Es información
+              de Kadesh que no se comparte con terceros. Si rechaza las cookies,
+              la borramos y no la volvemos a guardar.
+            </li>
+            <li>
+              <strong className="font-semibold">Funcionamiento.</strong> Su
+              sesión, el tema claro u oscuro y otras preferencias se guardan en
+              su navegador para que la plataforma funcione; no dependen de su
+              decisión sobre las cookies.
+            </li>
+          </ul>
           <p className="text-base text-[#5c4033] dark:text-[#d4c4b8]">
             <strong className="font-semibold">Publicidad.</strong> En{" "}
             {SITE_HOST} y en pet.kadesh.com.mx mostramos anuncios de Google
@@ -513,7 +587,34 @@ export default function PrivacidadPage() {
           </p>
 
           <h2 className="text-2xl text-orange-500 mt-4 font-semibold">
-            XI. Cambios al Aviso de Privacidad
+            XI. Datos de los negocios prospectados
+          </h2>
+          <p className="text-base text-[#5c4033] dark:text-[#d4c4b8]">
+            Los prospectos que Kadesh extrae provienen de fuentes de acceso
+            público: Google Maps (nombre, teléfono, dirección, categoría y
+            valoración del negocio) e INEGI (directorio de establecimientos).
+            Kadesh los entrega a cada usuario para prospección comercial entre
+            negocios y no los vende como base de datos. Quien los usa es
+            responsable de contactarlos conforme a la ley, según los Términos y
+            Condiciones.
+          </p>
+          <p className="text-base text-[#5c4033] dark:text-[#d4c4b8]">
+            Si usted es titular de un negocio cuyos datos lo identifican como
+            persona (por ejemplo, una persona física con actividad empresarial)
+            y no quiere aparecer en Kadesh, escriba a 
+            <a
+              href="mailto:contacto@kadesh.com.mx"
+              className="text-orange-600 dark:text-orange-400 underline"
+            >
+              contacto@kadesh.com.mx
+            </a> 
+            con el asunto &quot;Oposición&quot; e indique el nombre y la
+            dirección del negocio. Lo atenderemos como una solicitud de derechos
+            ARCO (sección V).
+          </p>
+
+          <h2 className="text-2xl text-orange-500 mt-4 font-semibold">
+            XII. Cambios al Aviso de Privacidad
           </h2>
           <p className="text-base text-[#5c4033] dark:text-[#d4c4b8]">
             El Responsable se reserva el derecho de modificar el presente Aviso
@@ -537,7 +638,7 @@ export default function PrivacidadPage() {
           </p>
 
           <h2 className="text-2xl text-orange-500 mt-4 font-semibold">
-            XII. Consentimiento
+            XIII. Consentimiento
           </h2>
           <p className="text-base text-[#5c4033] dark:text-[#d4c4b8]">
             Al proporcionar sus datos personales a través de los formularios de
@@ -546,9 +647,14 @@ export default function PrivacidadPage() {
             de Privacidad, y otorga su consentimiento para el tratamiento de sus
             datos conforme a las finalidades aquí descritas.
           </p>
+          <p className="text-base text-[#5c4033] dark:text-[#d4c4b8]">
+            Para sus datos bancarios, su consentimiento es expreso: lo otorga
+            al registrarlos para recibir comisiones y puede revocarlo
+            eliminándolos de su perfil o escribiendo a contacto@kadesh.com.mx.
+          </p>
 
           <p className="text-[15px] text-gray-500 dark:text-gray-400 mt-8 text-center">
-            {formatKadeshLegalAddress()} — Octubre 2026
+            {formatKadeshLegalAddress()} — Diciembre 2026
           </p>
         </div>
       </div>
