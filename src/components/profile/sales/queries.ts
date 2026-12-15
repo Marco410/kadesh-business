@@ -1738,7 +1738,7 @@ export interface SaasPlansResponse {
 
 export const SAAS_CREDITS_QUERY = gql`
   query SaasCredits {
-    saasCredits {
+    saasCredits(where: { app: { equals: "negocios" } }) {
       id
       slug
       name
