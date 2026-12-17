@@ -4,7 +4,7 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { CashierIcon } from "@hugeicons/core-free-icons";
 import { formatDateShort } from "kadesh/utils/format-date";
 import { AdminStatusBadge, formatMoney, formatPlanFrequency } from "../ui";
-import { POS_APP_STATUS, POS_APP_STATUS_LABELS, POS_APP_STATUS_TONE, effectivePosStatus } from "./constants";
+import { POS_APP_STATUS, POS_APP_STATUS_LABELS, POS_APP_STATUS_TONE, effectivePosStatus, isTrialWithPlan } from "./constants";
 import type { AdminPosApp } from "./queries";
 
 /** Lo que sigue para el negocio: cuándo vence, se renueva o termina. */
@@ -18,6 +18,11 @@ export function posDeadline(app: AdminPosApp, now: number): string | null {
       return app.graceEndsAt ? `${expired ? "Dejó de vender" : "Puede vender hasta"} el ${day(app.graceEndsAt)}` : null;
     case POS_APP_STATUS.ACTIVE:
       if (!app.stripeSubscriptionId) return "Activo sin cobro";
+      if (isTrialWithPlan(app, now) && app.trialEndsAt) {
+        return app.cancelAtPeriodEnd
+          ? `Prueba hasta el ${day(app.trialEndsAt)}; canceló y no se cobrará`
+          : `Prueba hasta el ${day(app.trialEndsAt)}; ese día es su primer cobro`;
+      }
       if (!app.currentPeriodEnd) return null;
       return `${app.cancelAtPeriodEnd ? "Termina" : "Se renueva"} el ${day(app.currentPeriodEnd)}`;
     default:

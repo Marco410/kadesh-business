@@ -53,9 +53,26 @@ type PosAppState = {
   stripeSubscriptionId?: string | null;
 };
 
-/** Igual que `effectiveCompanyAppStatus` del back: una prueba o gracia vencida es solo lectura. */
+/**
+ * Eligió plan durante la prueba: el back lo marca activo, pero Stripe aún no cobra nada hasta
+ * `trialEndsAt` (el día del primer cobro). Para Operaciones sigue en prueba.
+ */
+export function isTrialWithPlan(row: PosAppState, now: number): boolean {
+  return (
+    row.status === POS_APP_STATUS.ACTIVE &&
+    Boolean(row.stripeSubscriptionId) &&
+    !!row.trialEndsAt &&
+    new Date(row.trialEndsAt).getTime() >= now
+  );
+}
+
+/**
+ * Igual que `effectiveCompanyAppStatus` del back: una prueba o gracia vencida es solo lectura.
+ * Además, quien eligió plan en la prueba cuenta como "en prueba" hasta su primer cobro.
+ */
 export function effectivePosStatus(row: PosAppState, now: number): string {
   const passed = (value?: string | null) => !!value && new Date(value).getTime() < now;
+  if (isTrialWithPlan(row, now)) return POS_APP_STATUS.TRIAL;
   if (row.status === POS_APP_STATUS.TRIAL && passed(row.trialEndsAt)) return POS_APP_STATUS.READ_ONLY;
   if (row.status === POS_APP_STATUS.GRACE && passed(row.graceEndsAt)) return POS_APP_STATUS.READ_ONLY;
   return row.status ?? "";
@@ -103,7 +120,20 @@ export function posAppWhere(filter: PosStatusFilter, now: number): Record<string
     case "all":
       return base;
     case "trial":
-      return { ...base, status: { equals: filter }, ...running("trialEndsAt") };
+      // También quien ya eligió plan pero aún no paga su primer cobro (ver `isTrialWithPlan`).
+      return {
+        ...base,
+        OR: [
+          { status: { equals: "trial" }, ...running("trialEndsAt") },
+          { status: { equals: "active" }, stripeSubscriptionId: { not: { equals: null } }, trialEndsAt: { gte: at } },
+        ],
+      };
+    case "active":
+      return {
+        ...base,
+        status: { equals: "active" },
+        OR: [{ trialEndsAt: { equals: null } }, { trialEndsAt: { lt: at } }, { stripeSubscriptionId: { equals: null } }],
+      };
     case "grace":
       return { ...base, status: { equals: filter }, ...running("graceEndsAt") };
     case "read_only":
