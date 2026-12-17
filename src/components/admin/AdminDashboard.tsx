@@ -44,6 +44,8 @@ import AdminContentSection from "./AdminContentSection";
 import AdminReleasesPanel from "./releases/AdminReleasesPanel";
 import AdminPetSection from "./pet/AdminPetSection";
 import { parsePetVista, PET_VISTAS } from "./pet/constants";
+import AdminPosSection from "./pos/AdminPosSection";
+import { parsePosVista } from "./pos/constants";
 import { PET_EVENT_STATUS } from "./events/constants";
 
 const NAV_COUNTS_VARIABLES = {
@@ -406,6 +408,7 @@ function AdminDashboardContent() {
             onConsumedInitialService={clearReviewService}
           />
         ) : null}
+        {tab === ADMIN_TABS.POS ? <AdminPosSection vista={parsePosVista(searchParams.get("vista"))} /> : null}
       </div>
     </AppShell>
   );

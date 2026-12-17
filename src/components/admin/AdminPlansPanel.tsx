@@ -62,7 +62,7 @@ function AdminPlansCatalog() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
-  // Negocios plans only: Kadesh POS plans are edited in Keystone.
+  // Negocios plans only: Kadesh POS plans have their own view (pos/AdminPosPlansPanel).
   const where = useMemo(() => {
     const app = { app: { equals: "negocios" } };
     if (filter === "active") return { ...app, active: { equals: true } };

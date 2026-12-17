@@ -5,6 +5,7 @@ import {
   Bug01Icon,
   Building06Icon,
   Calendar03Icon,
+  CashierIcon,
   CharityIcon,
   ChartLineData01Icon,
   DashboardBrowsingIcon,
@@ -35,6 +36,7 @@ export const ADMIN_TABS = {
   CONTENT: "contenido",
   RELEASES: "novedades",
   PET_PLACES: "veterinarias",
+  POS: "pos",
 } as const;
 
 export type AdminTab = (typeof ADMIN_TABS)[keyof typeof ADMIN_TABS];
@@ -109,6 +111,16 @@ export const ADMIN_NAV_GROUPS: Array<{ id: string; title: string; items: AdminNa
       { id: "pet-anuncios", label: "Anuncios", icon: Megaphone01Icon, tab: "veterinarias", vista: "anuncios", description: "Los anuncios de la web y la app: dónde salen, cuánto se ven y cuántos los tocan." },
     ],
   },
+  {
+    id: "pos",
+    title: "Kadesh POS",
+    items: [
+      { id: "pos-resumen", label: "Resumen", icon: DashboardBrowsingIcon, tab: "pos", description: "Negocios, pruebas, cobros y uso del punto de venta." },
+      { id: "pos-negocios", label: "Negocios", icon: CashierIcon, tab: "pos", vista: "negocios", description: "Quién tiene Kadesh POS, su plan y su acceso." },
+      { id: "pos-planes", label: "Planes", icon: PackageIcon, tab: "pos", vista: "planes", description: "Precio, visibilidad y lo que se lee de cada plan del POS." },
+      { id: "pos-actividad", label: "Actividad", icon: Activity01Icon, tab: "pos", vista: "actividad", description: "Lo que pasa en las cajas de todos los negocios." },
+    ],
+  },
 ];
 
 /** Item del menú que corresponde a la URL actual. */
@@ -129,6 +141,11 @@ export function activeAdminNavItem(params: URLSearchParams | { get: (key: string
       (candidate) => candidate.tab === ADMIN_TABS.PET_PLACES && candidate.vista && candidate.vista === vista,
     );
     id = petItem?.id ?? "pet-resumen";
+  } else if (tab === ADMIN_TABS.POS) {
+    const posItem = ADMIN_NAV_GROUPS.flatMap((group) => group.items).find(
+      (candidate) => candidate.tab === ADMIN_TABS.POS && candidate.vista && candidate.vista === vista,
+    );
+    id = posItem?.id ?? "pos-resumen";
   } else if (tab === ADMIN_TABS.RELEASES) {
     id = "novedades";
   }
@@ -193,6 +210,11 @@ export const ADMIN_TAB_ITEMS: Array<{
     id: ADMIN_TABS.PET_PLACES,
     label: "Kadesh Pet",
     description: "Animales, veterinarias, servicios y eventos",
+  },
+  {
+    id: ADMIN_TABS.POS,
+    label: "Kadesh POS",
+    description: "Negocios, pruebas y actividad del punto de venta",
   },
 ];
 
@@ -832,6 +854,8 @@ export const ADMIN_SCOPED_PARAMS = [
   "app",
   "ip",
   "huella",
+  // Kadesh POS: negocio abierto.
+  "negocio",
 ] as const;
 
 /** Arma un enlace interno de Operaciones (siempre sobre `Routes.panelAdmin`). */
