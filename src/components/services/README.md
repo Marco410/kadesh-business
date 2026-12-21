@@ -4,7 +4,7 @@ Página pública donde Marco ofrece desarrollo a la medida: sistemas, apps Andro
 
 ## Contenido
 
-- Todo el texto vive en `constants.ts`. Cada `[PENDIENTE: …]` es un dato real que falta (tiempos de entrega, entrega del código y quién paga el servidor, captura de Kadesh Food, proyecto extra). **Se muestran en la página a propósito**, para que ninguno salga a producción sin que se note. Búscalos con `grep -rn PENDIENTE src/components/services`.
+- Todo el texto vive en `constants.ts`. Si falta un dato real, se escribe como `[PENDIENTE: …]` y **se muestra en la página a propósito**, para que no salga a producción sin que se note. Hoy no queda ninguno en el texto; búscalos con `grep -rn PENDIENTE src/components/services`. Un proyecto sin captura muestra el recuadro «[PENDIENTE: captura]».
 - No se inventan clientes, testimonios, cifras ni casos, y no se nombran proyectos hechos bajo NDA. El portafolio solo tiene productos propios de Kadesh.
 - Tono: español de México, directo, que lo entienda alguien de 12 años. Nada de "automatización e IA para todo": el mensaje es resolver procesos reales.
 
@@ -60,3 +60,10 @@ Marco fijó los precios «desde», todos en MXN **más IVA**: página web $9,900
 - Sistema y app pueden salir más baratos que una agencia porque reutilizan lo que ya existe en Kadesh (usuarios, permisos, CRM, reportes, pagos, backend).
 - Las cuentas de Google Play y App Store van a nombre del cliente y las paga él; queda dicho en el paquete de app.
 - Años de experiencia: más de 7.
+
+### 2026-12-21: Tiempos, código y proyectos
+
+- Tiempos de entrega: entre 1 y 4 semanas según la complejidad.
+- El código se entrega en GitHub. El servidor lo paga el cliente, o puede quedarse en el servidor de Marco con una renta mensual aparte.
+- Captura de Kadesh Food tomada de la página de inicio de food.kadesh.com.mx (`public/images/servicios/kadesh-food.webp`, 800×500).
+- Se quitó por ahora la tarjeta pendiente de «Kadesh POS u otros proyectos». Con tres proyectos, la cuadrícula es de dos columnas: Kadesh Negocios a lo ancho y debajo Pet y Food. Si vuelve un cuarto proyecto, hay que regresar a tres columnas (`md:grid-cols-3` y `md:col-span-3` en la tarjeta ancha).

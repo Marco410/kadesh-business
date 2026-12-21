@@ -29,7 +29,8 @@ Services visitors read on a phone after a social post or a shared link, decide f
 - Frontend: Next.js on Cloudflare Workers; GraphQL API in kadesh-back (Keystone).
 - Services form: name, business, WhatsApp, optional email, project type, goal, budget. Saved as a lead in Kadesh's own CRM (workspace "Servicios de desarrollo"); Marco is notified by email.
 - Services pricing ("desde", MXN plus IVA): website $9,900, custom system $35,000, mobile app $60,000, monthly support $1,500. Payments 50/30/20. Marco has 7+ years of experience. Prices are set to signal "not the cheapest", never lowered to compete with Facebook freelancers.
-- Open facts (marked `[PENDIENTE]` in the code until Marco fills them): delivery times, code ownership details, Kadesh Food screenshot, extra projects.
+- Delivery: 1 to 4 weeks depending on complexity. Code is handed over on GitHub; the client pays the server, or hosts on Marco's server for an extra monthly rent.
+- Open facts: other projects (Kadesh POS) are left out until Marco confirms them. Any missing fact is marked `[PENDIENTE]` on the page.
 
 ## Brand Commitments
 

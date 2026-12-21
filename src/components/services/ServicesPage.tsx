@@ -113,7 +113,7 @@ function ProjectCard({ project, wide = false }: { project: PortfolioProject; wid
         project.pending
           ? "border-2 border-dashed border-orange-300 bg-orange-50/60 dark:border-orange-800 dark:bg-transparent"
           : "border border-[#e0e0e0] bg-white dark:border-[#3a3a3a] dark:bg-[#1e1e1e]"
-      } ${wide ? "md:col-span-3 md:grid md:grid-cols-[1.6fr_1fr]" : ""}`}
+      } ${wide ? "md:col-span-2 md:grid md:grid-cols-[1.6fr_1fr]" : ""}`}
     >
       <div
         className={`relative aspect-[16/10] w-full overflow-hidden border-b border-[#e0e0e0] bg-[#f8f8f8] dark:border-[#3a3a3a] dark:bg-[#121212] ${
@@ -125,7 +125,7 @@ function ProjectCard({ project, wide = false }: { project: PortfolioProject; wid
             src={project.image}
             alt={project.imageAlt}
             fill
-            sizes={wide ? "(min-width: 768px) 62vw, 100vw" : "(min-width: 768px) 33vw, 100vw"}
+            sizes={wide ? "(min-width: 768px) 62vw, 100vw" : "(min-width: 768px) 50vw, 100vw"}
             className="object-cover object-top"
           />
         ) : (
@@ -281,7 +281,7 @@ export default function ServicesPage() {
               <footer className="mt-2 text-sm font-semibold text-[#616161] dark:text-[#b0b0b0]">— Marco</footer>
             </blockquote>
           </div>
-          <div className="grid gap-4 md:grid-cols-3 md:gap-5">
+          <div className="grid gap-4 md:grid-cols-2 md:gap-5">
             <ProjectCard project={featured} wide />
             {otherProjects.map((project) => (
               <ProjectCard key={project.name} project={project} />

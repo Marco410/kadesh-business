@@ -124,18 +124,10 @@ export const PORTFOLIO: PortfolioProject[] = [
       "Punto de venta para restaurantes con pantalla de cocina, menú QR, inventario y modo sin conexión.",
     url: "https://food.kadesh.com.mx",
     urlLabel: "food.kadesh.com.mx",
-    image: null, // [PENDIENTE: captura de Kadesh Food en public/images/servicios/kadesh-food.webp]
-    imageAlt: "Kadesh Food",
+    image: "/images/servicios/kadesh-food.webp",
+    imageAlt: "Página de inicio de Kadesh Food, software para restaurantes con punto de venta, cocina e inventario",
   },
-  {
-    name: "[PENDIENTE: Kadesh POS u otros proyectos que Marco confirme]",
-    description: "[PENDIENTE: descripción de una línea]",
-    url: null,
-    urlLabel: null,
-    image: null, // [PENDIENTE: captura]
-    imageAlt: "",
-    pending: true,
-  },
+  // Kadesh POS or other projects go here once Marco confirms them (`pending: true` shows a dashed placeholder).
 ];
 
 export const STEPS = [
@@ -229,7 +221,7 @@ export const FAQS = [
   {
     question: "¿Cuánto tarda un sistema?",
     answer:
-      "Depende de qué tan grande sea tu proceso. Una página web suele tomar [PENDIENTE: semanas] y un sistema o una app [PENDIENTE: semanas]. En la cotización te doy las fechas de cada etapa por escrito.",
+      "Entre 1 y 4 semanas, según qué tan complejo sea tu proceso. En la cotización te doy las fechas de cada etapa por escrito.",
   },
   {
     question: "¿Por qué no lo hago yo con IA?",
@@ -244,7 +236,7 @@ export const FAQS = [
   {
     question: "¿El sistema es mío?",
     answer:
-      "Sí. El sistema y tus datos son tuyos, y queda así en el contrato. [PENDIENTE: cómo entregas el código, los accesos y quién paga el servidor]",
+      "Sí. El sistema y tus datos son tuyos, y queda así en el contrato. Te entrego el código en GitHub. El servidor lo contratas y lo pagas tú, o si prefieres lo pongo en mi servidor con una renta mensual aparte.",
   },
   {
     question: "¿Trabajas solo en Morelia?",
