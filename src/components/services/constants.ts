@@ -163,7 +163,7 @@ export const TRUST_POINTS = [
   { icon: CustomerSupportIcon, text: "Soporte después de la entrega" },
   {
     icon: MortarboardIcon,
-    text: "Ingeniero en sistemas con más de 7 años de experiencia",
+    text: "Ingeniero en desarrollo de software con más de 7 años de experiencia",
   },
 ] as const;
 

@@ -13,7 +13,7 @@ web
 
 ## Product Purpose
 
-kadesh.com.mx is both the public site and the authenticated app of Kadesh Negocios, a lead-extraction tool with an integrated CRM billed by subscription and credits. `/servicios` sells a different thing: custom software built by Marco Castañeda (systems engineer, director of Kadesh). Success on `/servicios` is a qualified diagnosis request or a WhatsApp conversation.
+kadesh.com.mx is both the public site and the authenticated app of Kadesh Negocios, a lead-extraction tool with an integrated CRM billed by subscription and credits. `/servicios` sells a different thing: custom software built by Marco Castañeda (software development engineer, not a systems engineer; director of Kadesh). Success on `/servicios` is a qualified diagnosis request or a WhatsApp conversation.
 
 ## Positioning
 

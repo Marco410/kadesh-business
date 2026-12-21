@@ -52,7 +52,7 @@ export function buildServicesStructuredData() {
     founder: {
       "@type": "Person",
       name: SIGNATURE.name.replace(/^Ing\.\s*/, ""),
-      jobTitle: "Ingeniero en sistemas",
+      jobTitle: "Ingeniero en desarrollo de software",
       sameAs: [SIGNATURE.linkedinUrl],
     },
     address: {
