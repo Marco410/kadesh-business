@@ -213,6 +213,16 @@
   }
 }
 
+/* /servicios: the hero letter settles onto the orange field once. Transform only, visible by default. */
+@keyframes services-sheet-settle {
+  from {
+    transform: translate3d(0, 14px, 0) rotate(-0.6deg);
+  }
+  to {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+}
+
 @keyframes kadesh-float {
   0%,
   100% {

@@ -1,0 +1,52 @@
+# Página de servicios (`/servicios`)
+
+Página pública donde Marco ofrece desarrollo a la medida: sistemas, apps Android e iOS y páginas web. **No es una página de Kadesh Negocios**: vende el servicio de desarrollo, y su meta es que la visita pida un diagnóstico gratis o escriba por WhatsApp.
+
+## Contenido
+
+- Todo el texto vive en `constants.ts`. Cada `[PENDIENTE: …]` es un dato real que falta (precios, años de experiencia, tiempos, condiciones de pago, captura de Kadesh Food, proyecto extra). **Se muestran en la página a propósito**, para que ninguno salga a producción sin que se note. Búscalos con `grep -rn PENDIENTE src/components/services`.
+- No se inventan clientes, testimonios, cifras ni casos, y no se nombran proyectos hechos bajo NDA. El portafolio solo tiene productos propios de Kadesh.
+- Tono: español de México, directo, que lo entienda alguien de 12 años. Nada de "automatización e IA para todo": el mensaje es resolver procesos reales.
+
+## Cómo está armada
+
+- `ServicesPage.tsx` es un componente de servidor. Solo son de cliente los botones de WhatsApp (`ServicesWhatsAppButton`), el acordeón (`ServicesFaq`) y el formulario (`DiagnosisForm`).
+- La página no hace ninguna petición GraphQL al cargar. La única es la mutación `RequestServiceDiagnosis`, al enviar el formulario.
+- Capturas en `public/images/servicios/` (WebP de 28–34 KB). La imagen para compartir es `og-servicios.png` (1200×630).
+- Metadatos en `src/app/servicios/layout.tsx`. JSON-LD `ProfessionalService` en `src/app/servicios/page.tsx`.
+- Navegación: "Servicios" en el menú (escritorio y celular) y "Servicios de desarrollo" en el pie. También está en `sitemap.ts` y `public/llms.txt`.
+
+## Formulario
+
+- Reglas en `validation.ts`, copia de kadesh-back `utils/services/diagnosisRequest.ts`. **Si cambias una, cambia la otra.**
+- WhatsApp: 10 dígitos de México (acepta `+52` y `521`) o `+`/`00` con la lada de otro país.
+- Contra spam: campo trampa `website` oculto (si viene lleno se muestra éxito sin enviar nada) y en el back un límite de 5 envíos por IP por hora.
+- Al enviar con éxito: mensaje "Listo, te escribo por WhatsApp en menos de 24 horas hábiles." y botón para abrir WhatsApp.
+- Qué hace el back con la solicitud (lead en el CRM de Kadesh, espacio "Servicios de desarrollo", correo y campana): kadesh-back `utils/services/README.md`.
+
+## Medición (píxel de Meta)
+
+- `Lead` al enviar el formulario con éxito (`content_category` = tipo de proyecto).
+- `Contact` en cada clic a WhatsApp (`placement`: `hero`, `closing`, `form_success`).
+- Solo salen si la persona aceptó cookies (Consent Mode del píxel). No llevan datos personales.
+
+## Diseño: «Carta de Marco»
+
+La página es una carta firmada por Marco: hojas blancas sobre el campo naranja de la home (`DESIGN.md`). La dirección completa está en `.impeccable/surfaces/src-components-services-servicespage-tsx.md`.
+
+- Encabezado: una hoja con «Hola, soy Marco.», el título, la firma (monograma «MC», sin foto por decisión de Marco) y los dos botones. En escritorio, a la derecha, capturas reales de Kadesh Negocios y Kadesh Pet; en el celular van debajo de la hoja.
+- Problemas, «Qué hago» y «Cómo trabajo» van en hojas sobre un solo fondo gris (`#f8f8f8`), sin franjas blancas entre secciones. Problemas y «Qué hago» son listas con renglones (la libreta que reemplaza), no tarjetas iguales con íconos.
+- En el celular (390×844), parte de las capturas de proyectos tiene que verse en la primera pantalla: por eso el encabezado usa poco espacio arriba (`pt-20`, `gap-6`, `p-5`).
+- «Por qué confiar» es otra hoja firmada sobre el naranja; el formulario es la hoja de respuesta.
+- Botones: `PRIMARY_CTA_CLASS`, `PRIMARY_CTA_ON_DARK_CLASS` y `SECONDARY_CTA_ON_DARK_CLASS` de `home/landing-cta.ts`. Blanco sobre `orange-500` no pasa contraste AA; por eso el principal es `orange-800`.
+- Una sola animación: la hoja del encabezado se asienta al cargar (`services-sheet-settle` en `globals.css`), solo `transform` y apagada con `prefers-reduced-motion`.
+
+## Decisiones
+
+### 2026-12-21: Rediseño
+
+La primera versión (encabezado oscuro con brillos, píldora sobre el título, filas de tarjetas iguales con íconos y colores fuera de `DESIGN.md`) se veía hecha con IA. Se rehízo con el sistema de `DESIGN.md` y la estructura «Carta de Marco», que Marco eligió entre tres bocetos.
+
+### 2026-12-21: Número de WhatsApp
+
+Los botones usan el WhatsApp de soporte de Kadesh (`KADESH_SUPPORT` en `constants/support.ts`), con el mensaje "Hola Marco, vi tu página de servicios…". Si Marco quiere otro número para servicios, cámbialo en `SERVICES_WHATSAPP_URL`.

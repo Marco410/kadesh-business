@@ -3,6 +3,7 @@ import {
   BankIcon,
   Calendar03Icon,
   CharityIcon,
+  CodeIcon,
   StethoscopeIcon,
   Notification01Icon,
   SecurityBlockIcon,
@@ -22,6 +23,8 @@ export const NOTIFICATION_TYPE = {
   USER_BANK_DETAILS_UPDATED: "user.bank_details_updated",
   /** Alguien se pasó de un límite contra abuso (fase 6.5). */
   SECURITY_ALERT: "security.alert",
+  /** Alguien pidió un diagnóstico en /servicios (a los admins). El back manda el enlace al lead. */
+  SERVICES_DIAGNOSIS_REQUESTED: "services.diagnosis_requested",
 } as const;
 
 /**
@@ -47,6 +50,8 @@ export function notificationIcon(type: string | null) {
       return BankIcon;
     case NOTIFICATION_TYPE.SECURITY_ALERT:
       return SecurityBlockIcon;
+    case NOTIFICATION_TYPE.SERVICES_DIAGNOSIS_REQUESTED:
+      return CodeIcon;
     default:
       return Notification01Icon;
   }
@@ -74,7 +79,18 @@ export function notificationHref(item: NotificationItem): string | null {
     // El back manda la Actividad filtrada por la IP; si no, Seguridad.
     case NOTIFICATION_TYPE.SECURITY_ALERT:
       return item.url || Routes.panelAdminTab(ADMIN_TABS.SECURITY);
+    // El lead en el CRM, si se guardó; si no, nada (el detalle va en el modal).
+    case NOTIFICATION_TYPE.SERVICES_DIAGNOSIS_REQUESTED:
+      return item.url || null;
     default:
       return item.url || null;
   }
+}
+
+/**
+ * Avisos que al clic abren el modal de detalle en vez de navegar (además de los que no tienen
+ * a dónde ir). Un diagnóstico trae los datos de la solicitud; el modal ofrece abrir el lead.
+ */
+export function opensDetailModal(item: NotificationItem): boolean {
+  return item.type === NOTIFICATION_TYPE.SERVICES_DIAGNOSIS_REQUESTED;
 }

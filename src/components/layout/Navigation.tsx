@@ -232,6 +232,13 @@ export default function Navigation({ overDarkHero = false }: { overDarkHero?: bo
           </Link>
 
           <Link
+            href={Routes.servicios}
+            className={`font-semibold text-sm ${navLinkClass}`}
+          >
+            Servicios
+          </Link>
+
+          <Link
             href={Routes.blog.index}
             className={`font-semibold text-sm ${navLinkClass}`}
           >
@@ -491,6 +498,14 @@ export default function Navigation({ overDarkHero = false }: { overDarkHero?: bo
                     className="text-white font-semibold text-lg no-underline opacity-92 hover:opacity-100 py-4 px-4 rounded-xl bg-white/10 hover:bg-white/15 transition-all"
                   >
                     Precios
+                  </Link>
+
+                  <Link
+                    href={Routes.servicios}
+                    onClick={() => setOpened(false)}
+                    className="text-white font-semibold text-lg no-underline opacity-92 hover:opacity-100 py-4 px-4 rounded-xl bg-white/10 hover:bg-white/15 transition-all"
+                  >
+                    Servicios
                   </Link>
 
                   <Link

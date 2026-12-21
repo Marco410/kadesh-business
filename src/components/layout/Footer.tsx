@@ -15,6 +15,7 @@ const FOOTER_LINKS = {
     { label: "Kadesh AI", href: "/#kadesh-ai" },
     { label: "Conócenos", href: Routes.conocenos },
     { label: "Planes y precios", href: Routes.precios },
+    { label: "Servicios de desarrollo", href: Routes.servicios },
     { label: "Blog", href: Routes.blog.index },
     { label: "Novedades", href: Routes.novedades },
     { label: "Programa de referidos", href: Routes.referidos },

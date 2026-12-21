@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import dynamic from "next/dynamic";
 import { useLazyQuery, useMutation, useQuery } from "@apollo/client";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Notification01Icon } from "@hugeicons/core-free-icons";
@@ -22,12 +23,17 @@ import {
   NOTIFICATIONS_REFRESH_AFTER_HIDDEN_MS,
   notificationHref,
   notificationIcon,
+  opensDetailModal,
 } from "./constants";
+
+// Only loaded when a notice opens it, so the admin modal stays out of the site bundle.
+const NotificationDetailModal = dynamic(() => import("./NotificationDetailModal"), { ssr: false });
 
 /**
  * Campana de notificaciones. El contador se revisa cada 3 min con la pestaña visible (y al volver
  * a ella); la lista se pide al abrir.
- * Clic en un aviso: lo marca como leído y lleva a la sección que lo resuelve.
+ * Clic en un aviso: lo marca como leído y lleva a la sección que lo resuelve. Un diagnóstico de
+ * /servicios, o un aviso sin sección a dónde ir, abre un modal con sus detalles.
  */
 export default function NotificationBell({
   light = false,
@@ -39,6 +45,7 @@ export default function NotificationBell({
 }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
+  const [detailItem, setDetailItem] = useState<NotificationItem | null>(null);
   const wrapperRef = useRef<HTMLDivElement>(null);
 
   const { data: countData, refetch: refetchCount } = useQuery<MyUnreadNotificationsCountResponse>(
@@ -89,12 +96,14 @@ export default function NotificationBell({
 
   const openItem = async (item: NotificationItem) => {
     setOpen(false);
+    const href = notificationHref(item);
+    // Open the modal right away; marking as read can finish behind it.
+    if (!href || opensDetailModal(item)) setDetailItem(item);
     if (!item.readAt) {
       await markRead({ variables: { id: item.id, readAt: new Date().toISOString() } }).catch(() => null);
       void refetchCount();
     }
-    const href = notificationHref(item);
-    if (!href) return;
+    if (!href || opensDetailModal(item)) return;
     if (/^https?:\/\//.test(href)) window.open(href, "_blank", "noopener,noreferrer");
     else router.push(href);
   };
@@ -190,6 +199,8 @@ export default function NotificationBell({
           </ul>
         </div>
       ) : null}
+
+      {detailItem ? <NotificationDetailModal item={detailItem} onClose={() => setDetailItem(null)} /> : null}
     </div>
   );
 }

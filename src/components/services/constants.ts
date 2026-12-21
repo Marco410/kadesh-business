@@ -1,0 +1,260 @@
+import {
+  Agreement01Icon,
+  ChartLineData01Icon,
+  CustomerSupportIcon,
+  DashboardSquare01Icon,
+  Globe02Icon,
+  Invoice01Icon,
+  MortarboardIcon,
+  Note01Icon,
+  PuzzleIcon,
+  RepeatIcon,
+  SmartPhone01Icon,
+  UserShield01Icon,
+  Wallet01Icon,
+  WhatsappIcon,
+} from "@hugeicons/core-free-icons";
+import { buildSupportWhatsAppUrl } from "kadesh/constants/support";
+import { Routes } from "kadesh/core/routes";
+
+/**
+ * Copy of the /servicios page. Every `[PENDIENTE: …]` is a real fact Marco still has to fill in:
+ * they show on the page on purpose, so none goes live unnoticed. Never invent clients,
+ * testimonials, numbers or cases here, and never name projects under NDA.
+ */
+
+export const SERVICES_WHATSAPP_MESSAGE =
+  "Hola Marco, vi tu página de servicios y quiero platicar sobre un sistema para mi negocio";
+
+export const SERVICES_WHATSAPP_URL = buildSupportWhatsAppUrl(SERVICES_WHATSAPP_MESSAGE);
+
+/** Id of the form section; the "diagnóstico" buttons scroll to it. */
+export const DIAGNOSIS_SECTION_ID = "diagnostico";
+export const DIAGNOSIS_HREF = `#${DIAGNOSIS_SECTION_ID}`;
+
+export const SERVICES_SEO = {
+  title: "Desarrollo de sistemas, apps y páginas web en Morelia | Kadesh",
+  description:
+    "Sistemas a la medida, apps Android e iOS y páginas web para negocios. Diagnóstico gratis, factura, contrato y soporte. Morelia y todo México.",
+  ogImage: "/images/servicios/og-servicios.png",
+} as const;
+
+/** The page is written as a signed letter from Marco. No photo, by his decision (PRODUCT.md). */
+export const SIGNATURE = {
+  initials: "MC",
+  name: "Ing. Marco Castañeda",
+  role: "Director de Kadesh · Morelia",
+} as const;
+
+export const PROJECTS_SECTION_ID = "proyectos";
+
+export const HERO = {
+  greeting: "Hola, soy Marco.",
+  proofLine: "Sistemas que construí y opero:",
+  title: "Convierto el proceso que hoy llevas en libreta, Excel o WhatsApp en un sistema propio.",
+  subtitle:
+    "Sistemas a la medida, apps para Android y iOS, y páginas web para negocios en México. Hechos por un ingeniero, con factura, contrato y soporte.",
+  primaryCta: "Quiero un diagnóstico gratis",
+  secondaryCta: "Escribir por WhatsApp",
+} as const;
+
+export const PROBLEMS = [
+  { icon: WhatsappIcon, text: "Pedidos y reportes que llegan por un grupo de WhatsApp y se pierden" },
+  { icon: Note01Icon, text: "Inventario en libreta o en Excel que nunca cuadra" },
+  { icon: ChartLineData01Icon, text: "No saber cuánto vendes ni cuánto ganas de verdad" },
+  { icon: PuzzleIcon, text: "Pagar varias plataformas que no se hablan entre sí" },
+  { icon: RepeatIcon, text: "Tener que hacer a mano lo mismo todos los días" },
+] as const;
+
+export const SERVICES = [
+  {
+    icon: DashboardSquare01Icon,
+    title: "Sistemas a la medida",
+    description:
+      "Paneles, control de inventario, tickets, citas, CRM y reportes, con usuarios y permisos para cada persona de tu equipo.",
+  },
+  {
+    icon: SmartPhone01Icon,
+    title: "Apps móviles",
+    description: "Para Android y iOS, publicadas en las tiendas y con notificaciones para tus clientes o tu equipo.",
+  },
+  {
+    icon: Globe02Icon,
+    title: "Páginas web y tiendas en línea",
+    description: "Rápidas, que aparezcan en Google y con pagos en línea.",
+  },
+] as const;
+
+export type PortfolioProject = {
+  name: string;
+  description: string;
+  url: string | null;
+  urlLabel: string | null;
+  /** Under `public/`. `null` = no screenshot yet (shows a placeholder). */
+  image: string | null;
+  imageAlt: string;
+  /** Placeholder card for a project Marco has not confirmed yet. */
+  pending?: boolean;
+};
+
+export const PORTFOLIO_INTRO =
+  "Estos sistemas los construí y los opero yo. Son la mejor prueba de lo que puedo hacer por tu negocio.";
+
+export const PORTFOLIO: PortfolioProject[] = [
+  {
+    name: "Kadesh Negocios",
+    description: "Prospección B2B desde Google Maps e INEGI con CRM, WhatsApp e IA.",
+    url: Routes.home,
+    urlLabel: "kadesh.com.mx",
+    image: "/images/servicios/kadesh-negocios.webp",
+    imageAlt: "Lista de clientes del CRM de Kadesh Negocios con etapas del embudo",
+  },
+  {
+    name: "Kadesh Pet",
+    description:
+      "Plataforma para reportar y encontrar mascotas perdidas, con mapa de veterinarias, tienda y app Android en Google Play.",
+    url: "https://pet.kadesh.com.mx",
+    urlLabel: "pet.kadesh.com.mx",
+    image: "/images/servicios/kadesh-pet.webp",
+    imageAlt: "Mapa de la app de Kadesh Pet con filtros de veterinarias, animales en peligro y hospitales",
+  },
+  {
+    name: "Kadesh Food",
+    description:
+      "Punto de venta para restaurantes con pantalla de cocina, menú QR, inventario y modo sin conexión.",
+    url: "https://food.kadesh.com.mx",
+    urlLabel: "food.kadesh.com.mx",
+    image: null, // [PENDIENTE: captura de Kadesh Food en public/images/servicios/kadesh-food.webp]
+    imageAlt: "Kadesh Food",
+  },
+  {
+    name: "[PENDIENTE: Kadesh POS u otros proyectos que Marco confirme]",
+    description: "[PENDIENTE: descripción de una línea]",
+    url: null,
+    urlLabel: null,
+    image: null, // [PENDIENTE: captura]
+    imageAlt: "",
+    pending: true,
+  },
+];
+
+export const STEPS = [
+  {
+    title: "Diagnóstico gratis de 30 minutos",
+    description: "Entiendo tu proceso y lo que hoy te cuesta.",
+  },
+  {
+    title: "Prototipo",
+    description: "Ves cómo se verá tu sistema antes de pagar el desarrollo.",
+  },
+  {
+    title: "Cotización cerrada",
+    description: "Precio y tiempos por escrito, sin sorpresas.",
+  },
+  {
+    title: "Desarrollo por etapas",
+    description: "Pagas por avance y ves el progreso.",
+  },
+  {
+    title: "Entrega y 30 días de soporte incluidos",
+    description: "Te dejo el sistema funcionando y te acompaño el primer mes.",
+  },
+] as const;
+
+export const TRUST_POINTS = [
+  { icon: Invoice01Icon, text: "Facturo (CFDI)" },
+  { icon: Agreement01Icon, text: "Contrato por escrito" },
+  { icon: Wallet01Icon, text: "Pagos por etapas, no todo por adelantado" },
+  { icon: UserShield01Icon, text: "El sistema y tus datos son tuyos" },
+  { icon: CustomerSupportIcon, text: "Soporte después de la entrega" },
+  {
+    icon: MortarboardIcon,
+    text: "Ingeniero en sistemas con más de [PENDIENTE: años] de experiencia",
+  },
+] as const;
+
+export const PACKAGES = [
+  {
+    title: "Página web para negocio",
+    price: "[PENDIENTE: precio]",
+    includes: [
+      "Diseño que se ve bien en celular y en computadora",
+      "Configurada para aparecer en Google",
+      "Botón de WhatsApp y formulario de contacto",
+      "Pagos en línea si vendes por internet",
+      "30 días de soporte después de la entrega",
+    ],
+  },
+  {
+    title: "Sistema a la medida",
+    price: "[PENDIENTE: precio]",
+    includes: [
+      "Usuarios y permisos para tu equipo",
+      "Reportes de ventas, inventario o lo que necesites medir",
+      "Funciona desde el celular y la computadora",
+      "Respaldos de tu información",
+      "30 días de soporte después de la entrega",
+    ],
+  },
+  {
+    title: "App móvil Android e iOS",
+    price: "[PENDIENTE: precio]",
+    includes: [
+      "Una app para Android y iOS",
+      "Publicada en Google Play y App Store",
+      "Notificaciones a tus clientes o a tu equipo",
+      "Conectada a tu sistema o panel",
+      "30 días de soporte después de la entrega",
+    ],
+  },
+] as const;
+
+export const PACKAGES_NOTE =
+  "El precio final depende de tu proceso. En el diagnóstico te doy una cotización cerrada.";
+
+export const FAQS = [
+  {
+    question: "¿Cuánto tarda un sistema?",
+    answer:
+      "Depende de qué tan grande sea tu proceso. Una página web suele tomar [PENDIENTE: semanas] y un sistema o una app [PENDIENTE: semanas]. En la cotización te doy las fechas de cada etapa por escrito.",
+  },
+  {
+    question: "¿Por qué no lo hago yo con IA?",
+    answer:
+      "La IA te ayuda a hacer una página, pero un sistema que maneja tu dinero, tus clientes y tu inventario necesita seguridad, respaldos, permisos y alguien que responda cuando algo falla.",
+  },
+  {
+    question: "¿Qué pasa si después quiero cambios?",
+    answer:
+      "Los primeros 30 días después de la entrega corrijo cualquier falla sin costo. Los cambios nuevos se cotizan aparte, con precio cerrado antes de empezar. [PENDIENTE: si ofreces un plan mensual de soporte o mejoras, explícalo aquí]",
+  },
+  {
+    question: "¿El sistema es mío?",
+    answer:
+      "Sí. El sistema y tus datos son tuyos, y queda así en el contrato. [PENDIENTE: cómo entregas el código, los accesos y quién paga el servidor]",
+  },
+  {
+    question: "¿Trabajas solo en Morelia?",
+    answer:
+      "Estoy en Morelia y atiendo en persona aquí; en el resto de México y en otros países trabajo por videollamada.",
+  },
+  {
+    question: "¿Cómo son los pagos?",
+    answer:
+      "Por etapas: un anticipo para empezar y el resto conforme avanza el desarrollo, cuando ya puedes ver lo que se hizo. Facturo (CFDI). [PENDIENTE: porcentaje del anticipo y formas de pago]",
+  },
+] as const;
+
+export const CLOSING = {
+  title: "Cuéntame qué proceso te quita más tiempo. En 30 minutos te digo cómo se resolvería.",
+} as const;
+
+export const FORM_COPY = {
+  title: "Pide tu diagnóstico gratis",
+  subtitle: "Son 30 minutos, sin compromiso. Te escribo por WhatsApp para acordar la hora.",
+  submit: "Quiero mi diagnóstico",
+  submitting: "Enviando…",
+  success: "Listo, te escribo por WhatsApp en menos de 24 horas hábiles.",
+  successWhatsApp: "Escribirme por WhatsApp ahora",
+  genericError: "No pudimos enviar tu solicitud. Intenta de nuevo o escríbeme por WhatsApp.",
+} as const;

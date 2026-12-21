@@ -55,6 +55,42 @@ export type NotificationItem = {
   createdAt: string;
 };
 
+/**
+ * `metadata` of a `services.diagnosis_requested` notice, written by kadesh-back
+ * (`diagnosisNoticeMetadata` in `utils/services/diagnosisLead.ts`). Older notices have none.
+ */
+export type DiagnosisNoticeMetadata = {
+  name: string;
+  business: string;
+  whatsapp: string;
+  whatsappDigits: string | null;
+  email: string | null;
+  projectType: string;
+  budget: string;
+  goal: string;
+  reusedLead: boolean;
+};
+
+const text = (value: unknown): string => (typeof value === "string" ? value : "");
+
+export function readDiagnosisMetadata(metadata: unknown): DiagnosisNoticeMetadata | null {
+  if (!metadata || typeof metadata !== "object") return null;
+  const data = metadata as Record<string, unknown>;
+  if (!text(data.name) && !text(data.business)) return null;
+  const digits = text(data.whatsappDigits).replace(/\D/g, "");
+  return {
+    name: text(data.name),
+    business: text(data.business),
+    whatsapp: text(data.whatsapp),
+    whatsappDigits: digits || null,
+    email: text(data.email) || null,
+    projectType: text(data.projectType),
+    budget: text(data.budget),
+    goal: text(data.goal),
+    reusedLead: data.reusedLead === true,
+  };
+}
+
 export type MyNotificationsResponse = {
   notifications: NotificationItem[];
   unread: number;

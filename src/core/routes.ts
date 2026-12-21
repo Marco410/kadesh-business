@@ -68,6 +68,9 @@ export const Routes = {
 
   // About
   conocenos: "/conocenos",
+  /** Desarrollo a la medida (sistemas, apps, páginas web). `#diagnostico` es el formulario. */
+  servicios: "/servicios",
+  serviciosDiagnosis: "/servicios#diagnostico",
   precios: "/precios",
   /** Programa de referidos (antes era una sección de la home). */
   referidos: "/referidos",
