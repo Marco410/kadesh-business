@@ -4,7 +4,7 @@ Página pública donde Marco ofrece desarrollo a la medida: sistemas, apps Andro
 
 ## Contenido
 
-- Todo el texto vive en `constants.ts`. Cada `[PENDIENTE: …]` es un dato real que falta (precios, años de experiencia, tiempos, condiciones de pago, captura de Kadesh Food, proyecto extra). **Se muestran en la página a propósito**, para que ninguno salga a producción sin que se note. Búscalos con `grep -rn PENDIENTE src/components/services`.
+- Todo el texto vive en `constants.ts`. Cada `[PENDIENTE: …]` es un dato real que falta (tiempos de entrega, entrega del código y quién paga el servidor, captura de Kadesh Food, proyecto extra). **Se muestran en la página a propósito**, para que ninguno salga a producción sin que se note. Búscalos con `grep -rn PENDIENTE src/components/services`.
 - No se inventan clientes, testimonios, cifras ni casos, y no se nombran proyectos hechos bajo NDA. El portafolio solo tiene productos propios de Kadesh.
 - Tono: español de México, directo, que lo entienda alguien de 12 años. Nada de "automatización e IA para todo": el mensaje es resolver procesos reales.
 
@@ -50,3 +50,13 @@ La primera versión (encabezado oscuro con brillos, píldora sobre el título, f
 ### 2026-12-21: Número de WhatsApp
 
 Los botones usan el WhatsApp de soporte de Kadesh (`KADESH_SUPPORT` en `constants/support.ts`), con el mensaje "Hola Marco, vi tu página de servicios…". Si Marco quiere otro número para servicios, cámbialo en `SERVICES_WHATSAPP_URL`.
+
+### 2026-12-21: Precios
+
+Marco fijó los precios «desde», todos en MXN **más IVA**: página web $9,900, sistema a la medida $35,000, app móvil $60,000 y soporte mensual (después de los 30 días incluidos) $1,500 al mes. Pagos por etapas: 50% al iniciar, 30% a mitad y 20% al entregar.
+
+- «más IVA» va junto a cada precio: comparado contra un precio con IVA, uno sin la aclaración parece más caro.
+- El «desde» es el proyecto más chico que Marco acepta con gusto. No se baja para competir con precios de Facebook; el rango de presupuesto del formulario ya filtra a quien busca lo más barato.
+- Sistema y app pueden salir más baratos que una agencia porque reutilizan lo que ya existe en Kadesh (usuarios, permisos, CRM, reportes, pagos, backend).
+- Las cuentas de Google Play y App Store van a nombre del cliente y las paga él; queda dicho en el paquete de app.
+- Años de experiencia: más de 7.

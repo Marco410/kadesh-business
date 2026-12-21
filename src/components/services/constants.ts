@@ -169,14 +169,14 @@ export const TRUST_POINTS = [
   { icon: CustomerSupportIcon, text: "Soporte después de la entrega" },
   {
     icon: MortarboardIcon,
-    text: "Ingeniero en sistemas con más de [PENDIENTE: años] de experiencia",
+    text: "Ingeniero en sistemas con más de 7 años de experiencia",
   },
 ] as const;
 
 export const PACKAGES = [
   {
     title: "Página web para negocio",
-    price: "[PENDIENTE: precio]",
+    price: "$9,900",
     includes: [
       "Diseño que se ve bien en celular y en computadora",
       "Configurada para aparecer en Google",
@@ -187,7 +187,7 @@ export const PACKAGES = [
   },
   {
     title: "Sistema a la medida",
-    price: "[PENDIENTE: precio]",
+    price: "$35,000",
     includes: [
       "Usuarios y permisos para tu equipo",
       "Reportes de ventas, inventario o lo que necesites medir",
@@ -198,10 +198,10 @@ export const PACKAGES = [
   },
   {
     title: "App móvil Android e iOS",
-    price: "[PENDIENTE: precio]",
+    price: "$60,000",
     includes: [
       "Una app para Android y iOS",
-      "Publicada en Google Play y App Store",
+      "Publicada en Google Play y App Store, con las cuentas a tu nombre (su costo lo pagas tú)",
       "Notificaciones a tus clientes o a tu equipo",
       "Conectada a tu sistema o panel",
       "30 días de soporte después de la entrega",
@@ -209,8 +209,21 @@ export const PACKAGES = [
   },
 ] as const;
 
+/** Prices are "desde", in MXN and before IVA: comparing them against prices with IVA would make them look higher. */
+export const PACKAGES_TAX_LABEL = "MXN más IVA";
+
 export const PACKAGES_NOTE =
   "El precio final depende de tu proceso. En el diagnóstico te doy una cotización cerrada.";
+
+export const PACKAGES_PAYMENT_NOTE = "Pagas por etapas: 50% al iniciar, 30% a mitad y 20% al entregar.";
+
+/** Monthly support after the 30 included days. Shown as a line under the packages. */
+export const SUPPORT_PLAN = {
+  title: "Soporte mensual",
+  detail: "después de los 30 días incluidos",
+  price: "$1,500",
+  period: "MXN al mes más IVA",
+} as const;
 
 export const FAQS = [
   {
@@ -226,7 +239,7 @@ export const FAQS = [
   {
     question: "¿Qué pasa si después quiero cambios?",
     answer:
-      "Los primeros 30 días después de la entrega corrijo cualquier falla sin costo. Los cambios nuevos se cotizan aparte, con precio cerrado antes de empezar. [PENDIENTE: si ofreces un plan mensual de soporte o mejoras, explícalo aquí]",
+      "Los primeros 30 días después de la entrega corrijo cualquier falla sin costo. Después puedes contratar soporte mensual desde $1,500 MXN más IVA. Los cambios nuevos se cotizan aparte, con precio cerrado antes de empezar.",
   },
   {
     question: "¿El sistema es mío?",
@@ -241,7 +254,7 @@ export const FAQS = [
   {
     question: "¿Cómo son los pagos?",
     answer:
-      "Por etapas: un anticipo para empezar y el resto conforme avanza el desarrollo, cuando ya puedes ver lo que se hizo. Facturo (CFDI). [PENDIENTE: porcentaje del anticipo y formas de pago]",
+      "Por etapas: 50% al iniciar, 30% a mitad del desarrollo, cuando ya puedes ver lo que se hizo, y 20% al entregar. Los precios son más IVA y facturo (CFDI).",
   },
 ] as const;
 

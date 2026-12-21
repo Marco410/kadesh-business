@@ -16,6 +16,9 @@ import {
   HERO,
   PACKAGES,
   PACKAGES_NOTE,
+  PACKAGES_PAYMENT_NOTE,
+  PACKAGES_TAX_LABEL,
+  SUPPORT_PLAN,
   PORTFOLIO,
   PORTFOLIO_INTRO,
   PROBLEMS,
@@ -358,7 +361,7 @@ export default function ServicesPage() {
                 <p className="mt-4 border-b border-[#e0e0e0] pb-5 dark:border-[#3a3a3a]">
                   <span className="block text-sm text-[#616161] dark:text-[#b0b0b0]">desde</span>
                   <span className="text-2xl font-bold tracking-tight">{pkg.price}</span>{" "}
-                  <span className="text-sm font-semibold text-[#616161] dark:text-[#b0b0b0]">MXN</span>
+                  <span className="text-sm font-semibold text-[#616161] dark:text-[#b0b0b0]">{PACKAGES_TAX_LABEL}</span>
                 </p>
                 <ul className="mt-5 flex flex-1 flex-col gap-3">
                   {pkg.includes.map((item) => (
@@ -379,7 +382,21 @@ export default function ServicesPage() {
               </article>
             ))}
           </div>
-          <p className="mt-6 text-sm text-[#616161] dark:text-[#b0b0b0] sm:text-base">{PACKAGES_NOTE}</p>
+          <p className={`${SHEET_ON_CANVAS} mt-4 flex flex-col gap-1 px-6 py-5 sm:mt-5 sm:flex-row sm:items-baseline sm:justify-between sm:gap-6 sm:px-7`}>
+            <span>
+              <span className="font-bold">{SUPPORT_PLAN.title}</span>{" "}
+              <span className="text-[#616161] dark:text-[#b0b0b0]">{SUPPORT_PLAN.detail}</span>
+            </span>
+            <span className="whitespace-nowrap">
+              <span className="text-sm text-[#616161] dark:text-[#b0b0b0]">desde </span>
+              <span className="text-xl font-bold tracking-tight">{SUPPORT_PLAN.price}</span>{" "}
+              <span className="text-sm font-semibold text-[#616161] dark:text-[#b0b0b0]">{SUPPORT_PLAN.period}</span>
+            </span>
+          </p>
+          <div className="mt-6 space-y-1 text-sm text-[#616161] dark:text-[#b0b0b0] sm:text-base">
+            <p>{PACKAGES_NOTE}</p>
+            <p>{PACKAGES_PAYMENT_NOTE}</p>
+          </div>
         </div>
       </section>
 
