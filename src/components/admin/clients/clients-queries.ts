@@ -790,3 +790,53 @@ export type AdminPersonHeader = {
 export type AdminPersonHeaderResponse = {
   user: AdminPersonHeader | null;
 };
+
+/* ───────────────────────── Servicios y recargas (POS) ───────────────────────── */
+
+export const ADMIN_COMPANY_SERVICES_QUERY = gql`
+  query AdminCompanyServices($where: PosServiceAccountWhereInput!) {
+    posServiceAccounts(where: $where, take: 1) {
+      id
+      storeReference
+      isActive
+      rechargeCommissionBps
+      billFeeCents
+      updatedAt
+    }
+  }
+`;
+
+export const CREATE_COMPANY_SERVICES_MUTATION = gql`
+  mutation AdminCreateCompanyServices($data: PosServiceAccountCreateInput!) {
+    createPosServiceAccount(data: $data) {
+      id
+      storeReference
+      isActive
+      rechargeCommissionBps
+      billFeeCents
+      updatedAt
+    }
+  }
+`;
+
+export const UPDATE_COMPANY_SERVICES_MUTATION = gql`
+  mutation AdminUpdateCompanyServices($id: ID!, $data: PosServiceAccountUpdateInput!) {
+    updatePosServiceAccount(where: { id: $id }, data: $data) {
+      id
+      storeReference
+      isActive
+      rechargeCommissionBps
+      billFeeCents
+      updatedAt
+    }
+  }
+`;
+
+export type AdminCompanyServicesAccount = {
+  id: string;
+  storeReference: string | null;
+  isActive: boolean | null;
+  rechargeCommissionBps: number | null;
+  billFeeCents: number | null;
+  updatedAt: string | null;
+};
