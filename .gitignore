@@ -34,3 +34,7 @@ pnpm-debug.log*
 .idea/ 
 tsconfig.tsbuildinfo
 tsconfig.tsbuildinfo
+
+# Design-tool context (impeccable): kept locally, not in the repo
+/PRODUCT.md
+/.impeccable/
