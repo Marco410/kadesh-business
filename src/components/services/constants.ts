@@ -44,6 +44,7 @@ export const SIGNATURE = {
   initials: "MC",
   name: "Ing. Marco Castañeda",
   role: "Director de Kadesh · Morelia",
+  linkedinUrl: "https://www.linkedin.com/in/marco-casta%C3%B1eda-pascual/",
 } as const;
 
 export const PROJECTS_SECTION_ID = "proyectos";
@@ -100,15 +101,8 @@ export type PortfolioProject = {
 export const PORTFOLIO_INTRO =
   "Estos sistemas los construí y los opero yo. Son la mejor prueba de lo que puedo hacer por tu negocio.";
 
+/** The first project is the wide featured card and leads the hero thumbnails. */
 export const PORTFOLIO: PortfolioProject[] = [
-  {
-    name: "Kadesh Negocios",
-    description: "Prospección B2B desde Google Maps e INEGI con CRM, WhatsApp e IA.",
-    url: Routes.home,
-    urlLabel: "kadesh.com.mx",
-    image: "/images/servicios/kadesh-negocios.webp",
-    imageAlt: "Lista de clientes del CRM de Kadesh Negocios con etapas del embudo",
-  },
   {
     name: "Kadesh Pet",
     description:
@@ -116,7 +110,15 @@ export const PORTFOLIO: PortfolioProject[] = [
     url: "https://pet.kadesh.com.mx",
     urlLabel: "pet.kadesh.com.mx",
     image: "/images/servicios/kadesh-pet.webp",
-    imageAlt: "Mapa de la app de Kadesh Pet con filtros de veterinarias, animales en peligro y hospitales",
+    imageAlt: "Página de inicio de Kadesh Pet para reportar mascotas perdidas, con mapa de reportes y veterinarias",
+  },
+  {
+    name: "Kadesh Negocios",
+    description: "Prospección B2B desde Google Maps e INEGI con CRM, WhatsApp e IA.",
+    url: Routes.home,
+    urlLabel: "kadesh.com.mx",
+    image: "/images/servicios/kadesh-negocios.webp",
+    imageAlt: "Página de inicio de Kadesh Negocios: búsqueda de restaurantes en el mapa y leads con teléfono agregados al CRM",
   },
   {
     name: "Kadesh Food",

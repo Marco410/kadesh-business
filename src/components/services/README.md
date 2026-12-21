@@ -13,7 +13,7 @@ Página pública donde Marco ofrece desarrollo a la medida: sistemas, apps Andro
 - `ServicesPage.tsx` es un componente de servidor. Solo son de cliente los botones de WhatsApp (`ServicesWhatsAppButton`), el acordeón (`ServicesFaq`) y el formulario (`DiagnosisForm`).
 - La página no hace ninguna petición GraphQL al cargar. La única es la mutación `RequestServiceDiagnosis`, al enviar el formulario.
 - Capturas en `public/images/servicios/` (WebP de 28–34 KB). La imagen para compartir es `og-servicios.png` (1200×630).
-- Metadatos en `src/app/servicios/layout.tsx`. JSON-LD `ProfessionalService` en `src/app/servicios/page.tsx`.
+- Metadatos en `src/app/servicios/layout.tsx`. El JSON-LD sale de `structuredData.ts` y lo inserta `src/app/servicios/page.tsx`: un `ProfessionalService` con `priceRange` y un `OfferCatalog` con los cuatro precios «desde», y un `FAQPage` con las preguntas frecuentes. Se arma con las mismas constantes de `constants.ts` que muestra la página: al cambiar un precio o una respuesta, el JSON-LD cambia solo.
 - Navegación: "Servicios" en el menú (escritorio y celular) y "Servicios de desarrollo" en el pie. También está en `sitemap.ts` y `public/llms.txt`.
 
 ## Formulario
@@ -34,7 +34,7 @@ Página pública donde Marco ofrece desarrollo a la medida: sistemas, apps Andro
 
 La página es una carta firmada por Marco: hojas blancas sobre el campo naranja de la home (`DESIGN.md`). La dirección completa está en `.impeccable/surfaces/src-components-services-servicespage-tsx.md`.
 
-- Encabezado: una hoja con «Hola, soy Marco.», el título, la firma (monograma «MC», sin foto por decisión de Marco) y los dos botones. En escritorio, a la derecha, capturas reales de Kadesh Negocios y Kadesh Pet; en el celular van debajo de la hoja.
+- Encabezado: una hoja con «Hola, soy Marco.», el título, la firma (monograma «MC», sin foto por decisión de Marco) y los dos botones. En escritorio, a la derecha, capturas reales de Kadesh Pet y Kadesh Negocios; en el celular van debajo de la hoja.
 - Problemas, «Qué hago» y «Cómo trabajo» van en hojas sobre un solo fondo gris (`#f8f8f8`), sin franjas blancas entre secciones. Problemas y «Qué hago» son listas con renglones (la libreta que reemplaza), no tarjetas iguales con íconos.
 - En el celular (390×844), parte de las capturas de proyectos tiene que verse en la primera pantalla: por eso el encabezado usa poco espacio arriba (`pt-20`, `gap-6`, `p-5`).
 - «Por qué confiar» es otra hoja firmada sobre el naranja; el formulario es la hoja de respuesta.
@@ -66,4 +66,12 @@ Marco fijó los precios «desde», todos en MXN **más IVA**: página web $9,900
 - Tiempos de entrega: entre 1 y 4 semanas según la complejidad.
 - El código se entrega en GitHub. El servidor lo paga el cliente, o puede quedarse en el servidor de Marco con una renta mensual aparte.
 - Captura de Kadesh Food tomada de la página de inicio de food.kadesh.com.mx (`public/images/servicios/kadesh-food.webp`, 800×500).
-- Se quitó por ahora la tarjeta pendiente de «Kadesh POS u otros proyectos». Con tres proyectos, la cuadrícula es de dos columnas: Kadesh Negocios a lo ancho y debajo Pet y Food. Si vuelve un cuarto proyecto, hay que regresar a tres columnas (`md:grid-cols-3` y `md:col-span-3` en la tarjeta ancha).
+- Se quitó por ahora la tarjeta pendiente de «Kadesh POS u otros proyectos». Con tres proyectos, la cuadrícula es de dos columnas: el primer proyecto a lo ancho y debajo los otros dos. Si vuelve un cuarto proyecto, hay que regresar a tres columnas (`md:grid-cols-3` y `md:col-span-3` en la tarjeta ancha).
+- Las tres capturas de proyectos son ahora la página de inicio (el hero) de cada producto en producción, tomadas a 1440×900 y recortadas a 800×500, sin la burbuja de WhatsApp. Así se ven iguales entre sí y muestran la cara pública de cada producto, no una pantalla interna del panel. En Negocios se tomó el momento en que la demo ya muestra los 12 leads.
+- Kadesh Pet va primero (tarjeta ancha y captura principal del encabezado), luego Negocios y Food, por decisión de Marco. El orden sale de `PORTFOLIO` en `constants.ts`.
+
+### 2026-12-21: Precios y preguntas en el JSON-LD (GEO)
+
+- Los buscadores con IA (ChatGPT, Perplexity, Google AI) responden mejor «¿cuánto cuesta…?» y «¿cuánto tarda…?» si la página trae los datos estructurados. Por eso los precios van como ofertas y las preguntas como `FAQPage`. Google casi no muestra preguntas frecuentes como resultado enriquecido desde 2023, pero el marcado sigue siendo válido y otros motores lo leen.
+- Los precios usan `minPrice` («desde») con `valueAddedTaxIncluded: false`, porque son más IVA. El soporte lleva `unitCode: "MON"` (por mes).
+- El fundador lleva `sameAs` con el LinkedIn de Marco (`SIGNATURE.linkedinUrl`), para que las IA puedan confirmar que hay una persona real detrás. Marco decidió no agregar GitHub.
