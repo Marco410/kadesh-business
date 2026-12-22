@@ -5,12 +5,16 @@ import Link from "next/link";
 import { useMutation } from "@apollo/client";
 import { Routes } from "kadesh/core/routes";
 import { friendlyErrorText } from "kadesh/utils/errorText";
+import { PillButton } from "kadesh/components/brand";
 import {
-  AUTH_BUTTON_CLASS,
   AUTH_ERROR_CLASS,
   AUTH_INPUT_CLASS,
   AUTH_LABEL_CLASS,
   AUTH_LINK_CLASS,
+  AUTH_REQUIRED_CLASS,
+  AUTH_SUBMIT_CLASS,
+  AUTH_TEXT_CLASS,
+  AUTH_TITLE_CLASS,
 } from "./AuthShell";
 import {
   REQUEST_PASSWORD_RESET_MUTATION,
@@ -68,14 +72,14 @@ export default function ForgotPasswordForm({ initialEmail = "" }: { initialEmail
 
   if (sentTo) {
     return (
-      <div className="space-y-5">
-        <div className="space-y-2">
-          <h1 className="text-xl font-bold text-[#212121] dark:text-white">Revisa tu correo</h1>
-          <p className="text-sm leading-relaxed text-[#616161] dark:text-[#b0b0b0]">
-            Si <strong className="text-[#212121] dark:text-white break-all">{sentTo}</strong> tiene una cuenta en
+      <div className="space-y-6">
+        <div className="space-y-3">
+          <h1 className={AUTH_TITLE_CLASS}>Revisa tu correo</h1>
+          <p className={AUTH_TEXT_CLASS}>
+            Si <strong className="break-all font-semibold text-k-ink">{sentTo}</strong> tiene una cuenta en
             Kadesh, te llegará un enlace para crear una contraseña nueva. Vale 1 hora y se usa una sola vez.
           </p>
-          <p className="text-sm leading-relaxed text-[#616161] dark:text-[#b0b0b0]">
+          <p className={AUTH_TEXT_CLASS}>
             ¿No lo ves en unos minutos? Busca en spam o promociones.
           </p>
         </div>
@@ -86,16 +90,16 @@ export default function ForgotPasswordForm({ initialEmail = "" }: { initialEmail
           </div>
         )}
 
-        <Link href={Routes.auth.login} className={AUTH_BUTTON_CLASS}>
+        <PillButton href={Routes.auth.login} className={AUTH_SUBMIT_CLASS}>
           Volver a iniciar sesión
-        </Link>
+        </PillButton>
 
-        <div className="flex flex-col items-center gap-2 text-sm text-[#616161] dark:text-[#b0b0b0]">
+        <div className="flex flex-col items-center gap-1 text-sm">
           <button
             type="button"
             onClick={() => void send(sentTo)}
             disabled={!canResend || loading}
-            className={`${AUTH_LINK_CLASS} min-h-11 px-2 disabled:cursor-not-allowed disabled:opacity-50 disabled:no-underline`}
+            className={`${AUTH_LINK_CLASS} min-h-11 px-2 disabled:cursor-not-allowed disabled:text-k-ink-muted disabled:no-underline`}
           >
             {loading ? "Mandando…" : canResend ? "Mandar otra vez" : `Podrás pedir otro en ${RESEND_AFTER_S} s`}
           </button>
@@ -115,10 +119,10 @@ export default function ForgotPasswordForm({ initialEmail = "" }: { initialEmail
   }
 
   return (
-    <form onSubmit={handleSubmit} noValidate className="space-y-5">
-      <div className="space-y-2">
-        <h1 className="text-xl font-bold text-[#212121] dark:text-white">¿Olvidaste tu contraseña?</h1>
-        <p className="text-sm leading-relaxed text-[#616161] dark:text-[#b0b0b0]">
+    <form onSubmit={handleSubmit} noValidate className="space-y-6">
+      <div className="space-y-3">
+        <h1 className={AUTH_TITLE_CLASS}>¿Olvidaste tu contraseña?</h1>
+        <p className={AUTH_TEXT_CLASS}>
           Escribe el correo de tu cuenta y te mandamos un enlace para crear una nueva. También sirve si
           siempre entraste con Google.
         </p>
@@ -132,7 +136,7 @@ export default function ForgotPasswordForm({ initialEmail = "" }: { initialEmail
 
       <div className="space-y-2">
         <label htmlFor="forgot-email" className={AUTH_LABEL_CLASS}>
-          Correo electrónico <span className="text-red-500">*</span>
+          Correo electrónico <span className={AUTH_REQUIRED_CLASS}>*</span>
         </label>
         <input
           id="forgot-email"
@@ -148,11 +152,11 @@ export default function ForgotPasswordForm({ initialEmail = "" }: { initialEmail
         />
       </div>
 
-      <button type="submit" disabled={loading} className={AUTH_BUTTON_CLASS}>
+      <PillButton type="submit" disabled={loading} className={AUTH_SUBMIT_CLASS}>
         {loading ? "Mandando…" : "Mandarme el enlace"}
-      </button>
+      </PillButton>
 
-      <p className="text-center text-sm text-[#616161] dark:text-[#b0b0b0]">
+      <p className="text-center text-sm text-k-ink-muted">
         ¿Ya te acordaste?{" "}
         <Link href={Routes.auth.login} className={AUTH_LINK_CLASS}>
           Inicia sesión

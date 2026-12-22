@@ -93,7 +93,9 @@ export default function FloatingWhatsAppButton({
   return (
     <div
       className={cn(
-        "fixed bottom-5 right-5 z-50 sm:bottom-6 sm:right-6",
+        // On phones the cookie banner is a full-width bottom sheet: hide the button (and its
+        // prompt bubble) until the person decides, instead of peeking out above the sheet.
+        "fixed bottom-5 right-5 z-50 sm:bottom-6 sm:right-6 [body:has([data-cookie-banner])_&]:invisible sm:[body:has([data-cookie-banner])_&]:visible",
         className,
       )}
     >

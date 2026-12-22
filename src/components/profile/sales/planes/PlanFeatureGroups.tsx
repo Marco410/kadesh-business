@@ -2,7 +2,9 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import {
   CheckmarkCircle02Icon,
   SparklesIcon,
+  Tick02Icon,
 } from "@hugeicons/core-free-icons";
+import { TONE_TILE_CLASS } from "kadesh/components/app-shell/tones";
 import type { PlanFeatureItem } from "kadesh/components/profile/sales/queries";
 import { PLAN_FEATURE_KEYS } from "kadesh/constants/constans";
 import {
@@ -90,7 +92,7 @@ function HighlightChip({ feature }: { feature: PlanFeatureItem }) {
         className={
           isAi
             ? "ai-urim-fill inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-semibold shadow-[0_6px_14px_rgba(139,92,246,0.28)]"
-            : "inline-flex items-center gap-1.5 rounded-full bg-[#e7f8ee] px-3 py-1.5 text-sm font-semibold text-[#14532d] dark:bg-green-500/15 dark:text-green-300"
+            : `inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-semibold ${TONE_TILE_CLASS.green}`
         }
       >
         <HugeiconsIcon
@@ -134,7 +136,7 @@ export default function PlanFeatureGroups({
       {highlighted.length > 0 && (
         <div>
           {highlightLabel && (
-            <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-dash-muted">
+            <p className="mb-2 font-k-mono text-[0.66rem] font-medium uppercase tracking-[0.07em] text-dash-muted">
               {highlightLabel}
             </p>
           )}
@@ -154,7 +156,7 @@ export default function PlanFeatureGroups({
       >
         {groups.map((group) => (
           <div key={group.title}>
-            <p className="mb-2 text-sm font-semibold text-dash-ink">
+            <p className="mb-2 font-k-display text-[0.92rem] font-bold tracking-[-0.01em] text-dash-ink">
               {group.title}
             </p>
             <ul className="space-y-1.5">
@@ -162,12 +164,13 @@ export default function PlanFeatureGroups({
                 <li
                   key={f.key}
                   title={f.description}
-                  className="flex items-start gap-2 text-sm text-dash-muted"
+                  className="flex items-start gap-2 text-sm text-dash-soft"
                 >
                   <HugeiconsIcon
-                    icon={CheckmarkCircle02Icon}
-                    size={16}
-                    className="mt-0.5 shrink-0 text-orange-700 dark:text-orange-400"
+                    icon={Tick02Icon}
+                    size={14}
+                    strokeWidth={2.2}
+                    className="mt-[3px] shrink-0 text-dash-ink"
                     aria-hidden
                   />
                   <span>
