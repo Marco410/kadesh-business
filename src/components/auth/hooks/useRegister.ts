@@ -37,10 +37,26 @@ function collectRegisterErrorText(err: unknown): string {
   return String(err);
 }
 
+/** `extensions.code` the back sends for known sign-up failures (EMAIL_TAKEN, USERNAME_TAKEN). */
+function registerErrorCode(err: unknown): string | null {
+  const withGql = err as { graphQLErrors?: ReadonlyArray<{ extensions?: { code?: unknown } }> } | null;
+  const code = withGql?.graphQLErrors?.[0]?.extensions?.code;
+  return typeof code === 'string' ? code : null;
+}
+
 /**
  * Convierte errores de API/Prisma en mensajes claros en español (sin filtrar detalles internos).
  */
 export function mapRegisterErrorToUserMessage(err: unknown): string {
+  const code = registerErrorCode(err);
+  if (code === 'EMAIL_TAKEN') {
+    return 'Ya existe una cuenta con este correo. Inicia sesión o usa otro correo electrónico.';
+  }
+  if (code === 'USERNAME_TAKEN') {
+    return 'Ese usuario ya está registrado. Inicia sesión o usa otros datos.';
+  }
+
+  // Older back: the raw Prisma text.
   const lower = collectRegisterErrorText(err).toLowerCase();
 
   if (lower.includes('unique constraint') && lower.includes('email')) {

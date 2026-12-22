@@ -23,6 +23,7 @@ Operaciones vive en su propio shell (`kadesh/components/app-shell`). No lleva la
    - **Clientes:** Empresas, Personas, Planes.
    - **Contenido:** Blog, Correos, Novedades.
    - **Kadesh Pet:** Resumen, Animales, Veterinarias, Servicios, Eventos, Espacios de rescate, Avisos, Alertas de zona, Tienda, Anuncios.
+   - **Kadesh POS:** Resumen, Negocios, Planes, Actividad.
 
    Cada item es una sección (`tab`) o una vista (`vista`). Por eso Empresas/Personas, Blog/Correos y las de Pet ya no tienen segmentado propio. La opción activa es una píldora blanca que se desliza, con el icono naranja. Veterinarias, Servicios, Eventos y Espacios de rescate llevan un globo con lo que espera revisión, y Errores con los abiertos en 24 h (`ADMIN_NAV_COUNTS_QUERY`, cada minuto y al verificar o aprobar; el de espacios de rescate va en su propia query, `AdminRescueNavCount`). En móvil el menú es un cajón.
 2. **Vista dentro de una sección** (Artículos / Categorías / Etiquetas, las 7 de Analítica, Catálogo / Módulos, las subvistas del 360): `AdminSegmented`. Pista cálida con la opción activa en píldora que se desliza.
@@ -541,3 +542,23 @@ Código en `pet-notifications/`. Datos de kadesh-back: `adminNotificationLog`, `
 
 Las reglas (tipos, lugares, límites, cómo se cuenta) están en kadesh-back `models/Pet/Ad/README.md`. Las constantes de `ads/constants.ts` son copia de las del back.
 
+## Kadesh POS
+
+Grupo **Kadesh POS** del menú (`?tab=pos`, código en `pos/`). Cuatro vistas, y solo se monta la abierta. `?negocio=<id de la empresa>` abre el panel de un negocio desde Resumen, Negocios o Actividad.
+
+- **Resumen** (sin `vista`): negocios por estado, altas de 30 días, ventas cobradas, dispositivos en uso, pruebas que vencen en 7 días y cobros pendientes.
+- **Negocios** (`&vista=negocios`, filtro en `&estado=`): búsqueda por nombre, plan y vigencia.
+- **Planes** (`&vista=planes`): los `SaasPlan` con `app: pos`. Se edita nombre, visibilidad, «El más elegido», monto, precio tachado, ID del precio de Stripe y los renglones que se leen en precios.
+- **Actividad** (`&vista=actividad`): la bitácora de las cajas (`PosActivity`, 180 días), por tipo y negocio.
+- **Panel del negocio**: uso, última venta, últimos 10 movimientos y su acceso: dar o extender la prueba, activar sin cobro, pausar ventas (solo lectura) o cancelar el acceso.
+
+Decisiones:
+- **El estado que se muestra es el vigente**: una prueba o una gracia vencidas salen como «Solo lectura» aunque la fila no se haya reescrito, igual que `effectiveCompanyAppStatus` en el back.
+- **Con una suscripción viva en Stripe no se cambia a mano.** El webhook volvería a escribir el estado y al negocio se le seguiría cobrando.
+- **Los catálogos, ventas y cortes de un negocio no se editan aquí.** Son suyos; Operaciones solo administra el acceso.
+- **Carga**: sin polling y sin globo en el menú. Resumen es una petición (9 conteos y hasta 20 filas), Negocios otra (6 conteos y 25 filas), Actividad otra (1 conteo y 25 filas) y abrir un negocio otra (7 conteos y 12 filas). Las horas de las variables se redondean a 10 min.
+- **Planes: un cobro nuevo solo se guarda si coincide con Stripe** (monto, ID del precio o volver a mostrar un plan apagado). Aquí no hay «Guardar de todas formas» como en Negocios: el dueño vería un precio y se le cobraría otro.
+- **Planes: tamaño, frecuencia y moneda no se editan.** El tamaño movería los límites de quien ya contrató; las otras dos son del precio de Stripe.
+- **Planes: los renglones iguales en todos los planes visibles se editan una vez** («Lo que incluyen todos») y se guardan en lote en todos. Los propios se guardan también en el plan del mismo tamaño con otra frecuencia. Si se editaran uno por uno, el POS dejaría de reconocerlos como compartidos (los compara por texto).
+- **Planes: son solo texto.** Los límites reales salen de `POS_TIER_LIMITS` en kadesh-back. Además, `pnpm pos:sync-plan-features --apply` reescribe los renglones con la lista del script: si se editan aquí, hay que actualizar el script o no volver a correrlo.
+- **Carga de Planes**: una petición (hasta 50 planes; hoy son 6) y un conteo al abrir el editor.

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef } from "react";
 
 /**
  * El mapa empieza debajo del menú y de las pestañas.
@@ -9,7 +9,9 @@ import { useCallback, useEffect, useRef } from "react";
 export function useFitLeadMapStage(onFit?: () => void) {
   const stageRef = useRef<HTMLElement | null>(null);
   const onFitRef = useRef(onFit);
-  onFitRef.current = onFit;
+  useLayoutEffect(() => {
+    onFitRef.current = onFit;
+  }, [onFit]);
 
   const fit = useCallback(() => {
     const stage = stageRef.current;

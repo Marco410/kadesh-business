@@ -21,6 +21,7 @@ import { Role } from "kadesh/constants/constans";
 import ProfileCompanySection from "./ProfileCompanySection";
 import type { AuthenticatedItem } from "kadesh/utils/types";
 import CurrentPlanSection from "./sales/CurrentPlanSection";
+import BillingManageSection from "./sales/billing/BillingManageSection";
 import { can } from "kadesh/components/profile/usuarios/can";
 import { PERMISSION_KEYS } from "kadesh/components/profile/usuarios/permissions";
 
@@ -246,6 +247,7 @@ export default function ProfileData({ user: userProp }: ProfileDataProps) {
   return (
     <div className="space-y-6">
       <CurrentPlanSection />
+      <BillingManageSection isAdminCompany={isAdminCompany} />
       <div
         className={`grid grid-cols-1 gap-6${isAdminCompany ? " xl:grid-cols-2" : ""}`}
       >

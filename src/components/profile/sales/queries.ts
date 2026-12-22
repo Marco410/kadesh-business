@@ -1693,7 +1693,8 @@ export interface CreateSalesPersonResponse {
 
 export const SAAS_PLANS_QUERY = gql`
   query SaasPlans {
-    saasPlans {
+    # Kadesh POS plans live in the same list; Negocios only sells its own.
+    saasPlans(where: { app: { equals: "negocios" } }) {
       id
       name
       active
@@ -1737,7 +1738,7 @@ export interface SaasPlansResponse {
 
 export const SAAS_CREDITS_QUERY = gql`
   query SaasCredits {
-    saasCredits {
+    saasCredits(where: { app: { equals: "negocios" } }) {
       id
       slug
       name
@@ -1827,6 +1828,133 @@ export const CREATE_COMPANY_SUBSCRIPTION = gql`
       message
       subscriptionId
       paymentId
+      requiresAction
+      clientSecret
+      intent
+      stripeSubscriptionId
+    }
+  }
+`;
+
+/** After the bank's check (3D Secure), activates the plan if Stripe settled the charge. */
+export const CONFIRM_COMPANY_SUBSCRIPTION = gql`
+  mutation ConfirmCompanySubscription($stripeSubscriptionId: String!) {
+    confirmCompanySubscription(stripeSubscriptionId: $stripeSubscriptionId) {
+      success
+      message
+      subscriptionId
+      paymentId
+      requiresAction
+      clientSecret
+      intent
+      stripeSubscriptionId
+    }
+  }
+`;
+
+export interface ConfirmCompanySubscriptionResponse {
+  confirmCompanySubscription: CreateCompanySubscriptionResult;
+}
+
+/**
+ * Billing details for the plan management block: the card Stripe charges, whether the plan
+ * renews, and the last 12 payments. One request, only on the profile page, never cached
+ * (it shares the `subscriptionStatus` root field with the global context but asks other fields).
+ */
+export const COMPANY_BILLING_QUERY = gql`
+  query CompanyBilling($companyId: ID) {
+    subscriptionStatus(companyId: $companyId) {
+      success
+      cancelAtPeriodEnd
+      card {
+        brand
+        last4
+        expMonth
+        expYear
+      }
+    }
+    companyPayments(companyId: $companyId) {
+      id
+      amount
+      status
+      createdAt
+      notes
+      cardLast4
+    }
+  }
+`;
+
+export interface CompanyBillingCard {
+  brand: string | null;
+  last4: string | null;
+  expMonth: number | null;
+  expYear: number | null;
+}
+
+export interface CompanyPayment {
+  id: string;
+  amount: number;
+  status: string;
+  createdAt: string;
+  notes: string | null;
+  cardLast4: string | null;
+}
+
+export interface CompanyBillingResponse {
+  subscriptionStatus: {
+    success: boolean;
+    cancelAtPeriodEnd: boolean | null;
+    card: CompanyBillingCard | null;
+  } | null;
+  companyPayments: CompanyPayment[];
+}
+
+export interface CompanyBillingResult {
+  success: boolean;
+  message: string;
+  clientSecret: string | null;
+  intent: "payment" | "setup" | null;
+}
+
+/** Whether Stripe will renew the plan (admin view). One Stripe call; not cached. */
+export const SUBSCRIPTION_RENEWAL_QUERY = gql`
+  query SubscriptionRenewal($companyId: ID) {
+    subscriptionStatus(companyId: $companyId) {
+      success
+      cancelAtPeriodEnd
+    }
+  }
+`;
+
+export interface SubscriptionRenewalResponse {
+  subscriptionStatus: { success: boolean; cancelAtPeriodEnd: boolean | null } | null;
+}
+
+export const CANCEL_COMPANY_SUBSCRIPTION = gql`
+  mutation CancelCompanySubscription($companyId: ID, $immediately: Boolean) {
+    cancelCompanySubscription(companyId: $companyId, immediately: $immediately) {
+      success
+      message
+    }
+  }
+`;
+
+export const RESUME_COMPANY_SUBSCRIPTION = gql`
+  mutation ResumeCompanySubscription($companyId: ID) {
+    resumeCompanySubscription(companyId: $companyId) {
+      success
+      message
+    }
+  }
+`;
+
+export const CHANGE_COMPANY_PAYMENT_METHOD = gql`
+  mutation ChangeCompanyPaymentMethod($companyId: ID, $paymentMethodId: String!) {
+    changeCompanyPaymentMethod(companyId: $companyId, paymentMethodId: $paymentMethodId) {
+      success
+      message
+      clientSecret
+      intent
     }
   }
 `;
@@ -1847,6 +1975,11 @@ export interface CreateCompanySubscriptionResult {
   message: string;
   subscriptionId: string | null;
   paymentId: string | null;
+  /** The bank asks the cardholder to approve the charge (3D Secure) before the plan starts. */
+  requiresAction?: boolean | null;
+  clientSecret?: string | null;
+  intent?: "payment" | "setup" | null;
+  stripeSubscriptionId?: string | null;
 }
 
 export interface CreateCompanySubscriptionResponse {

@@ -24,6 +24,7 @@ import {
   type AdminCompanyBillingResponse,
 } from "../../clients-queries";
 import { adminErrorText } from "kadesh/components/admin/errors";
+import SubscriptionAdminActions from "./SubscriptionAdminActions";
 
 const STEP_LABELS: Record<string, string> = {
   SUCCESS: "Contrató el plan",
@@ -40,6 +41,9 @@ const STEP_LABELS: Record<string, string> = {
   CREDIT_PACKAGE_INACTIVE: "Paquete de créditos apagado",
   STRIPE_KEY_MISSING: "Stripe sin configurar",
   SESSION_MISMATCH: "Sesión de otra cuenta",
+  REQUIRES_ACTION: "Banco pidió confirmar (3D Secure)",
+  ALREADY_ON_PLAN: "Ya tenía ese plan",
+  NOT_CONFIRMED: "Banco sin confirmar el cobro",
 };
 
 const PAYMENT_STATUS_LABELS: Record<string, { label: string; className: string }> = {
@@ -160,6 +164,16 @@ export default function CompanyBilling({
                 ))}
               </ul>
             </div>
+            {current.stripeSubscriptionId &&
+            (current.planCost ?? 0) > 0 &&
+            ["active", "trialing", "past_due"].includes(current.status ?? "") ? (
+              <SubscriptionAdminActions
+                companyId={companyId}
+                periodEnd={
+                  current.currentPeriodEnd ? formatDateShort(current.currentPeriodEnd, false) : null
+                }
+              />
+            ) : null}
           </div>
         )}
       </AdminSectionCard>

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useRef, useEffect, useCallback, useMemo } from "react";
+import React, { useState, useRef, useEffect, useLayoutEffect, useCallback, useMemo } from "react";
 import { useTheme } from "next-themes";
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
@@ -522,9 +522,9 @@ export default function ObtenerClientesSection({
   const [resultDismissed, setResultDismissed] = useState(false);
   const [leafletReady, setLeafletReady] = useState(false);
   const [mapVisualReady, setMapVisualReady] = useState(false);
-  const [pinIntro, setPinIntro] = useState(false);
-  const [showMapReload, setShowMapReload] = useState(false);
-  const [clientDotsReady, setClientDotsReady] = useState(false);
+  const [pinIntroDone, setPinIntroDone] = useState(false);
+  const [mapReloadDue, setMapReloadDue] = useState(false);
+  const [clientDotsDelayDone, setClientDotsDelayDone] = useState(false);
   const [mapEpoch, setMapEpoch] = useState(0);
   const [locatingUser, setLocatingUser] = useState(false);
   const [hiddenCategories, setHiddenCategories] = useState<ReadonlySet<string>>(
@@ -565,7 +565,10 @@ export default function ObtenerClientesSection({
   const paintIncomingRef = useRef(false);
   const markersByIdRef = useRef<Map<string, LeafletCircleMarker>>(new Map());
   const pinRef = useRef(pin);
-  pinRef.current = pin;
+  // Handlers also write pinRef directly; this keeps it in step with the state.
+  useLayoutEffect(() => {
+    pinRef.current = pin;
+  }, [pin]);
   /** El pin restaurado no debe volver a centrar el mapa encima de la última vista. */
   const restoredPinRef = useRef<{ lat: number; lng: number } | null>(null);
   const filtersPopoverRef = useRef<HTMLDivElement>(null);
@@ -757,32 +760,32 @@ export default function ObtenerClientesSection({
     };
   }, [leafletReady, updateMapOverlays, applyLeadMapBaseLayer]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // The flags below are derived from mapVisualReady; the effects only run the timers, and their
+  // cleanup resets the flag so the delay starts over the next time.
+  const showMapReload = mapReloadDue && !mapVisualReady;
   useEffect(() => {
-    if (mapVisualReady) {
-      setShowMapReload(false);
-      return;
-    }
+    if (mapVisualReady) return;
     const reloadId = window.setTimeout(
-      () => setShowMapReload(true),
+      () => setMapReloadDue(true),
       MAP_RELOAD_BUTTON_DELAY_MS,
     );
-    return () => window.clearTimeout(reloadId);
+    return () => {
+      window.clearTimeout(reloadId);
+      setMapReloadDue(false);
+    };
   }, [mapVisualReady]);
 
+  const clientDotsReady = mapVisualReady && (reduceMotion || clientDotsDelayDone);
   useEffect(() => {
-    if (!mapVisualReady) {
-      setClientDotsReady(false);
-      return;
-    }
-    if (reduceMotion) {
-      setClientDotsReady(true);
-      return;
-    }
+    if (!mapVisualReady || reduceMotion) return;
     const revealId = window.setTimeout(
-      () => setClientDotsReady(true),
+      () => setClientDotsDelayDone(true),
       CLIENT_DOTS_REVEAL_DELAY_MS,
     );
-    return () => window.clearTimeout(revealId);
+    return () => {
+      window.clearTimeout(revealId);
+      setClientDotsDelayDone(false);
+    };
   }, [mapVisualReady, reduceMotion]);
 
   useEffect(() => {
@@ -798,14 +801,15 @@ export default function ObtenerClientesSection({
     updateMapOverlays(pin.lat, pin.lng, radiusKm);
   }, [pin, radiusKm, updateMapOverlays]);
 
+  // The pin plays its intro for 560 ms each time the map becomes ready.
+  const pinIntro = mapVisualReady && !reduceMotion && !pinIntroDone;
   useEffect(() => {
-    if (!mapVisualReady || reduceMotion) {
-      setPinIntro(false);
-      return;
-    }
-    setPinIntro(true);
-    const introId = window.setTimeout(() => setPinIntro(false), 560);
-    return () => window.clearTimeout(introId);
+    if (!mapVisualReady || reduceMotion) return;
+    const introId = window.setTimeout(() => setPinIntroDone(true), 560);
+    return () => {
+      window.clearTimeout(introId);
+      setPinIntroDone(false);
+    };
   }, [mapVisualReady, reduceMotion]);
 
   useEffect(() => {

@@ -5,6 +5,10 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useStableQuery } from "kadesh/providers/useStableQuery";
 import { CardElement } from "@stripe/react-stripe-js";
+import {
+  cardElementOptionsDark,
+  cardElementOptionsLight,
+} from "kadesh/components/profile/sales/billing/cardElementOptions";
 import { useTheme } from "next-themes";
 import {
   SAAS_PLANS_QUERY,
@@ -48,38 +52,6 @@ function formatPeriod(frequency: string): string {
 
 const inputBase =
   "w-full rounded-xl border border-dash-line bg-dash-surface px-4 py-2.5 text-sm text-dash-ink placeholder:text-dash-faint dark:placeholder:text-[#666] focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-transparent";
-
-const cardElementOptionsLight = {
-  style: {
-    base: {
-      fontSize: "16px",
-      color: "#212121",
-      "::placeholder": { color: "#9e9e9e" },
-      iconColor: "#212121",
-    },
-    invalid: {
-      color: "#b91c1c",
-      iconColor: "#b91c1c",
-    },
-  },
-  hidePostalCode: true,
-};
-
-const cardElementOptionsDark = {
-  style: {
-    base: {
-      fontSize: "16px",
-      color: "#ffffff",
-      "::placeholder": { color: "#9ca3af" },
-      iconColor: "#ffffff",
-    },
-    invalid: {
-      color: "#f87171",
-      iconColor: "#f87171",
-    },
-  },
-  hidePostalCode: true,
-};
 
 export default function SuscripcionSection() {
   const params = useParams();
