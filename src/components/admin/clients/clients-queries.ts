@@ -794,39 +794,53 @@ export type AdminPersonHeaderResponse = {
 /* ───────────────────────── Servicios y recargas (POS) ───────────────────────── */
 
 export const ADMIN_COMPANY_SERVICES_QUERY = gql`
-  query AdminCompanyServices($where: PosServiceAccountWhereInput!) {
+  query AdminCompanyServices($where: PosServiceAccountWhereInput!, $companyId: ID!, $settingsKey: String!) {
     posServiceAccounts(where: $where, take: 1) {
       id
       storeReference
       isActive
       rechargeCommissionBps
       billFeeCents
+      apiKeyLast4
+      apiKeySetAt
       updatedAt
+    }
+    saasCompany(where: { id: $companyId }) {
+      id
+      name
+      contactEmail
+      contactPhone
+    }
+    posBusinessSettings(where: { key: $settingsKey }) {
+      id
+      legalName
+      taxId
+    }
+    posBranches(where: { company: { id: { equals: $companyId } } }, orderBy: [{ createdAt: asc }], take: 5) {
+      id
+      name
+      address
+      phone
     }
   }
 `;
 
-export const CREATE_COMPANY_SERVICES_MUTATION = gql`
-  mutation AdminCreateCompanyServices($data: PosServiceAccountCreateInput!) {
-    createPosServiceAccount(data: $data) {
+export function companyServicesVariables(companyId: string) {
+  return { where: { company: { id: { equals: companyId } } }, companyId, settingsKey: companyId };
+}
+
+/** The API key goes only in; the answer never carries it. */
+export const SAVE_COMPANY_SERVICES_MUTATION = gql`
+  mutation AdminSavePosServiceAccount($input: AdminPosServiceAccountInput!) {
+    adminSavePosServiceAccount(input: $input) {
       id
       storeReference
       isActive
       rechargeCommissionBps
       billFeeCents
-      updatedAt
-    }
-  }
-`;
-
-export const UPDATE_COMPANY_SERVICES_MUTATION = gql`
-  mutation AdminUpdateCompanyServices($id: ID!, $data: PosServiceAccountUpdateInput!) {
-    updatePosServiceAccount(where: { id: $id }, data: $data) {
-      id
-      storeReference
-      isActive
-      rechargeCommissionBps
-      billFeeCents
+      hasApiKey
+      apiKeyLast4
+      apiKeySetAt
       updatedAt
     }
   }
@@ -838,5 +852,14 @@ export type AdminCompanyServicesAccount = {
   isActive: boolean | null;
   rechargeCommissionBps: number | null;
   billFeeCents: number | null;
+  apiKeyLast4: string | null;
+  apiKeySetAt: string | null;
   updatedAt: string | null;
+};
+
+export type AdminCompanyServicesResponse = {
+  posServiceAccounts: AdminCompanyServicesAccount[];
+  saasCompany: { id: string; name: string | null; contactEmail: string | null; contactPhone: string | null } | null;
+  posBusinessSettings: { id: string; legalName: string | null; taxId: string | null } | null;
+  posBranches: Array<{ id: string; name: string | null; address: string | null; phone: string | null }> | null;
 };
