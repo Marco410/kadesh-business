@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
+import { BrandScope } from "kadesh/components/brand";
 import { ReferralSection } from "kadesh/components/home";
-import { Footer, Navigation } from "kadesh/components/layout";
+import { BrandNavigation, Footer } from "kadesh/components/layout";
 
 export const metadata: Metadata = {
   title: "Programa de referidos",
@@ -22,10 +23,12 @@ export const metadata: Metadata = {
 
 export default function ReferidosPage() {
   return (
-    <main className="min-h-screen">
-      <Navigation />
-      <ReferralSection />
+    <BrandScope product="negocios">
+      <BrandNavigation />
+      <main className="min-h-screen">
+        <ReferralSection />
+      </main>
       <Footer />
-    </main>
+    </BrandScope>
   );
 }

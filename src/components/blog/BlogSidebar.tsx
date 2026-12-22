@@ -59,25 +59,25 @@ export default function BlogSidebar({
     >
       {posts.length > 0 && (
         <section>
-          <h2 className="text-lg font-bold tracking-[-0.01em] text-[#212121] dark:text-white">
+          <h2 className="font-k-display text-[1.2rem] font-bold tracking-[-0.02em] text-k-ink">
             {title}
           </h2>
-          <List className="mt-3 divide-y divide-[#e0e0e0] dark:divide-[#3a3a3a]">
+          <List className="mt-3 divide-y divide-k-line">
             {posts.map((post, index) => (
               <li key={post.id}>
                 <Link
                   href={Routes.blog.post(post.url)}
-                  className="group -mx-2 flex items-start gap-3 rounded-xl px-2 py-3 transition-colors hover:bg-[#f5f5f5] focus-visible:outline focus-visible:outline-2 focus-visible:outline-orange-500 dark:hover:bg-[#1e1e1e]"
+                  className="group -mx-2 flex items-start gap-3 rounded-[1.25rem] px-2 py-3 transition-colors duration-150 hover:bg-k-surface"
                 >
                   {ranked && (
                     <span
                       aria-hidden="true"
-                      className="w-5 shrink-0 pt-0.5 text-right text-base font-black tabular-nums leading-snug text-orange-500"
+                      className="w-5 shrink-0 pt-0.5 text-right font-k-display text-[1.05rem] font-bold tabular-nums leading-snug text-k-ink-muted"
                     >
                       {index + 1}
                     </span>
                   )}
-                  <span className="relative h-16 w-16 shrink-0 overflow-hidden rounded-lg bg-[#f5f5f5] dark:bg-[#1e1e1e]">
+                  <span className="relative size-16 shrink-0 overflow-hidden rounded-[0.9rem] bg-k-tile">
                     {post.image?.url ? (
                       <Image
                         src={post.image.url}
@@ -87,16 +87,16 @@ export default function BlogSidebar({
                         className="object-cover transition-transform duration-300 group-hover:scale-105 motion-reduce:transition-none motion-reduce:group-hover:scale-100"
                       />
                     ) : (
-                      <span className="flex h-full w-full items-center justify-center text-[#9e9e9e]">
+                      <span className="flex h-full w-full items-center justify-center text-k-ink-muted">
                         <HugeiconsIcon icon={Image01Icon} size={22} strokeWidth={1.5} />
                       </span>
                     )}
                   </span>
                   <span className="min-w-0 flex-1">
-                    <span className="line-clamp-3 text-sm font-semibold leading-snug text-[#212121] transition-colors group-hover:text-orange-500 dark:text-white dark:group-hover:text-orange-400">
+                    <span className="line-clamp-3 font-k-display text-[0.98rem] font-semibold leading-snug tracking-[-0.01em] text-k-ink underline-offset-[0.18em] group-hover:underline">
                       {post.title}
                     </span>
-                    <span className="mt-1 flex items-center gap-1 text-xs text-[#616161] dark:text-[#b0b0b0]">
+                    <span className="mt-1.5 flex items-center gap-1 font-k-mono text-[0.7rem] uppercase tracking-[0.06em] text-k-ink-muted">
                       {ranked ? (
                         <>
                           <HugeiconsIcon icon={ViewIcon} size={14} strokeWidth={1.5} aria-hidden="true" />
@@ -122,10 +122,10 @@ export default function BlogSidebar({
 
         {categories.length > 0 && (
           <nav aria-label="Categorías del blog">
-            <h2 className="text-lg font-bold tracking-[-0.01em] text-[#212121] dark:text-white">
+            <h2 className="font-k-display text-[1.2rem] font-bold tracking-[-0.02em] text-k-ink">
               Categorías
             </h2>
-            <ul className="mt-2">
+            <ul className="mt-3 flex flex-wrap gap-1.5">
               {categories.map((category) => {
                 const active = category.url === activeCategory;
                 return (
@@ -134,14 +134,19 @@ export default function BlogSidebar({
                       href={`${Routes.blog.index}?category=${encodeURIComponent(category.url)}`}
                       aria-current={active ? 'true' : undefined}
                       className={cn(
-                        '-mx-2 flex min-h-11 items-center justify-between gap-3 rounded-xl px-2 text-sm transition-colors hover:bg-[#f5f5f5] focus-visible:outline focus-visible:outline-2 focus-visible:outline-orange-500 dark:hover:bg-[#1e1e1e]',
+                        'flex min-h-11 max-w-full items-center gap-2 rounded-full pl-4 pr-1.5 text-[0.9rem] font-medium transition-colors duration-150',
                         active
-                          ? 'font-semibold text-orange-500 dark:text-orange-400'
-                          : 'text-[#424242] hover:text-orange-500 dark:text-[#e0e0e0] dark:hover:text-orange-400',
+                          ? 'bg-k-ink text-k-on-ink hover:text-k-on-ink'
+                          : 'bg-k-tile text-k-ink-body hover:bg-k-surface hover:text-k-ink',
                       )}
                     >
                       <span className="min-w-0 truncate">{getCategoryLabel(category.name)}</span>
-                      <span className="shrink-0 rounded-full border border-[#e0e0e0] px-2 py-0.5 text-xs tabular-nums text-[#616161] dark:border-[#3a3a3a] dark:text-[#b0b0b0]">
+                      <span
+                        className={cn(
+                          'grid h-8 min-w-8 shrink-0 place-items-center rounded-full px-2 font-k-mono text-[0.72rem] tabular-nums',
+                          active ? 'bg-k-on-ink/15' : 'bg-k-surface text-k-ink-muted',
+                        )}
+                      >
                         {category.postsCount}
                       </span>
                     </Link>

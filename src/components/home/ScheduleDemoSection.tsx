@@ -1,18 +1,19 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { motion } from "framer-motion";
+import { useState } from "react";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { Calendar03Icon, Message01Icon } from "@hugeicons/core-free-icons";
+import { WhatsappIcon } from "@hugeicons/core-free-icons";
+import { Accent, ChipGroup, Container, MonoMeta, PillButton, TITLE_CLASS } from "kadesh/components/brand";
+import { TRIAL_CTA_HREF, TRIAL_CTA_LABEL } from "kadesh/components/home/landing-cta";
 
 const WHATSAPP_E164 = "5214439382330";
 
 const WEEKDAYS = [
-  { key: "mon", label: "Lunes", fullLabel: "lunes" },
-  { key: "tue", label: "Martes", fullLabel: "martes" },
-  { key: "wed", label: "Miércoles", fullLabel: "miércoles" },
-  { key: "thu", label: "Jueves", fullLabel: "jueves" },
-  { key: "fri", label: "Viernes", fullLabel: "viernes" },
+  { id: "mon", label: "Lunes", fullLabel: "lunes" },
+  { id: "tue", label: "Martes", fullLabel: "martes" },
+  { id: "wed", label: "Miércoles", fullLabel: "miércoles" },
+  { id: "thu", label: "Jueves", fullLabel: "jueves" },
+  { id: "fri", label: "Viernes", fullLabel: "viernes" },
 ] as const;
 
 const TIME_SLOTS = [
@@ -25,6 +26,9 @@ const TIME_SLOTS = [
   { id: "16:30", label: "4:30 p. m." },
 ] as const;
 
+type DayId = (typeof WEEKDAYS)[number]["id"];
+type TimeId = (typeof TIME_SLOTS)[number]["id"];
+
 function buildWhatsAppUrl(dayFull: string, timeLabel: string) {
   const message = `Hola KADESH!
 
@@ -36,144 +40,116 @@ Horario: ${timeLabel}
 Me gustaría que en la sesión me muestren alrededor de 20 prospectos reales en vivo.
 
 ¡Gracias!`;
-
   const params = new URLSearchParams();
   params.set("text", message);
   return `https://wa.me/${WHATSAPP_E164}?${params.toString()}`;
 }
 
+/**
+ * Closing block: the trial CTA (merged from FinalCTASection) and the 15-minute demo booking side
+ * by side. Day and time are radio chips; the button opens WhatsApp with the message ready.
+ * `#agendar-demo` is the target of every "Agendar demo" link.
+ */
 export default function ScheduleDemoSection() {
-  const [dayKey, setDayKey] = useState<(typeof WEEKDAYS)[number]["key"] | null>(null);
-  const [timeId, setTimeId] = useState<(typeof TIME_SLOTS)[number]["id"] | null>(null);
+  const [dayId, setDayId] = useState<DayId | null>(null);
+  const [timeId, setTimeId] = useState<TimeId | null>(null);
 
-  const selectedDay = useMemo(
-    () => WEEKDAYS.find((d) => d.key === dayKey) ?? null,
-    [dayKey]
-  );
-  const selectedTime = useMemo(
-    () => TIME_SLOTS.find((t) => t.id === timeId) ?? null,
-    [timeId]
-  );
-
-  const canSend = Boolean(selectedDay && selectedTime);
-  const waHref =
-    selectedDay && selectedTime
-      ? buildWhatsAppUrl(selectedDay.fullLabel, selectedTime.label)
-      : "";
+  const day = WEEKDAYS.find((d) => d.id === dayId) ?? null;
+  const time = TIME_SLOTS.find((t) => t.id === timeId) ?? null;
 
   return (
-    <section
-      id="agendar-demo"
-      className="py-16 sm:py-24 bg-white dark:bg-[#0d0d0d] scroll-mt-20 border-t border-[#e5e5e5] dark:border-[#2a2a2a]"
-    >
-      <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
-        <motion.div
-          initial={{ opacity: 0, y: 16 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, margin: "-60px" }}
-          transition={{ duration: 0.45 }}
-          className="text-center mb-10"
-        >
-          <span className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-orange-500/15 dark:bg-orange-500/20 mb-4">
-            <HugeiconsIcon icon={Calendar03Icon} size={28} className="text-orange-800 dark:text-orange-400" />
-          </span>
-          <h2 className="text-2xl sm:text-3xl font-bold text-[#212121] dark:text-white mb-3">
-            Agenda una demo en vivo (15 min)
-          </h2>
-          <p className="text-[#616161] dark:text-[#b0b0b0] text-base sm:text-lg leading-relaxed max-w-2xl mx-auto">
-            En una sesión corta te mostramos cómo extraer en vivo{" "}
-            <span className="text-[#212121] dark:text-white font-semibold">unos 20 prospectos reales</span>{" "}
-            para tu negocio desde el mapa. Elige día y horario; te llevamos a WhatsApp con el mensaje listo.
-          </p>
-        </motion.div>
-
-        <motion.div
-          initial={{ opacity: 0, y: 12 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, margin: "-40px" }}
-          transition={{ duration: 0.4, delay: 0.05 }}
-          className="rounded-2xl border border-[#e5e5e5] dark:border-[#2a2a2a] bg-[#fafafa] dark:bg-[#141414] p-6 sm:p-8 shadow-sm"
-        >
-          <p className="text-sm font-medium text-[#374151] dark:text-[#e5e5e5] mb-3">
-            Día (lunes — viernes)
-          </p>
-          <div className="flex flex-wrap gap-2 mb-8">
-            {WEEKDAYS.map((d) => {
-              const isActive = dayKey === d.key;
-              return (
-                <button
-                  key={d.key}
-                  type="button"
-                  onClick={() => setDayKey(d.key)}
-                  className={`min-w-[3.25rem] px-3.5 py-2 rounded-full text-sm font-semibold transition-all border ${
-                    isActive
-                      ? "bg-orange-800 text-white border-orange-800 shadow-md"
-                      : "bg-white dark:bg-[#1a1a1a] text-[#374151] dark:text-[#e5e5e5] border-[#e0e0e0] dark:border-[#333] hover:border-orange-400/60 dark:hover:border-orange-500/50"
-                  }`}
-                >
-                  {d.label}
-                </button>
-              );
-            })}
-          </div>
-
-          <p className="text-sm font-medium text-[#374151] dark:text-[#e5e5e5] mb-3">
-            Horario
-          </p>
-          <div className="flex flex-wrap gap-2 mb-8">
-            {TIME_SLOTS.map((slot) => {
-              const isActive = timeId === slot.id;
-              return (
-                <button
-                  key={slot.id}
-                  type="button"
-                  onClick={() => setTimeId(slot.id)}
-                  className={`px-3.5 py-2 rounded-full text-sm font-semibold transition-all border ${
-                    isActive
-                      ? "bg-orange-800 text-white border-orange-800 shadow-md"
-                      : "bg-white dark:bg-[#1a1a1a] text-[#374151] dark:text-[#e5e5e5] border-[#e0e0e0] dark:border-[#333] hover:border-orange-400/60 dark:hover:border-orange-500/50"
-                  }`}
-                >
-                  {slot.label}
-                </button>
-              );
-            })}
-          </div>
-
-          {!canSend && (
-            <p className="text-xs text-[#616161] dark:text-[#909090] mb-4 text-center sm:text-left">
-              Selecciona un día y una hora para continuar.
+    <section id="agendar-demo" aria-labelledby="cierre-title" className="scroll-mt-24 py-6 lg:py-10">
+      <Container>
+        <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
+          <div id="cta-final" className="relative isolate flex flex-col overflow-hidden rounded-k-stage bg-[#141414] p-7 text-[#f4f2ef] sm:p-10 lg:p-12">
+            <div
+              aria-hidden
+              className="absolute -right-1/4 -top-1/3 -z-10 aspect-square w-4/5 bg-[radial-gradient(circle,color-mix(in_srgb,var(--k-accent)_38%,transparent),transparent_65%)]"
+            />
+            <h2 id="cierre-title" className={`${TITLE_CLASS} text-white`}>
+              Tu próxima lista de clientes está a un <Accent onDark>minuto.</Accent>
+            </h2>
+            <p className="mt-5 max-w-[46ch] text-lg leading-[1.6] text-[#cfccc8]">
+              Elige tu ciudad y tu giro. Te regalamos 7 días y 70 créditos para que lo pruebes con prospectos
+              reales antes de pagar un peso.
             </p>
-          )}
-
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pt-2 border-t border-[#e5e5e5] dark:border-[#2a2a2a]">
-            {selectedDay && selectedTime ? (
-              <p className="text-sm text-[#616161] dark:text-[#b0b0b0]">
-                <span className="font-medium text-[#212121] dark:text-white">Tu elección:</span>{" "}
-                {selectedDay.fullLabel}, {selectedTime.label}
-              </p>
-            ) : (
-              <span />
-            )}
-            {canSend ? (
-              <a
-                href={waHref}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl font-semibold text-base transition-all bg-[#25D366] hover:bg-[#20bd5a] text-white shadow-lg hover:shadow-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-[#25D366] focus-visible:ring-offset-2 dark:focus-visible:ring-offset-[#141414]"
-              >
-                <HugeiconsIcon icon={Message01Icon} size={22} />
-                Agendar demo de 15 min
-              </a>
-            ) : (
-              <span className="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl font-semibold text-base bg-[#e5e5e5] dark:bg-[#2a2a2a] text-[#9ca3af] cursor-not-allowed select-none">
-                <HugeiconsIcon icon={Message01Icon} size={22} />
-                Agendar demo de 15 min
-              </span>
-            )}
+            <div className="mt-8 lg:mt-auto lg:pt-10">
+              <PillButton href={TRIAL_CTA_HREF} variant="light" fullWidthOnPhone>
+                {TRIAL_CTA_LABEL}
+              </PillButton>
+              <MonoMeta className="mt-4 !text-[#9a9793]">70 créditos incluidos · Sin tarjeta · Sin compromiso</MonoMeta>
+            </div>
           </div>
-        </motion.div>
-      </div>
+
+          <div className="rounded-k-stage border border-k-line bg-k-surface p-6 shadow-k-soft sm:p-10 lg:p-12">
+            <h3 className="font-k-display text-[1.6rem] font-bold leading-tight tracking-[-0.025em] text-k-ink">
+              ¿Prefieres verlo con alguien? Agenda una demo en vivo de 15 min
+            </h3>
+            <p className="mt-3 leading-relaxed text-k-ink-body">
+              Te mostramos cómo extraer en vivo{" "}
+              <strong className="font-semibold text-k-ink">unos 20 prospectos reales</strong> para tu negocio
+              desde el mapa. Elige día y horario; te llevamos a WhatsApp con el mensaje listo.
+            </p>
+
+            <p id="demo-day-label" className="mt-7 text-sm font-medium text-k-ink">
+              Día (lunes a viernes)
+            </p>
+            <ChipGroup
+              items={WEEKDAYS.map(({ id, label }) => ({ id, label }))}
+              value={dayId}
+              onChange={setDayId}
+              ariaLabel="Día de la demo"
+              idPrefix="demo-day"
+              mode="radio"
+              layout="wrap"
+              className="mt-2.5"
+            />
+
+            <p className="mt-6 text-sm font-medium text-k-ink">Horario</p>
+            <ChipGroup
+              items={TIME_SLOTS.map(({ id, label }) => ({ id, label }))}
+              value={timeId}
+              onChange={setTimeId}
+              ariaLabel="Horario de la demo"
+              idPrefix="demo-time"
+              mode="radio"
+              layout="wrap"
+              className="mt-2.5"
+            />
+
+            <div className="mt-8 flex flex-col gap-4 border-t border-k-line pt-6 sm:flex-row sm:items-center sm:justify-between">
+              <p className="text-sm text-k-ink-muted" aria-live="polite">
+                {day && time ? (
+                  <>
+                    <span className="font-medium text-k-ink">Tu elección:</span> {day.fullLabel}, {time.label}
+                  </>
+                ) : (
+                  "Selecciona un día y una hora para continuar."
+                )}
+              </p>
+              {day && time ? (
+                <a
+                  href={buildWhatsAppUrl(day.fullLabel, time.label)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-full bg-[#25D366] px-6 font-k-display font-semibold text-[#0b2e17] transition-colors hover:bg-[#3ee07c] focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-[#1a9e4b]"
+                >
+                  <HugeiconsIcon icon={WhatsappIcon} size={20} aria-hidden />
+                  Agendar demo de 15 min
+                </a>
+              ) : (
+                <span
+                  aria-disabled="true"
+                  className="inline-flex h-12 shrink-0 cursor-not-allowed select-none items-center justify-center gap-2 rounded-full bg-k-tile px-6 font-k-display font-semibold text-k-ink-muted"
+                >
+                  <HugeiconsIcon icon={WhatsappIcon} size={20} aria-hidden />
+                  Agendar demo de 15 min
+                </span>
+              )}
+            </div>
+          </div>
+        </div>
+      </Container>
     </section>
   );
 }

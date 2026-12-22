@@ -1,18 +1,23 @@
+/** Same shape as the release list: version and date on the left, title and notes on the right. */
 export default function ChangelogLoadingSkeleton() {
   return (
-    <div className="space-y-8 pl-10 sm:pl-12" aria-busy="true" aria-label="Cargando novedades">
+    <div className="divide-y divide-k-line" aria-busy="true" aria-label="Cargando novedades">
       {[0, 1, 2].map((i) => (
         <div
           key={i}
-          className="animate-pulse rounded-3xl border border-dash-line bg-dash-surface p-8"
+          className="grid animate-pulse gap-4 py-8 motion-reduce:animate-none md:grid-cols-[11rem_minmax(0,1fr)] md:gap-10 lg:py-10"
         >
-          <div className="h-6 w-24 rounded-lg bg-dash-surface-2" />
-          <div className="mt-4 h-8 w-2/3 max-w-sm rounded-lg bg-dash-surface-2" />
-          <div className="mt-2 h-4 w-40 rounded bg-dash-surface-2" />
-          <div className="mt-6 space-y-2">
-            <div className="h-4 w-full rounded bg-dash-surface-2" />
-            <div className="h-4 w-5/6 rounded bg-dash-surface-2" />
-            <div className="h-4 w-4/6 rounded bg-dash-surface-2" />
+          <div className="flex gap-3 md:flex-col">
+            <div className="h-8 w-20 rounded-full bg-k-tile" />
+            <div className="h-3.5 w-32 rounded-full bg-k-tile md:mt-1" />
+          </div>
+          <div>
+            <div className="h-7 w-2/3 max-w-sm rounded-full bg-k-tile" />
+            <div className="mt-5 space-y-2.5">
+              <div className="h-4 w-full rounded-full bg-k-tile" />
+              <div className="h-4 w-5/6 rounded-full bg-k-tile" />
+              <div className="h-4 w-4/6 rounded-full bg-k-tile" />
+            </div>
           </div>
         </div>
       ))}

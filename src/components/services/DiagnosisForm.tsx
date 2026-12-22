@@ -5,7 +5,7 @@ import { useMutation } from "@apollo/client";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { CheckmarkCircle02Icon } from "@hugeicons/core-free-icons";
 import { trackFbq } from "kadesh/utils/facebook-pixel";
-import { PRIMARY_CTA_CLASS } from "kadesh/components/home/landing-cta";
+import { PillButton } from "kadesh/components/brand";
 import { FORM_COPY } from "./constants";
 import {
   REQUEST_SERVICE_DIAGNOSIS_MUTATION,
@@ -36,10 +36,13 @@ const EMPTY_VALUES: DiagnosisFormValues = {
 const FIELD_ORDER: DiagnosisField[] = ["name", "business", "whatsapp", "email", "projectType", "goal", "budget"];
 
 const inputClass =
-  "w-full rounded-xl border bg-white px-4 py-3 text-base text-[#212121] caret-orange-700 placeholder:text-[#757575] focus:border-orange-600 focus:outline-none focus:ring-2 focus:ring-orange-600/30 dark:bg-[#121212] dark:text-white dark:placeholder:text-[#9e9e9e]";
+  "w-full rounded-2xl border bg-k-surface px-4 py-3 text-base text-k-ink caret-k-accent-strong placeholder:text-k-ink-muted focus:border-k-accent-strong focus:outline-none focus:ring-2 focus:ring-k-accent/35";
+
+const labelClass = "mb-1.5 block text-sm font-semibold text-k-ink";
+const requiredMark = <span className="text-k-accent-strong">*</span>;
 
 function borderFor(hasError: boolean): string {
-  return hasError ? "border-red-600 dark:border-red-500" : "border-[#d6d6d6] dark:border-[#3a3a3a]";
+  return hasError ? "border-red-600 dark:border-red-500" : "border-k-line";
 }
 
 function FieldError({ id, message }: { id: string; message?: string }) {
@@ -140,13 +143,13 @@ export default function DiagnosisForm() {
         role="status"
         className="flex flex-col items-center gap-4 px-2 py-8 text-center"
       >
-        <HugeiconsIcon icon={CheckmarkCircle02Icon} size={48} className="text-orange-700 dark:text-orange-400" aria-hidden />
-        <p className="text-lg font-semibold text-[#212121] dark:text-white">{FORM_COPY.success}</p>
-        <ServicesWhatsAppButton
-          label={FORM_COPY.successWhatsApp}
-          placement="form_success"
-          className={`${PRIMARY_CTA_CLASS} w-full sm:w-auto`}
-        />
+        <span aria-hidden className="grid size-16 place-items-center rounded-full bg-k-accent text-[#141414]">
+          <HugeiconsIcon icon={CheckmarkCircle02Icon} size={32} />
+        </span>
+        <p className="max-w-[36ch] font-k-display text-[1.25rem] font-semibold leading-snug tracking-[-0.015em] text-k-ink">
+          {FORM_COPY.success}
+        </p>
+        <ServicesWhatsAppButton label={FORM_COPY.successWhatsApp} placement="form_success" variant="accent" />
       </div>
     );
   }
@@ -172,8 +175,8 @@ export default function DiagnosisForm() {
 
       <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
         <div>
-          <label htmlFor="diagnosis-name" className="mb-1.5 block text-sm font-semibold text-[#212121] dark:text-white">
-            Nombre <span className="text-orange-800 dark:text-orange-400">*</span>
+          <label htmlFor="diagnosis-name" className={labelClass}>
+            Nombre {requiredMark}
           </label>
           <input
             id="diagnosis-name"
@@ -190,8 +193,8 @@ export default function DiagnosisForm() {
         </div>
 
         <div>
-          <label htmlFor="diagnosis-business" className="mb-1.5 block text-sm font-semibold text-[#212121] dark:text-white">
-            Negocio <span className="text-orange-800 dark:text-orange-400">*</span>
+          <label htmlFor="diagnosis-business" className={labelClass}>
+            Negocio {requiredMark}
           </label>
           <input
             id="diagnosis-business"
@@ -208,8 +211,8 @@ export default function DiagnosisForm() {
         </div>
 
         <div>
-          <label htmlFor="diagnosis-whatsapp" className="mb-1.5 block text-sm font-semibold text-[#212121] dark:text-white">
-            WhatsApp <span className="text-orange-800 dark:text-orange-400">*</span>
+          <label htmlFor="diagnosis-whatsapp" className={labelClass}>
+            WhatsApp {requiredMark}
           </label>
           <input
             id="diagnosis-whatsapp"
@@ -224,15 +227,15 @@ export default function DiagnosisForm() {
             aria-describedby={describedBy("whatsapp", "diagnosis-whatsapp-hint")}
             className={`${inputClass} ${borderFor(Boolean(errors.whatsapp))}`}
           />
-          <p id="diagnosis-whatsapp-hint" className="mt-1.5 text-xs text-[#757575] dark:text-[#9e9e9e]">
+          <p id="diagnosis-whatsapp-hint" className="mt-1.5 text-xs text-k-ink-muted">
             10 dígitos. Si no es de México, empieza con + y la lada de tu país.
           </p>
           <FieldError id="diagnosis-whatsapp-error" message={errors.whatsapp} />
         </div>
 
         <div>
-          <label htmlFor="diagnosis-email" className="mb-1.5 block text-sm font-semibold text-[#212121] dark:text-white">
-            Correo <span className="font-normal text-[#757575] dark:text-[#9e9e9e]">(opcional)</span>
+          <label htmlFor="diagnosis-email" className={labelClass}>
+            Correo <span className="font-normal text-k-ink-muted">(opcional)</span>
           </label>
           <input
             id="diagnosis-email"
@@ -251,8 +254,8 @@ export default function DiagnosisForm() {
       </div>
 
       <fieldset>
-        <legend className="mb-2 text-sm font-semibold text-[#212121] dark:text-white">
-          Tipo de proyecto <span className="text-orange-800 dark:text-orange-400">*</span>
+        <legend className="mb-2 text-sm font-semibold text-k-ink">
+          Tipo de proyecto {requiredMark}
         </legend>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
           {DIAGNOSIS_PROJECT_TYPES.map((option, index) => {
@@ -260,10 +263,10 @@ export default function DiagnosisForm() {
             return (
               <label
                 key={option.value}
-                className={`flex min-h-12 cursor-pointer items-center justify-center rounded-xl border px-3 py-2 text-center text-sm font-semibold transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-orange-600 ${
+                className={`flex min-h-12 cursor-pointer items-center justify-center rounded-full border px-3 py-2 text-center text-sm font-medium transition-colors duration-150 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-k-accent-strong ${
                   checked
-                    ? "border-[#212121] bg-[#212121] text-white dark:border-white dark:bg-white dark:text-[#212121]"
-                    : `${borderFor(Boolean(errors.projectType))} bg-white text-[#424242] hover:border-[#9e9e9e] dark:bg-[#121212] dark:text-[#e0e0e0]`
+                    ? "border-k-ink bg-k-ink text-k-on-ink"
+                    : `${errors.projectType ? "border-red-600 dark:border-red-500" : "border-transparent"} bg-k-tile text-k-ink-body hover:text-k-ink`
                 }`}
               >
                 <input
@@ -284,8 +287,8 @@ export default function DiagnosisForm() {
       </fieldset>
 
       <div>
-        <label htmlFor="diagnosis-goal" className="mb-1.5 block text-sm font-semibold text-[#212121] dark:text-white">
-          ¿Qué quieres resolver? <span className="text-orange-800 dark:text-orange-400">*</span>
+        <label htmlFor="diagnosis-goal" className={labelClass}>
+          ¿Qué quieres resolver? {requiredMark}
         </label>
         <textarea
           id="diagnosis-goal"
@@ -302,8 +305,8 @@ export default function DiagnosisForm() {
       </div>
 
       <div>
-        <label htmlFor="diagnosis-budget" className="mb-1.5 block text-sm font-semibold text-[#212121] dark:text-white">
-          Presupuesto aproximado <span className="text-orange-800 dark:text-orange-400">*</span>
+        <label htmlFor="diagnosis-budget" className={labelClass}>
+          Presupuesto aproximado {requiredMark}
         </label>
         <select
           id="diagnosis-budget"
@@ -326,19 +329,15 @@ export default function DiagnosisForm() {
       </div>
 
       {submitError ? (
-        <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700 dark:bg-red-950/40 dark:text-red-300">
+        <p role="alert" className="rounded-2xl bg-red-50 px-4 py-3 text-sm text-red-700 dark:bg-red-950/40 dark:text-red-300">
           {submitError}
         </p>
       ) : null}
 
-      <button
-        type="submit"
-        disabled={loading}
-        className={`${PRIMARY_CTA_CLASS} w-full disabled:translate-y-0 disabled:cursor-wait disabled:opacity-70`}
-      >
+      <PillButton type="submit" disabled={loading} className="w-full justify-between">
         {loading ? FORM_COPY.submitting : FORM_COPY.submit}
-      </button>
-      <p className="text-center text-xs text-[#757575] dark:text-[#9e9e9e]">
+      </PillButton>
+      <p className="text-center text-xs text-k-ink-muted">
         Solo uso tus datos para contactarte sobre tu proyecto.
       </p>
     </form>

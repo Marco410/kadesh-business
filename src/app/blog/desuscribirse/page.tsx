@@ -1,6 +1,7 @@
 import { Suspense } from 'react';
 import type { Metadata } from 'next';
-import { Footer, Navigation } from 'kadesh/components/layout';
+import { BrandScope } from 'kadesh/components/brand';
+import { BrandNavigation, Footer } from 'kadesh/components/layout';
 import UnsubscribeBlogClient from 'kadesh/components/blog/UnsubscribeBlogClient';
 
 export const metadata: Metadata = {
@@ -10,14 +11,14 @@ export const metadata: Metadata = {
 
 export default function UnsubscribeBlogPage() {
   return (
-    <div className="min-h-screen bg-[#ffffff] dark:bg-[#121212]">
-      <Navigation />
+    <BrandScope product="negocios" className="min-h-screen">
+      <BrandNavigation />
       <main>
         <Suspense fallback={null}>
           <UnsubscribeBlogClient />
         </Suspense>
       </main>
       <Footer />
-    </div>
+    </BrandScope>
   );
 }

@@ -1,17 +1,31 @@
 import Image from "next/image";
 import Link from "next/link";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { ArrowRight01Icon, Image01Icon, Tick02Icon } from "@hugeicons/core-free-icons";
-import { Navigation, Footer } from "kadesh/components/layout";
+import { ArrowRight01Icon, Globe02Icon, Image01Icon, Tick02Icon } from "@hugeicons/core-free-icons";
 import {
-  PRIMARY_CTA_CLASS,
-  PRIMARY_CTA_ON_DARK_CLASS,
-  SECONDARY_CTA_ON_DARK_CLASS,
-} from "kadesh/components/home/landing-cta";
+  Accent,
+  BentoGrid,
+  BentoTile,
+  BrandScope,
+  Container,
+  DataChip,
+  DeviceFrame,
+  FaqAccordion,
+  LEAD_CLASS,
+  MediaStage,
+  MonoMeta,
+  PillButton,
+  Section,
+  SectionHeading,
+  TILE_TITLE_CLASS,
+  TITLE_CLASS,
+} from "kadesh/components/brand";
+import { BrandNavigation, Footer } from "kadesh/components/layout";
 import {
   CLOSING,
   DIAGNOSIS_HREF,
   DIAGNOSIS_SECTION_ID,
+  FAQS,
   FORM_COPY,
   HERO,
   PACKAGES,
@@ -30,428 +44,445 @@ import {
   type PortfolioProject,
 } from "./constants";
 import DiagnosisForm from "./DiagnosisForm";
-import ServicesFaq from "./ServicesFaq";
 import ServicesWhatsAppButton from "./ServicesWhatsAppButton";
 
-/* The page is a signed letter: white sheets over the orange field of the home hero. */
-const FIELD =
-  "relative overflow-hidden bg-gradient-to-br from-orange-700 via-orange-800 to-orange-900 dark:from-orange-800 dark:via-orange-900 dark:to-[#5c2c0a]";
-const SHEET =
-  "rounded-2xl bg-white text-[#212121] shadow-[0_24px_48px_-12px_rgba(122,58,15,0.35)] dark:bg-[#1e1e1e] dark:text-white";
-const SHEET_ON_CANVAS =
-  "rounded-2xl border border-[#e0e0e0] bg-white text-[#212121] shadow-[0_12px_32px_-16px_rgba(231,124,58,0.35)] dark:border-[#3a3a3a] dark:bg-[#1e1e1e] dark:text-white";
-const SECONDARY_ON_SHEET =
-  "inline-flex h-12 items-center justify-center gap-2 rounded-xl border border-[#d6d6d6] bg-white px-7 text-base font-semibold text-[#212121] transition-colors duration-150 hover:border-orange-400 hover:bg-orange-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 focus-visible:ring-offset-2 dark:border-[#3a3a3a] dark:bg-transparent dark:text-white dark:hover:bg-white/5";
-const H2 = "text-[clamp(1.875rem,3vw,2.25rem)] font-bold leading-[1.2] tracking-tight";
-const BODY = "text-base leading-relaxed sm:text-lg";
+/** Payment stages, read from the same note the page prints (50 / 30 / 20). */
+const PAYMENT_STAGES = [
+  { share: 50, label: "Al iniciar" },
+  { share: 30, label: "A mitad" },
+  { share: 20, label: "Al entregar" },
+] as const;
 
-function Signature({ compact = false }: { compact?: boolean }) {
+/** Title of the one big tile in a bento (systems, the featured project). */
+const BIG_TILE_TITLE_CLASS =
+  "font-k-display text-[clamp(1.75rem,3vw,2.4rem)] font-bold leading-[1.05] tracking-[-0.03em] text-balance";
+
+/** "…en un sistema propio." -> ["…en un sistema ", "propio."]: the last word takes the serif accent. */
+function splitLastWord(text: string): [string, string] {
+  const index = text.lastIndexOf(" ");
+  return index === -1 ? ["", text] : [text.slice(0, index + 1), text.slice(index + 1)];
+}
+
+function Signature() {
   return (
     <div className="flex items-center gap-3">
       <span
         aria-hidden
-        className={`grid flex-shrink-0 place-items-center rounded-full bg-[#212121] font-bold text-white dark:bg-white dark:text-[#212121] ${
-          compact ? "h-9 w-9 text-xs" : "h-11 w-11 text-sm"
-        }`}
+        className="grid size-11 shrink-0 place-items-center rounded-full bg-k-ink font-k-display text-sm font-bold text-k-on-ink"
       >
         {SIGNATURE.initials}
       </span>
       <span className="leading-tight">
-        <span className="block text-sm font-bold">{SIGNATURE.name}</span>
-        <span className="block text-sm text-[#616161] dark:text-[#b0b0b0]">{SIGNATURE.role}</span>
+        <span className="block font-k-display text-[0.95rem] font-semibold text-k-ink">{SIGNATURE.name}</span>
+        <span className="block text-sm text-k-ink-muted">{SIGNATURE.role}</span>
       </span>
     </div>
   );
 }
 
-/** Real screenshots pinned beside the letter (desktop) or tucked under it (phone). */
-const PINNED = PORTFOLIO.filter((project) => project.image).slice(0, 2);
-
-function PinnedShots() {
+/** Hugeicons sit in circles (DESIGN.md → Shapes), never in colored squares. */
+function IconCircle({ icon, tone = "tile" }: { icon: typeof Tick02Icon; tone?: "tile" | "accent" }) {
   return (
-    <div aria-hidden className="relative hidden h-[440px] lg:block">
-      <figure className="absolute right-0 top-0 w-[92%] rotate-[1.5deg] rounded-xl bg-white p-2 shadow-[0_28px_56px_-16px_rgba(0,0,0,0.45)]">
-        <Image
-          src={PINNED[0].image as string}
-          alt=""
-          width={960}
-          height={518}
-          priority
-          sizes="560px"
-          className="rounded-lg"
-        />
-        <figcaption className="px-2 pb-1 pt-2 text-xs font-semibold text-[#424242]">
-          {PINNED[0].name} · {PINNED[0].urlLabel}
-        </figcaption>
-      </figure>
-      {PINNED[1] ? (
-        <figure className="absolute bottom-0 left-0 w-[58%] -rotate-[2.5deg] rounded-xl bg-white p-2 shadow-[0_28px_56px_-16px_rgba(0,0,0,0.5)]">
-          <Image
-            src={PINNED[1].image as string}
-            alt=""
-            width={800}
-            height={500}
-            sizes="340px"
-            className="rounded-lg"
-          />
-          <figcaption className="px-2 pb-1 pt-2 text-xs font-semibold text-[#424242]">
-            {PINNED[1].name} · {PINNED[1].urlLabel}
-          </figcaption>
-        </figure>
-      ) : null}
-    </div>
+    <span
+      aria-hidden
+      className={`grid size-10 shrink-0 place-items-center rounded-full ${
+        tone === "accent" ? "bg-k-accent text-[#141414]" : "bg-k-tile text-k-ink"
+      }`}
+    >
+      <HugeiconsIcon icon={icon} size={20} strokeWidth={1.8} />
+    </span>
   );
 }
 
-function ProjectCard({ project, wide = false }: { project: PortfolioProject; wide?: boolean }) {
-  const external = project.url?.startsWith("http");
-  const linkClass =
-    "mt-auto inline-flex items-center gap-1 pt-4 text-sm font-semibold text-orange-800 underline-offset-4 hover:underline dark:text-orange-400";
+function ProjectLink({ project }: { project: PortfolioProject }) {
+  if (!project.url || !project.urlLabel) return null;
+  const className =
+    "mt-auto inline-flex items-center gap-1 pt-5 text-[0.95rem] font-semibold text-k-accent-strong underline-offset-4 hover:underline";
+  const content = (
+    <>
+      {project.urlLabel}
+      <HugeiconsIcon icon={ArrowRight01Icon} size={16} aria-hidden />
+    </>
+  );
+  return project.url.startsWith("http") ? (
+    <a href={project.url} target="_blank" rel="noopener" className={className}>
+      {content}
+    </a>
+  ) : (
+    <Link href={project.url} className={className}>
+      {content}
+    </Link>
+  );
+}
+
+/** A project tile: its real home page in a browser frame over a tile, then name, line and link. */
+function ProjectTile({ project, wide = false }: { project: PortfolioProject; wide?: boolean }) {
   return (
-    <article
-      className={`flex flex-col overflow-hidden rounded-2xl ${
-        project.pending
-          ? "border-2 border-dashed border-orange-300 bg-orange-50/60 dark:border-orange-800 dark:bg-transparent"
-          : "border border-[#e0e0e0] bg-white dark:border-[#3a3a3a] dark:bg-[#1e1e1e]"
-      } ${wide ? "md:col-span-2 md:grid md:grid-cols-[1.6fr_1fr]" : ""}`}
+    <BentoTile
+      padded={false}
+      tone="surface"
+      className={`flex flex-col ${project.pending ? "!border-2 !border-dashed !shadow-none" : ""} ${
+        wide ? "md:col-span-6 md:grid md:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]" : "md:col-span-3"
+      }`}
     >
-      <div
-        className={`relative aspect-[16/10] w-full overflow-hidden border-b border-[#e0e0e0] bg-[#f8f8f8] dark:border-[#3a3a3a] dark:bg-[#121212] ${
-          wide ? "md:aspect-auto md:min-h-[340px] md:border-b-0 md:border-r" : ""
-        }`}
-      >
+      <div className={`bg-k-tile p-4 sm:p-6 ${wide ? "md:p-8" : ""}`}>
         {project.image ? (
-          <Image
+          <DeviceFrame
+            variant="browser"
             src={project.image}
             alt={project.imageAlt}
-            fill
-            sizes={wide ? "(min-width: 768px) 62vw, 100vw" : "(min-width: 768px) 50vw, 100vw"}
-            className="object-cover object-top"
+            width={800}
+            height={500}
+            sizes={wide ? "(min-width: 1280px) 44rem, (min-width: 768px) 58vw, 92vw" : "(min-width: 1280px) 34rem, (min-width: 768px) 45vw, 92vw"}
           />
         ) : (
-          <div className="flex h-full flex-col items-center justify-center gap-2 text-sm text-[#757575]">
+          <div className="flex aspect-[16/10] flex-col items-center justify-center gap-2 rounded-[18px] border border-k-line bg-k-surface text-sm text-k-ink-muted">
             <HugeiconsIcon icon={Image01Icon} size={28} aria-hidden />
             <span>[PENDIENTE: captura]</span>
           </div>
         )}
       </div>
-      <div className={`flex flex-1 flex-col p-5 sm:p-6 ${wide ? "md:justify-center md:p-10" : ""}`}>
-        <h3 className={`font-bold tracking-tight ${wide ? "text-2xl sm:text-3xl" : "text-xl"}`}>{project.name}</h3>
-        <p className="mt-2 leading-relaxed text-[#424242] dark:text-[#d6d6d6]">{project.description}</p>
-        {project.url && project.urlLabel ? (
-          external ? (
-            <a href={project.url} target="_blank" rel="noopener" className={linkClass}>
-              {project.urlLabel}
-              <HugeiconsIcon icon={ArrowRight01Icon} size={16} aria-hidden />
-            </a>
-          ) : (
-            <Link href={project.url} className={linkClass}>
-              {project.urlLabel}
-              <HugeiconsIcon icon={ArrowRight01Icon} size={16} aria-hidden />
-            </Link>
-          )
-        ) : null}
+      <div className={`flex flex-1 flex-col p-6 ${wide ? "md:justify-center md:p-10" : ""}`}>
+        <h3 className={`${wide ? BIG_TILE_TITLE_CLASS : TILE_TITLE_CLASS} text-k-ink`}>
+          {project.name}
+        </h3>
+        <p className="mt-2.5 max-w-[46ch] leading-relaxed text-k-ink-body">{project.description}</p>
+        <ProjectLink project={project} />
       </div>
-    </article>
+    </BentoTile>
   );
 }
 
 /**
- * Kadesh's custom development services (not Kadesh Negocios). Server-rendered; only the
- * WhatsApp buttons, the FAQ and the form are client components.
+ * Kadesh's custom development services (not Kadesh Negocios), on brand v2: «Carta de Marco»,
+ * a letter signed by Marco. Server-rendered; only the WhatsApp buttons, the FAQ and the form are
+ * client components. The one authored motion is the data chip settling over the hero stage.
  */
 export default function ServicesPage() {
   const [featured, ...otherProjects] = PORTFOLIO;
+  const [titleStart, titleAccent] = splitLastWord(HERO.title);
+  const heroShot = PORTFOLIO.find((project) => project.image) ?? null;
 
   return (
-    <main className="min-h-screen bg-[#f8f8f8] text-[#212121] dark:bg-[#121212] dark:text-white">
-      <Navigation overDarkHero />
-
-      {/* 1. The letter */}
-      <header className={`${FIELD} pb-14 pt-20 sm:pb-20 sm:pt-28 lg:pb-24 lg:pt-32`}>
-        <div className="relative mx-auto grid max-w-7xl items-center gap-6 px-4 sm:px-6 lg:grid-cols-[minmax(0,720px)_1fr] lg:gap-12 lg:px-8">
-          <div
-            className={`${SHEET} p-5 sm:p-10 motion-safe:animate-[services-sheet-settle_700ms_cubic-bezier(0.16,1,0.3,1)_both]`}
-          >
-            <p className="text-lg text-[#616161] dark:text-[#b0b0b0]">{HERO.greeting}</p>
-            <h1 className="mt-2 text-balance text-[clamp(2rem,5vw,3.35rem)] font-bold leading-[1.12] tracking-tight">
-              {HERO.title}
-            </h1>
-            <p className={`mt-4 text-[#424242] dark:text-[#d6d6d6] sm:mt-5 ${BODY}`}>{HERO.subtitle}</p>
-            <div className="mt-5 border-t border-[#e0e0e0] pt-4 sm:mt-7 sm:pt-5 dark:border-[#3a3a3a]">
-              <Signature />
-            </div>
-            <div className="mt-5 flex flex-col gap-3 sm:mt-7 sm:flex-row sm:flex-wrap [&>a]:whitespace-nowrap">
-              <a href={DIAGNOSIS_HREF} className={PRIMARY_CTA_CLASS}>
-                {HERO.primaryCta}
-              </a>
-              <ServicesWhatsAppButton label={HERO.secondaryCta} placement="hero" className={SECONDARY_ON_SHEET} />
-            </div>
-          </div>
-
-          <PinnedShots />
-
-          {/* Phone: the proof sits right under the letter. */}
-          <a href={`#${PROJECTS_SECTION_ID}`} className="group block lg:hidden">
-            <span className="block text-sm font-semibold text-white">{HERO.proofLine}</span>
-            <span className="mt-2 grid grid-cols-2 gap-3">
-              {PINNED.map((project) => (
-                <span key={project.name} className="block overflow-hidden rounded-xl bg-white p-1.5 shadow-lg">
-                  <Image
-                    src={project.image as string}
-                    alt={project.imageAlt}
-                    width={400}
-                    height={250}
-                    sizes="50vw"
-                    className="aspect-[16/10] rounded-lg object-cover object-top"
-                  />
-                  <span className="block px-1 pb-0.5 pt-1.5 text-xs font-semibold text-[#424242]">{project.name}</span>
-                </span>
-              ))}
-            </span>
-          </a>
-        </div>
-      </header>
-
-      {/* 2. Problems: a ruled list, like the notebook it replaces */}
-      <section aria-labelledby="services-problems" className="py-16 sm:py-24">
-        <div className="mx-auto grid max-w-6xl gap-8 px-4 sm:px-6 lg:grid-cols-[1fr_1.4fr] lg:gap-16 lg:px-8">
-          <div>
-            <h2 id="services-problems" className={H2}>
-              ¿Te suena alguno de estos problemas?
-            </h2>
-            <p className={`mt-4 text-[#424242] dark:text-[#d6d6d6] ${BODY}`}>
-              Si te pasa uno, no es falta de orden: es que tu negocio ya creció más que la libreta.
-            </p>
-          </div>
-          <ul className={`${SHEET_ON_CANVAS} divide-y divide-[#e0e0e0] px-5 dark:divide-[#3a3a3a] sm:px-7`}>
-            {PROBLEMS.map((problem) => (
-              <li key={problem.text} className="flex items-start gap-4 py-4 sm:py-5">
-                <HugeiconsIcon
-                  icon={problem.icon}
-                  size={22}
-                  className="mt-0.5 flex-shrink-0 text-orange-700 dark:text-orange-400"
-                  aria-hidden
-                />
-                <span className="text-base font-semibold leading-snug sm:text-lg">{problem.text}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
-      </section>
-
-      {/* 3. What I do: three lines of the same letter */}
-      <section aria-labelledby="services-what" className="py-16 sm:py-24">
-        <div className="mx-auto grid max-w-6xl gap-8 px-4 sm:px-6 lg:grid-cols-[1fr_1.4fr] lg:gap-16 lg:px-8">
-          <h2 id="services-what" className={H2}>
-            Qué hago
-          </h2>
-          <ul className={`${SHEET_ON_CANVAS} divide-y divide-[#e0e0e0] px-5 dark:divide-[#3a3a3a] sm:px-7`}>
-            {SERVICES.map((service) => (
-              <li key={service.title} className="flex items-start gap-4 py-5 sm:py-6">
-                <HugeiconsIcon
-                  icon={service.icon}
-                  size={22}
-                  className="mt-1 flex-shrink-0 text-orange-700 dark:text-orange-400"
-                  aria-hidden
-                />
-                <div>
-                  <h3 className="text-lg font-bold leading-snug sm:text-xl">{service.title}</h3>
-                  <p className="mt-1.5 leading-relaxed text-[#424242] dark:text-[#d6d6d6]">{service.description}</p>
+    <BrandScope product="negocios">
+      <BrandNavigation />
+      <main className="min-h-screen">
+        {/* 1. The letter */}
+        <header className="pb-6 pt-28 lg:pb-10 lg:pt-36">
+          <Container>
+            <div className="grid gap-9 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] lg:items-center lg:gap-14">
+              <div>
+                <p className="text-xl leading-snug text-k-ink-body">
+                  {HERO.greeting}
+                </p>
+                <h1 className={`${TITLE_CLASS} mt-3 text-k-ink`}>
+                  {titleStart}
+                  <Accent>{titleAccent}</Accent>
+                </h1>
+                <p className={`${LEAD_CLASS} mt-5.5`}>{HERO.subtitle}</p>
+                <div className="mt-6 border-t border-k-line pt-5">
+                  <Signature />
                 </div>
-              </li>
-            ))}
-          </ul>
-        </div>
-      </section>
+                <div className="mt-7 flex flex-col gap-2.5 sm:flex-row sm:flex-wrap">
+                  <PillButton href={DIAGNOSIS_HREF} fullWidthOnPhone>
+                    {HERO.primaryCta}
+                  </PillButton>
+                  <ServicesWhatsAppButton label={HERO.secondaryCta} placement="hero" />
+                </div>
+              </div>
 
-      {/* 4. Own projects */}
-      <section
-        id={PROJECTS_SECTION_ID}
-        aria-labelledby="services-portfolio"
-        className="scroll-mt-20 py-16 sm:py-24"
-      >
-        <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
-          <div className="mb-10 grid gap-6 sm:mb-14 lg:grid-cols-[1fr_1.2fr] lg:items-end lg:gap-16">
-            <h2 id="services-portfolio" className={H2}>
-              Proyectos propios
+              <div className="min-w-0">
+                {heroShot?.image ? (
+                  <MediaStage>
+                    <DeviceFrame
+                      variant="laptop"
+                      src={heroShot.image}
+                      alt={heroShot.imageAlt}
+                      width={800}
+                      height={500}
+                      sizes="(min-width: 1280px) 32rem, (min-width: 1024px) 40vw, 92vw"
+                      priority
+                    />
+                    <DataChip
+                      icon={Globe02Icon}
+                      iconTone="ink"
+                      value={heroShot.name}
+                      label={heroShot.urlLabel ?? ""}
+                      className="k-chip-in absolute bottom-4 left-3.5 sm:bottom-5.5 sm:left-6.5"
+                    />
+                  </MediaStage>
+                ) : null}
+                <a
+                  href={`#${PROJECTS_SECTION_ID}`}
+                  className="group mt-4 inline-flex items-center gap-1.5 text-[0.95rem] text-k-ink-body hover:text-k-ink"
+                >
+                  <span>
+                    <b className="font-semibold text-k-ink">{HERO.proofLine}</b>{" "}
+                    {PORTFOLIO.map((project) => project.name).join(", ")}
+                  </span>
+                  <HugeiconsIcon
+                    icon={ArrowRight01Icon}
+                    size={16}
+                    aria-hidden
+                    className="shrink-0 transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none"
+                  />
+                </a>
+              </div>
+            </div>
+          </Container>
+        </header>
+
+        {/* 2. Problems: a ruled list, like the notebook it replaces */}
+        <Section ariaLabelledby="services-problems">
+          <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)] lg:gap-16">
+            <div>
+              <h2 id="services-problems" className={`${TITLE_CLASS} text-k-ink`}>
+                ¿Te suena alguno de estos problemas?
+              </h2>
+              <p className={`${LEAD_CLASS} mt-5`}>
+                Si te pasa uno, no es falta de orden: es que tu negocio ya creció más que la libreta.
+              </p>
+            </div>
+            <ul className="divide-y divide-k-line rounded-k-card border border-k-line bg-k-surface px-5 shadow-k-soft sm:px-7">
+              {PROBLEMS.map((problem) => (
+                <li key={problem.text} className="flex items-center gap-4 py-4 sm:py-5">
+                  <IconCircle icon={problem.icon} />
+                  <span className="font-k-display text-[1.05rem] font-semibold leading-snug tracking-[-0.01em] text-k-ink sm:text-[1.15rem]">
+                    {problem.text}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </Section>
+
+        {/* 3. What I do: one big tile for systems, two for apps and web */}
+        <Section tone="surface" ariaLabelledby="services-what">
+          <SectionHeading id="services-what" title="Qué hago" align="left" />
+          <BentoGrid>
+            {SERVICES.map((service, index) => (
+              <BentoTile
+                key={service.title}
+                tone={index === 0 ? "ink" : "canvas"}
+                className={`flex flex-col gap-6 sm:p-8 ${
+                  index === 0 ? "md:col-span-3 md:row-span-2 md:justify-between" : "md:col-span-3"
+                }`}
+              >
+                <span
+                  aria-hidden
+                  className={`grid size-12 place-items-center rounded-full ${
+                    index === 0 ? "bg-k-accent text-[#141414]" : "bg-k-tile text-k-ink"
+                  }`}
+                >
+                  <HugeiconsIcon icon={service.icon} size={22} strokeWidth={1.8} />
+                </span>
+                <div>
+                  <h3
+                    className={
+index === 0 ? BIG_TILE_TITLE_CLASS : TILE_TITLE_CLASS
+                    }
+                  >
+                    {service.title}
+                  </h3>
+                  <p className={`mt-2.5 max-w-[52ch] leading-relaxed ${index === 0 ? "text-lg opacity-80" : "text-k-ink-body"}`}>
+                    {service.description}
+                  </p>
+                </div>
+              </BentoTile>
+            ))}
+          </BentoGrid>
+        </Section>
+
+        {/* 4. Own projects */}
+        <Section id={PROJECTS_SECTION_ID} ariaLabelledby="services-portfolio">
+          <div className="mb-9 grid gap-4 lg:mb-12 lg:grid-cols-[1.15fr_1fr] lg:items-end lg:gap-12">
+            <h2 id="services-portfolio" className={`${TITLE_CLASS} text-k-ink`}>
+              Proyectos <Accent>propios</Accent>
             </h2>
-            <blockquote className={`text-[#424242] dark:text-[#d6d6d6] ${BODY}`}>
+            <blockquote className={LEAD_CLASS}>
               <p>«{PORTFOLIO_INTRO}»</p>
-              <footer className="mt-2 text-sm font-semibold text-[#616161] dark:text-[#b0b0b0]">— Marco</footer>
+              <footer className="mt-2 text-sm font-semibold text-k-ink-muted">— Marco</footer>
             </blockquote>
           </div>
-          <div className="grid gap-4 md:grid-cols-2 md:gap-5">
-            <ProjectCard project={featured} wide />
+          <BentoGrid>
+            <ProjectTile project={featured} wide />
             {otherProjects.map((project) => (
-              <ProjectCard key={project.name} project={project} />
+              <ProjectTile key={project.name} project={project} />
             ))}
-          </div>
-        </div>
-      </section>
+          </BentoGrid>
+        </Section>
 
-      {/* 5. How I work: the sequence matters, so the steps are numbered */}
-      <section aria-labelledby="services-how" className="py-16 sm:py-24">
-        <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
-          <h2 id="services-how" className={`${H2} mb-10 sm:mb-14`}>
-            Cómo trabajo
-          </h2>
-          <ol className={`${SHEET_ON_CANVAS} grid gap-8 p-5 sm:p-8 lg:grid-cols-5 lg:gap-6`}>
+        {/* 5. How I work: the sequence matters, so the steps are numbered */}
+        <Section tone="surface" ariaLabelledby="services-how">
+          <SectionHeading id="services-how" title="Cómo trabajo" align="left" />
+          <ol className="grid gap-3 lg:grid-cols-5">
             {STEPS.map((step, index) => (
-              <li key={step.title} className="relative flex gap-5 lg:flex-col lg:gap-4">
-                {index < STEPS.length - 1 ? (
-                  <span
-                    aria-hidden
-                    className="absolute -bottom-8 left-5 top-10 w-px bg-orange-200 dark:bg-orange-900 lg:-right-6 lg:bottom-auto lg:left-10 lg:top-5 lg:h-px lg:w-auto"
-                  />
-                ) : null}
-                <span className="relative grid h-10 w-10 flex-shrink-0 place-items-center rounded-full bg-[#212121] text-base font-bold text-white ring-4 ring-white dark:bg-white dark:text-[#212121] dark:ring-[#1e1e1e]">
+              <li
+                key={step.title}
+                className="flex gap-5 rounded-k-card border border-k-line bg-k-canvas p-5 lg:flex-col lg:gap-8 lg:p-6"
+              >
+                <span
+                  aria-hidden
+                  className="grid size-10 shrink-0 place-items-center rounded-full bg-k-ink font-k-display text-base font-bold text-k-on-ink"
+                >
                   {index + 1}
                 </span>
                 <div>
-                  <h3 className="text-lg font-bold leading-snug">{step.title}</h3>
-                  <p className="mt-1.5 leading-relaxed text-[#424242] dark:text-[#d6d6d6]">{step.description}</p>
+                  <h3 className="font-k-display text-[1.1rem] font-bold leading-snug tracking-[-0.02em] text-k-ink">
+                    {step.title}
+                  </h3>
+                  <p className="mt-1.5 leading-relaxed text-k-ink-body">{step.description}</p>
                 </div>
               </li>
             ))}
           </ol>
-        </div>
-      </section>
+        </Section>
 
-      {/* 6. Why trust: the terms, signed, on the orange field */}
-      <section aria-labelledby="services-trust" className={`${FIELD} py-16 sm:py-24`}>
-        <div className="relative mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
-          <div className={`${SHEET} p-6 sm:p-10`}>
-            <h2 id="services-trust" className={H2}>
+        {/* 6. Why trust: the terms, on a signed sheet */}
+        <Section ariaLabelledby="services-trust">
+          <div className="mx-auto max-w-4xl rounded-k-stage border border-k-line bg-k-surface p-6 shadow-k-soft sm:p-10 lg:p-12">
+            <h2 id="services-trust" className={`${TITLE_CLASS} text-k-ink`}>
               Por qué confiar
             </h2>
-            <ul className="mt-7 grid gap-x-10 gap-y-1 sm:grid-cols-2">
+            <ul className="mt-8 grid gap-x-10 sm:grid-cols-2">
               {TRUST_POINTS.map((point) => (
-                <li
-                  key={point.text}
-                  className="flex items-start gap-3 border-b border-[#e0e0e0] py-3.5 dark:border-[#3a3a3a]"
-                >
-                  <HugeiconsIcon
-                    icon={point.icon}
-                    size={22}
-                    className="mt-0.5 flex-shrink-0 text-orange-700 dark:text-orange-400"
-                    aria-hidden
-                  />
-                  <span className="font-semibold leading-snug">{point.text}</span>
+                <li key={point.text} className="flex items-center gap-3.5 border-b border-k-line py-4">
+                  <IconCircle icon={point.icon} />
+                  <span className="font-semibold leading-snug text-k-ink">{point.text}</span>
                 </li>
               ))}
             </ul>
-            <div className="mt-7">
-              <Signature compact />
+            <div className="mt-8">
+              <Signature />
             </div>
           </div>
-        </div>
-      </section>
+        </Section>
 
-      {/* 7. Packages */}
-      <section aria-labelledby="services-packages" className="py-16 sm:py-24">
-        <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
-          <h2 id="services-packages" className={`${H2} mb-10 sm:mb-14`}>
-            Paquetes
-          </h2>
-          <div className="grid gap-4 md:grid-cols-3 md:gap-5">
+        {/* 7. Packages */}
+        <Section ariaLabelledby="services-packages" className="pt-0!">
+          <SectionHeading id="services-packages" title="Paquetes" align="left" />
+          <div className="grid gap-3 md:grid-cols-3">
             {PACKAGES.map((pkg) => (
-              <article key={pkg.title} className={`${SHEET_ON_CANVAS} flex flex-col p-6 sm:p-7`}>
-                <h3 className="text-xl font-bold tracking-tight">{pkg.title}</h3>
-                <p className="mt-4 border-b border-[#e0e0e0] pb-5 dark:border-[#3a3a3a]">
-                  <span className="block text-sm text-[#616161] dark:text-[#b0b0b0]">desde</span>
-                  <span className="text-2xl font-bold tracking-tight">{pkg.price}</span>{" "}
-                  <span className="text-sm font-semibold text-[#616161] dark:text-[#b0b0b0]">{PACKAGES_TAX_LABEL}</span>
+              <article
+                key={pkg.title}
+                className="flex flex-col rounded-k-card border border-k-line bg-k-surface p-6 shadow-k-soft sm:p-7"
+              >
+                <h3 className={`${TILE_TITLE_CLASS} text-k-ink`}>{pkg.title}</h3>
+                <p className="mt-5 border-b border-k-line pb-6">
+                  <span className="block text-sm text-k-ink-muted">desde</span>
+                  <span className="font-k-display text-[2.6rem] font-extrabold leading-none tracking-[-0.045em] tabular-nums text-k-ink">
+                    {pkg.price}
+                  </span>
+                  <MonoMeta as="span" className="mt-2 block">
+                    {PACKAGES_TAX_LABEL}
+                  </MonoMeta>
                 </p>
-                <ul className="mt-5 flex flex-1 flex-col gap-3">
+                <ul className="mt-6 flex flex-1 flex-col gap-3">
                   {pkg.includes.map((item) => (
-                    <li key={item} className="flex items-start gap-2.5 leading-snug text-[#424242] dark:text-[#d6d6d6]">
+                    <li key={item} className="flex items-start gap-2.5 leading-snug text-k-ink-body">
                       <HugeiconsIcon
                         icon={Tick02Icon}
-                        size={20}
-                        className="mt-0.5 flex-shrink-0 text-orange-700 dark:text-orange-400"
+                        size={18}
+                        strokeWidth={2.2}
+                        className="mt-0.5 shrink-0 text-k-accent-strong"
                         aria-hidden
                       />
                       <span>{item}</span>
                     </li>
                   ))}
                 </ul>
-                <a href={DIAGNOSIS_HREF} className={`${SECONDARY_ON_SHEET} mt-7 w-full`}>
+                <PillButton href={DIAGNOSIS_HREF} variant="ghost" arrow={false} size="sm" className="mt-7 w-full">
                   Pedir diagnóstico
-                </a>
+                </PillButton>
               </article>
             ))}
           </div>
-          <p className={`${SHEET_ON_CANVAS} mt-4 flex flex-col gap-1 px-6 py-5 sm:mt-5 sm:flex-row sm:items-baseline sm:justify-between sm:gap-6 sm:px-7`}>
-            <span>
-              <span className="font-bold">{SUPPORT_PLAN.title}</span>{" "}
-              <span className="text-[#616161] dark:text-[#b0b0b0]">{SUPPORT_PLAN.detail}</span>
-            </span>
-            <span className="whitespace-nowrap">
-              <span className="text-sm text-[#616161] dark:text-[#b0b0b0]">desde </span>
-              <span className="text-xl font-bold tracking-tight">{SUPPORT_PLAN.price}</span>{" "}
-              <span className="text-sm font-semibold text-[#616161] dark:text-[#b0b0b0]">{SUPPORT_PLAN.period}</span>
-            </span>
-          </p>
-          <div className="mt-6 space-y-1 text-sm text-[#616161] dark:text-[#b0b0b0] sm:text-base">
-            <p>{PACKAGES_NOTE}</p>
-            <p>{PACKAGES_PAYMENT_NOTE}</p>
-          </div>
-        </div>
-      </section>
 
-      {/* 8. FAQ */}
-      <section aria-labelledby="services-faq" className="py-16 sm:py-24">
-        <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
-          <h2 id="services-faq" className={`${H2} mb-10 sm:mb-14`}>
-            Preguntas frecuentes
-          </h2>
-          <ServicesFaq />
-        </div>
-      </section>
-
-      {/* 9. The reply sheet */}
-      <section
-        id={DIAGNOSIS_SECTION_ID}
-        aria-labelledby="services-form"
-        className="scroll-mt-16 bg-orange-50 py-16 dark:bg-[#121212] sm:py-24"
-      >
-        <div className="mx-auto grid max-w-6xl gap-10 px-4 sm:px-6 lg:grid-cols-[1fr_1.5fr] lg:gap-16 lg:px-8">
-          <div>
-            <h2 id="services-form" className={H2}>
-              {FORM_COPY.title}
-            </h2>
-            <p className={`mt-4 text-[#424242] dark:text-[#d6d6d6] ${BODY}`}>{FORM_COPY.subtitle}</p>
-            <div className="mt-6 hidden lg:block">
-              <Signature />
+          <div className="mt-3 grid gap-3 md:grid-cols-2">
+            <div className="flex flex-col justify-between gap-5 rounded-k-card border border-k-line bg-k-surface p-6 shadow-k-soft sm:p-7">
+              <p>
+                <span className="font-k-display text-[1.15rem] font-bold tracking-[-0.02em] text-k-ink">
+                  {SUPPORT_PLAN.title}
+                </span>{" "}
+                <span className="text-k-ink-body">{SUPPORT_PLAN.detail}</span>
+              </p>
+              <p>
+                <span className="text-sm text-k-ink-muted">desde </span>
+                <span className="font-k-display text-[2rem] font-extrabold leading-none tracking-[-0.04em] tabular-nums text-k-ink">
+                  {SUPPORT_PLAN.price}
+                </span>
+                <MonoMeta as="span" className="mt-2 block">
+                  {SUPPORT_PLAN.period}
+                </MonoMeta>
+              </p>
+            </div>
+            <div className="rounded-k-card bg-k-ink p-6 text-k-on-ink sm:p-7">
+              <p className="font-k-display text-[1.15rem] font-bold leading-snug tracking-[-0.02em]">
+                {PACKAGES_PAYMENT_NOTE}
+              </p>
+              <div aria-hidden className="mt-6 flex gap-1.5">
+                {PAYMENT_STAGES.map((stage, index) => (
+                  <div key={stage.label} style={{ flexGrow: stage.share }} className="min-w-0 basis-0">
+                    <div className={`h-2.5 rounded-full ${index === 0 ? "bg-k-accent" : "bg-current opacity-30"}`} />
+                    <p className="mt-2.5 font-k-display text-[1.6rem] font-extrabold leading-none tracking-[-0.04em] tabular-nums">
+                      {stage.share}%
+                    </p>
+                    <p className="mt-1 text-[0.8rem] leading-tight opacity-70 sm:text-sm">{stage.label}</p>
+                  </div>
+                ))}
+              </div>
             </div>
           </div>
-          <div className={`${SHEET_ON_CANVAS} relative p-5 sm:p-8`}>
-            <DiagnosisForm />
-          </div>
-        </div>
-      </section>
+          <p className="mt-6 max-w-[65ch] text-k-ink-body">{PACKAGES_NOTE}</p>
+        </Section>
 
-      {/* 10. Close */}
-      <section aria-labelledby="services-closing" className={`${FIELD} py-16 sm:py-24`}>
-        <div className="relative mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
-          <h2
-            id="services-closing"
-            className="text-balance text-[clamp(2rem,5vw,3.35rem)] font-bold leading-[1.12] tracking-tight text-white"
-          >
-            {CLOSING.title}
-          </h2>
-          <p className="mt-4 text-base font-semibold text-orange-100">— Marco</p>
-          <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap [&>a]:whitespace-nowrap">
-            <a href={DIAGNOSIS_HREF} className={PRIMARY_CTA_ON_DARK_CLASS}>
-              {HERO.primaryCta}
-            </a>
-            <ServicesWhatsAppButton label={HERO.secondaryCta} placement="closing" className={SECONDARY_CTA_ON_DARK_CLASS} />
-          </div>
-        </div>
-      </section>
+        {/* 8. FAQ: same items as the FAQPage JSON-LD (structuredData.ts) */}
+        <Section ariaLabelledby="services-faq" className="pt-0!">
+          <SectionHeading id="services-faq" title="Preguntas frecuentes" align="left" />
+          <FaqAccordion items={FAQS} idPrefix="services" />
+        </Section>
 
+        {/* 9. The reply sheet */}
+        <Section id={DIAGNOSIS_SECTION_ID} tone="surface" ariaLabelledby="services-form">
+          <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.45fr)] lg:gap-16">
+            <div>
+              <h2 id="services-form" className={`${TITLE_CLASS} text-k-ink`}>
+                {FORM_COPY.title}
+              </h2>
+              <p className={`${LEAD_CLASS} mt-5`}>{FORM_COPY.subtitle}</p>
+              <div className="mt-7 hidden lg:block">
+                <Signature />
+              </div>
+            </div>
+            <div className="relative rounded-k-stage border border-k-line bg-k-canvas p-5 sm:p-8">
+              <DiagnosisForm />
+            </div>
+          </div>
+        </Section>
+
+        {/* 10. Close */}
+        <section aria-labelledby="services-closing" className="py-6 lg:py-10">
+          <Container>
+            <div className="relative isolate overflow-hidden rounded-k-stage bg-[#141414] px-5.5 py-12 text-[#f4f2ef] sm:px-10 lg:px-16 lg:py-18">
+              <div
+                aria-hidden
+                className="absolute -right-1/4 -top-1/3 -z-10 aspect-square w-4/5 bg-[radial-gradient(circle,color-mix(in_srgb,var(--k-accent)_38%,transparent),transparent_65%)]"
+              />
+              <h2 id="services-closing" className={`${TITLE_CLASS} max-w-[22ch] text-white`}>
+                {CLOSING.title}
+              </h2>
+              <p className="mt-4 font-semibold text-[#cfccc8]">— Marco</p>
+              <div className="mt-9 flex flex-col gap-2.5 sm:flex-row sm:flex-wrap">
+                <PillButton href={DIAGNOSIS_HREF} variant="light" fullWidthOnPhone>
+                  {HERO.primaryCta}
+                </PillButton>
+                <ServicesWhatsAppButton label={HERO.secondaryCta} placement="closing" variant="ghost-on-dark" />
+              </div>
+            </div>
+          </Container>
+        </section>
+      </main>
       <Footer />
-    </main>
+    </BrandScope>
   );
 }

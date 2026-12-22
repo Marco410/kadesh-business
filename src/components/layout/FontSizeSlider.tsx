@@ -180,7 +180,7 @@ export default function FontSizeSlider({
         className={cn(
           "inline-flex shrink-0 items-center justify-center rounded-lg font-semibold leading-none transition-colors disabled:opacity-60",
           inPanel
-            ? "rounded-full bg-dash-surface-2 text-dash-soft hover:bg-dash-surface-3 hover:text-dash-ink"
+            ? "rounded-full border border-dash-line bg-dash-surface text-dash-ink hover:bg-dash-surface-2"
             : onDark
               ? "text-white hover:bg-white/10"
               : "text-gray-800 hover:bg-gray-100",

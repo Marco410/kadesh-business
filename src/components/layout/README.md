@@ -20,3 +20,9 @@ La home renderiza `<Navigation overDarkHero />`. Con esa prop, la barra va en bl
 
 `ThemeToggle.tsx` (claro / oscuro) y `kadesh/utils/useLogout.ts` (registra la salida, borra el token y las cookies, limpia el usuario y manda a la home) salieron de `Navigation` para que también los use la barra de los paneles (`app-shell`). `Navigation` se ve y se comporta igual. `FontSizeSlider` acepta `tone="panel"` y `NotificationBell` acepta `variant="panel"`.
 
+
+## Brand v2 (2026-12-21)
+
+- **`BrandNavigation`**: menú de las páginas públicas en v2 (píldora flotante, enlaces en grupo `tile`, Kadesh AI en su degradado, `PillButton` «Probar gratis»). Mismos destinos que `Navigation`. `Navigation` queda para las vistas del panel que todavía lo montan (`/panel`, `/admin`, extracción) hasta que el panel migre.
+- **`Footer`**: mismo contenido y enlaces; colores del sistema v2 (`#141414`, texto `#b5b2ad`, títulos en Inter Tight) y el ancho de 1240 px de las páginas v2. Se quitó el emoji del pie («Hecho para equipos de ventas B2B»): la marca no usa emojis como íconos.
+- **Página actual en `BrandNavigation`** (2026-12-21): Marco pidió que el menú diga en qué página está la persona. El enlace de la sección actual va como píldora tinta (`bg-k-ink text-k-on-ink`, blanca en modo oscuro) con `aria-current="page"`. Sale de `usePathname()`: un enlace cuenta como actual en su ruta y en las que cuelgan de ella (`/blog/<post>` deja «Blog» activo). En las páginas `/clientes-para-*` se marca «Clientes para», la ciudad abierta se resalta en el desplegable y en el menú del teléfono ese grupo abre desplegado. Ojo con la nota de 2026-10-14: en páginas con `revalidate` la ruta del servidor puede no ser la real; aquí el peor caso es que el resaltado aparezca al hidratar, no un menú ilegible.

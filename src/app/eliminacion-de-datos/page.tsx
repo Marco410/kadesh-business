@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Footer, Navigation } from "kadesh/components/layout";
+import { LegalDocument } from "kadesh/components/legal";
 import {
   DataDeletionSection,
   fetchDataDeletionStatus,
@@ -53,12 +53,8 @@ export default async function EliminacionDeDatosPage({ searchParams }: PageProps
   }
 
   return (
-    <div className="min-h-screen bg-[#f5f5f5] dark:bg-[#0a0a0a]">
-      <Navigation />
-      <main>
-        <DataDeletionSection lookup={lookup} />
-      </main>
-      <Footer />
-    </div>
+    <LegalDocument title="Eliminación de datos">
+      <DataDeletionSection lookup={lookup} />
+    </LegalDocument>
   );
 }

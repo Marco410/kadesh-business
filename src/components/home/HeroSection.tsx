@@ -1,13 +1,22 @@
-import Link from "next/link";
-import HeroVisual from "kadesh/components/home/HeroVisual";
-import HeroMapBackdrop from "kadesh/components/home/HeroMapBackdrop";
-import { HugeiconsIcon } from "@hugeicons/react";
-import { ArrowRight01Icon, StarIcon } from "@hugeicons/core-free-icons";
+import {
+  Clock01Icon,
+  Location01Icon,
+  Tick02Icon,
+} from "@hugeicons/core-free-icons";
+import {
+  Accent,
+  Container,
+  DataChip,
+  DeviceFrame,
+  DISPLAY_CLASS,
+  LEAD_CLASS,
+  MediaStage,
+  MonoMeta,
+  PillButton,
+} from "kadesh/components/brand";
 import {
   DEMO_CTA_HREF,
   DEMO_CTA_LABEL,
-  PRIMARY_CTA_ON_DARK_CLASS,
-  SECONDARY_CTA_ON_DARK_CLASS,
   TRIAL_CTA_HREF,
   TRIAL_CTA_LABEL,
   TRIAL_PERKS,
@@ -17,106 +26,107 @@ import {
   fetchLandingStats,
   roundDownForDisplay,
 } from "kadesh/components/home/landing-stats";
+import { HOME_SHOTS } from "kadesh/components/home/images";
 import { HERO_TESTIMONIAL } from "kadesh/components/home/testimonials";
 
+const numberFormat = new Intl.NumberFormat("es-MX");
+const MIN_LEADS_TO_SHOW = 100;
+const MIN_CITIES_TO_SHOW = 5;
+
 /**
- * Server Component hero — no GSAP on the critical path.
- * Entrance fades that start at opacity 0 delay LCP; keep copy visible immediately.
- * Una sola promesa: titular → subtítulo → botón → quitamiedos → prueba social.
+ * Hero (brand v2): promise, two CTAs, perks and the one real testimonial on the left; the real
+ * extraction screen on a dark stage with data chips on the right; live figures underneath.
+ * Server Component with no entrance fade on the copy: the headline is the LCP on phones.
+ * The chips' settle-in (`k-chip-in` in globals.css) is the page's one authored motion.
  */
 export default async function HeroSection() {
   const stats = await fetchLandingStats();
-  const companies =
-    stats && stats.companies >= MIN_COMPANIES_TO_SHOW
-      ? roundDownForDisplay(stats.companies)
+  const shot = HOME_SHOTS.extraction;
+
+  // Live counts only once they say something: a fresh or failing back shows no row, never "0+".
+  const proof =
+    stats && stats.leadsWithPhone >= MIN_LEADS_TO_SHOW && stats.cities >= MIN_CITIES_TO_SHOW
+      ? [
+          stats.companies >= MIN_COMPANIES_TO_SHOW
+            ? { value: `${numberFormat.format(roundDownForDisplay(stats.companies))}+`, label: "empresas prospectan con Kadesh" }
+            : { value: `${numberFormat.format(roundDownForDisplay(stats.leadsWithPhone))}+`, label: "negocios con teléfono para llamar" },
+          { value: `${numberFormat.format(roundDownForDisplay(stats.cities))}+`, label: "ciudades con prospectos" },
+          { value: "< 1 min", label: "para tu primera lista" },
+        ]
       : null;
 
   return (
-    <section
-      id="inicio"
-      className="relative overflow-hidden bg-gradient-to-br from-orange-700 via-orange-800 to-orange-900 dark:from-orange-800 dark:via-orange-900 dark:to-[#5c2c0a]"
-    >
-      <HeroMapBackdrop />
-      <div
-        className="hero-orb pointer-events-none absolute -left-16 top-10 h-48 w-48 rounded-full bg-white/20 blur-3xl motion-safe:animate-[kadesh-float_7s_ease-in-out_infinite]"
-        aria-hidden
-      />
-      <div
-        className="hero-orb pointer-events-none absolute bottom-8 left-1/3 h-40 w-40 rounded-full bg-orange-800/30 blur-3xl motion-safe:animate-[kadesh-float_9s_ease-in-out_infinite_reverse] hidden sm:block"
-        aria-hidden
-      />
-      <div
-        className="hero-orb absolute top-1/2 right-[18%] w-56 h-56 rounded-full blur-3xl bg-white/15 dark:bg-orange-500/10 hidden sm:block motion-safe:animate-[kadesh-float_8s_ease-in-out_infinite]"
-        aria-hidden
-      />
-
-      <div className="relative z-10 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-24 pb-12 sm:pt-28 sm:pb-16 lg:pt-28 lg:pb-20">
-        <div className="flex flex-col lg:flex-row items-center justify-between gap-10 lg:gap-14">
-          <div className="hero-copy flex-1 text-center lg:text-left max-w-xl lg:max-w-2xl">
-            <p className="mb-4 text-sm font-semibold text-white/90">
-              Prospección para agencias y equipos de ventas en México
-            </p>
-            <h1 className="hero-headline text-[2rem] sm:text-4xl lg:text-5xl xl:text-[3.35rem] font-bold text-white mb-5 leading-[1.12] tracking-tight">
-              Encuentra cientos de clientes para tu negocio, en tu ciudad, en
-              menos de un minuto
+    <header id="inicio" className="pb-6 pt-28 lg:pb-8 lg:pt-36">
+      <Container>
+        <div className="grid gap-9 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:items-center lg:gap-14">
+          <div>
+            <h1 className={`${DISPLAY_CLASS} text-k-ink`}>
+              Encuentra cientos de clientes en tu ciudad, en menos de un <Accent>minuto.</Accent>
             </h1>
-
-            <p className="hero-lead text-base sm:text-lg text-white mb-7 leading-relaxed max-w-lg mx-auto lg:mx-0">
-              Kadesh saca negocios reales de Google Maps e INEGI con su teléfono
-              y los deja en un CRM listo para llamar o mandar WhatsApp. Sin
-              comprar bases de datos que ya no contestan.
+            <p className={`${LEAD_CLASS} mt-5.5`}>
+              Kadesh saca negocios reales de Google Maps e INEGI con su teléfono y los deja en un CRM
+              listo para llamar o mandar WhatsApp. Sin comprar bases de datos que ya no contestan.
             </p>
-
-            <div className="hero-cta flex flex-col items-center lg:items-start gap-3">
-              <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-center lg:justify-start gap-3 w-full sm:w-auto">
-                <Link
-                  href={TRIAL_CTA_HREF}
-                  className={`${PRIMARY_CTA_ON_DARK_CLASS} w-full sm:w-auto`}
-                >
-                  {TRIAL_CTA_LABEL}
-                  <HugeiconsIcon icon={ArrowRight01Icon} size={18} />
-                </Link>
-                <Link
-                  href={DEMO_CTA_HREF}
-                  className={`${SECONDARY_CTA_ON_DARK_CLASS} w-full sm:w-auto`}
-                >
-                  {DEMO_CTA_LABEL}
-                </Link>
-              </div>
-              <p className="text-xs sm:text-sm text-white/90 text-center lg:text-left">
-                {TRIAL_PERKS.join(" · ")}
-              </p>
+            <div className="mt-7 flex flex-col gap-2.5 sm:flex-row sm:flex-wrap">
+              <PillButton href={TRIAL_CTA_HREF} fullWidthOnPhone>
+                {TRIAL_CTA_LABEL}
+              </PillButton>
+              <PillButton href={DEMO_CTA_HREF} variant="ghost" arrow={false} fullWidthOnPhone>
+                {DEMO_CTA_LABEL}
+              </PillButton>
             </div>
-
-            <div className="mt-7 flex flex-col items-center gap-1.5 border-t border-white/20 pt-5 text-sm text-white lg:items-start">
-              <p className="flex items-start gap-2 text-center lg:text-left">
-                <HugeiconsIcon
-                  icon={StarIcon}
-                  size={16}
-                  className="mt-0.5 shrink-0 fill-amber-300 text-amber-300"
-                  aria-hidden
-                />
-                <span>
-                  «{HERO_TESTIMONIAL.quote}»{" "}
-                  <span className="text-white/80">— {HERO_TESTIMONIAL.name}</span>
-                </span>
-              </p>
-              {companies && (
-                <p className="text-white/80">
-                  <strong className="font-semibold text-white">
-                    {companies.toLocaleString("es-MX")}+
-                  </strong>{" "}
-                  empresas ya prospectan con Kadesh
-                </p>
-              )}
-            </div>
+            <MonoMeta className="mt-4.5">{TRIAL_PERKS.join(" · ")}</MonoMeta>
+            <p className="mt-7 max-w-[52ch] border-t border-k-line pt-5 text-[0.95rem] leading-relaxed text-k-ink-body">
+              <b className="font-k-display font-semibold text-k-ink">«{HERO_TESTIMONIAL.quote}»</b> —{" "}
+              {HERO_TESTIMONIAL.name}
+            </p>
           </div>
 
-          <div className="hero-visual-frame flex-1 w-full flex justify-center lg:justify-end">
-            <HeroVisual />
-          </div>
+          <MediaStage>
+            <DeviceFrame
+              variant="laptop"
+              src={shot.src}
+              alt={shot.alt}
+              width={shot.width}
+              height={shot.height}
+              sizes="(min-width: 1280px) 34rem, (min-width: 1024px) 40vw, 92vw"
+              priority
+            />
+            <DataChip
+              icon={Tick02Icon}
+              iconTone="ink"
+              value="18 leads nuevos"
+              label="Restaurantes en Morelia"
+              className="k-chip-in absolute left-3.5 top-3.5 sm:left-6.5 sm:top-5.5"
+            />
+            <DataChip
+              icon={Location01Icon}
+              value="Radio de 2 km"
+              label="Tú eliges el punto en el mapa"
+              className="k-chip-in absolute bottom-4 right-3.5 [--k-chip-delay:160ms] sm:bottom-5.5 sm:right-6.5"
+            />
+            <DataChip
+              icon={Clock01Icon}
+              value="< 1 minuto"
+              label="Google Maps e INEGI"
+              className="k-chip-in absolute bottom-5.5 left-6.5 hidden [--k-chip-delay:320ms] sm:flex"
+            />
+          </MediaStage>
         </div>
-      </div>
-    </section>
+
+        {proof ? (
+          <dl aria-label="Kadesh en números" className="mt-7 grid grid-cols-3 gap-2 lg:mt-10 lg:gap-3">
+            {proof.map((item) => (
+              <div key={item.label} className="flex flex-col rounded-[1.25rem] border border-k-line bg-k-surface p-4 lg:px-6 lg:py-5.5">
+                <dt className="order-2 mt-1.5 text-[0.82rem] leading-snug text-k-ink-muted">{item.label}</dt>
+                <dd className="order-1 font-k-display text-[clamp(1.5rem,3vw,2.2rem)] font-bold leading-none tracking-[-0.04em] tabular-nums text-k-ink">
+                  {item.value}
+                </dd>
+              </div>
+            ))}
+          </dl>
+        ) : null}
+      </Container>
+    </header>
   );
 }

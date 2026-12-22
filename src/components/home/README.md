@@ -1,29 +1,39 @@
 # Landing (home)
 
-La home en `src/app/page.tsx` es la promesa pública: extraer leads B2B de Google Maps e INEGI y gestionarlos en el CRM. Las secciones van en ese orden; no insertes una feature nueva al inicio si el visitante aún no entiende extracción + CRM.
+La home en `src/app/page.tsx` es la promesa pública: extraer leads B2B de Google Maps e INEGI y gestionarlos en el CRM. Desde el 2026-12-21 usa el **sistema de marca v2** (`DESIGN.md`, componentes en `kadesh/components/brand`). No insertes una feature nueva al inicio si el visitante aún no entiende extracción + CRM.
 
-**Orden (2026-10-14):** hero → cifras → dolor → giros → demo interactiva → costo por prospecto → plataforma (CRM) → Kadesh AI → por qué / datos reales / leads únicos / para quién → demo agendada → crecimiento → prueba social → testimonios → precios → cierre → FAQ → franja de referidos → footer.
+## Rediseño v2 (2026-12-21)
 
-Cambios del 2026-10-14 (copy de credibilidad antes de mandar tráfico de anuncios):
+Marco sentía que el sitio «se ve hecho con IA». Se tomó lo mejor de 13 referencias y se aprobó un boceto (`.impeccable/mocks/brand-v2/`) antes de construir. Qué cambió y por qué:
 
-- **Fuera de la home:** «¿Qué es Kadesh?» con sus 4 pasos (repetía el hero y la demo; el texto ya está en las FAQ y el `HowTo` en `HomeJsonLd`), la franja de 8 diferenciadores (repetía secciones), la sección de aliados (pasó al footer) y el programa de referidos completo (pasó a `/referidos`).
-- **Sección de dolor** (`PainSection`) justo después de las cifras: problema → agitar → solución. Nombra lo que el vendedor ya vive antes de enseñar el producto.
-- **Encabezados con beneficio:** la pregunta queda como texto pequeño encima (`SECTION_QUESTION_CLASS`, la leen buscadores y motores de IA) y el encabezado grande es el beneficio. No vuelvas a poner la pregunta como H2.
-
-**Fondo del hero:** `HeroMapBackdrop` (mapa de calles muy tenue que deriva) detrás de todo el hero, y `HeroRadar` detrás de la demo: ondas y negocios con ícono (restaurante, tienda, café…) que aparecen alrededor de la tarjeta, solo en desktop. Nada pasa por detrás del texto: la primera versión ponía el radar y los íconos entre el copy y la demo y en móvil tapaba la lectura. CSS puro (transform/opacity), sin JS; con `prefers-reduced-motion` queda fijo.
-
-En copy: **INEGI**, nunca DENUE, SCIAN ni tokens. Rating y reseñas son de Google Maps; INEGI trae nombre, teléfono, dirección y categoría en México. Google Maps sigue siendo la fuente mundial.
+- **De ~20 secciones a 11.** Cada bloque fusionado conserva los datos y los CTAs de las secciones que reemplaza; no se quitó contenido real.
+- **Orden:** hero (con cifras en vivo) → problema + giros → cómo funciona + demo → costo por prospecto → plataforma → Kadesh AI → datos (bento) → para quién + crecimiento → prueba social → precios → cierre + demo agendada → FAQ → franja de referidos → footer.
+- **Fusiones:**
+  - `LandingStatsBand` → fila de cifras bajo el hero (en `HeroSection`). Solo aparece si el back devuelve al menos 100 negocios con teléfono y 5 ciudades: un «0+» resta más que nada.
+  - `CategoriesMarqueeSection` → al final de `PainSection`.
+  - `RealDataSection`, `UniqueLeadsSection` y `WhyKadeshSection` → bento en `DataSection`. Salió la tarjeta «Ahorra tiempo y dinero»: la banda de costo ya lo dice con la cifra.
+  - `GrowthValueSection` → tarjeta de tinta junto a `PersonaBenefitsSection` (500 al mes, mes 1/2/6 y el cálculo del 5 %).
+  - `SocialProofBanner` → `ProofSection`, junto al testimonio.
+  - `FinalCTASection` → mitad izquierda de `ScheduleDemoSection` (el cierre y la demo agendada, lado a lado). Se conservan los ids `#agendar-demo` y `#cta-final`.
+  - Se borraron esos archivos, `StatsCounter` y `constants.ts` (`LANDING_SECTION_IMAGES`).
+- **Imágenes:** las de `public/images/sections/*.png` eran personas generadas con IA frente a pantallas con texto deformado; justo lo que hacía ver el sitio falso. Se reemplazaron por capturas reales del panel con datos ficticios en `public/images/home/` (registro en `images.ts`). La vitrina solo muestra las pestañas que tienen captura.
+- **Preguntas para buscadores:** antes iban como texto pequeño encima del H2 (`SECTION_QUESTION_CLASS`), que es un kicker. Ahora abren el párrafo en negritas, seguidas de la respuesta directa (`SectionHeading question`). El texto de las preguntas es el mismo.
+- **Botones:** siguen siendo solo dos acciones (`landing-cta.ts`), ahora con `PillButton`: «Probar gratis 7 días» en acento y «Agendar demo de 15 min» en `ghost`. Sobre bandas oscuras, `light`.
+- **Movimiento:** se quitaron los fundidos de entrada de cada sección (framer-motion y GSAP en Kadesh AI y cierre). El único momento de autor es el de las fichas del escenario del hero (`k-chip-in`).
+- **Menú:** la home usa `BrandNavigation` (píldora flotante). Las demás páginas siguen con `Navigation` hasta su paso.
+- **Precios:** `PlansSection` recibió `hideHeader` para que la home ponga su encabezado v2; las tarjetas de planes siguen con los tokens del panel porque se comparten con `/precios` y el panel.
+- **Botón de WhatsApp de la demo:** el texto pasó de blanco a verde oscuro: blanco sobre `#25D366` no pasaba contraste.
 
 ## Giros (marquee)
 
-Dos filas de chips con los giros de Google Maps e INEGI. Se desplazan despacio para poder leer el nombre (unos 32 px/s arriba y 44 px/s abajo). La de abajo empieza a mitad del catálogo. Entran y salen con un fundido en los dos bordes, no con un corte. Con `prefers-reduced-motion` se quedan quietas.
+Una fila de chips con los giros de Google Maps e INEGI, al final de `PainSection`. Se desplaza despacio para poder leer el nombre (unos 32 px/s), con fundido en los dos bordes. Con `prefers-reduced-motion` se queda quieta.
 
 ## Rendimiento y accesibilidad
 
 - El hero es **Server Component** sin GSAP: el copy debe ser visible en el primer paint (nada de fades que parten en opacity 0; retrasan LCP).
-- El visual del hero es un **WebP animado** (`public/images/demo/hero-extraccion.webp`, 640×800, ~400 KB) servido con `next/image` `priority` + `unoptimized` (el optimizador de Next pierde la animación). Se cambió la `ProductDemoCard` estática por la demo en movimiento: muestra el flujo real (categoría → buscar → leads) sin meter framer-motion en el LCP. `HeroVisual` es Server Component. Si se reemplaza el archivo, mantenerlo por debajo de ~500 KB: es el elemento LCP en móvil.
+- El visual del hero es una captura real de la extracción dentro de `DeviceFrame` sobre `MediaStage`, con `priority`. En móvil el LCP es el titular (va antes que el escenario). `HeroVisual` y `HeroMapBackdrop` (el WebP animado de una interfaz dibujada) se borraron: ni la home ni `/prueba` los usan ya.
 - Secciones below-the-fold se cargan con `next/dynamic` desde `page.tsx`. Onboarding (driver.js) y HeroUI solo montan en `/panel`, `/admin` y `/auth`.
-- Contraste: texto blanco sobre naranja usa `orange-800` (el `orange-500` de marca `#f7945e` no pasa WCAG AA con blanco). Chips/labels naranja sobre fondo claro → `text-orange-800` / `text-orange-900`.
+- Contraste: el relleno naranja lleva texto de tinta `#141414`, no blanco (blanco sobre `#f7945e` no pasa AA). Texto chico en acento usa `accent-strong`.
 
 ## Kadesh AI (`#kadesh-ai`)
 
@@ -31,16 +41,16 @@ Va **después** de la vitrina de plataforma. Ahí ya vieron pipeline, cotizacion
 
 Promesa: Kadesh AI ya conoce el negocio y propone 3 siguientes pasos (no un chat genérico). El recuadro de la derecha es un **ejemplo** sintético, etiquetado como tal.
 
-Copy alineado con `src/components/profile/ai/README.md`: marca `Kadesh AI`; no proveedores, modelos, ni “inyectar contexto”. CTA a registro. El admin configura; el equipo lo ve en Inicio. **Está en todos los planes.** La administrada usa créditos del plan; API key propia no descuenta. El chip del hero, el ítem del menú y el badge de diferenciadores usan el degradado violeta–azul (`--ai-urim-purple` / `--ai-urim-blue`, clase `ai-urim-fill`).
+Copy alineado con `src/components/profile/ai/README.md`: marca `Kadesh AI`; no proveedores, modelos, ni “inyectar contexto”. CTA a registro. El admin configura; el equipo lo ve en Inicio. **Está en todos los planes.** La administrada usa créditos del plan; API key propia no descuenta. El ítem del menú, los pasos y el anillo de la tarjeta usan el degradado violeta–azul (`--ai-urim-purple` / `--ai-urim-blue`, clase `ai-urim-fill`).
 
-El hero **ya no** menciona Kadesh AI (2026-10-14): una sola promesa arriba (extracción). Kadesh AI aparece en la sección de dolor y en su propia sección.
+El hero **ya no** menciona Kadesh AI (2026-10-14): una sola promesa arriba (extracción). Kadesh AI aparece en la sección de dolor y en su propia sección, que conserva su violeta–azul (es el único bloque donde el naranja se hace a un lado).
 
 Costo por lead y cuota Pro: `PRO_PLAN_PUBLIC` en `src/components/pricing/constants.ts` (500 créditos, ~1.60 MXN). No uses “400 leads” ni “menos de 1 MXN”.
 
 ## Hero, botones y prueba
 
-- **Hero:** etiqueta → titular → subtítulo → botones → quitamiedos → prueba social (frase de Alejandra García + empresas que prospectan, de `landingStats`; si son menos de `MIN_COMPANIES_TO_SHOW` no se muestra la cifra).
-- **Solo dos botones en toda la landing** (`landing-cta.ts`): «Probar gratis 7 días» (principal, al registro) y «Agendar demo de 15 min» (secundario, a `#agendar-demo`). Antes había ~9 textos distintos. El principal es `orange-800` sobre fondo claro y blanco sobre fondo naranja u oscuro.
+- **Hero:** titular → subtítulo → botones → quitamiedos (mono) → frase de Alejandra García; a la derecha, el escenario; debajo, tres cifras en vivo de `landingStats` (empresas si pasan de `MIN_COMPANIES_TO_SHOW`, si no negocios con teléfono; ciudades; «< 1 min»). Se quitó la etiqueta sobre el titular (era un kicker).
+- **Solo dos botones en toda la landing** (`landing-cta.ts`): «Probar gratis 7 días» (principal, al registro) y «Agendar demo de 15 min» (secundario, a `#agendar-demo`). Antes había ~9 textos distintos. El principal es `PillButton` de acento (naranja con texto de tinta) y, sobre bandas oscuras, `light`.
 - **«70 créditos», nunca «70 leads»:** los créditos de la prueba sirven para extraer y para Kadesh AI; si usan la IA sacan menos de 70 prospectos.
 - **Cifras:** tres (empresas, ciudades, «< 1 min para tu primera lista»). Se quitó el total de negocios en la base: para una herramienta que busca en todo Google Maps, unos miles se ven chicos.
 - **Costo por prospecto:** se compara contra armar la lista a mano o comprar una base (la alternativa real del cliente), no contra Meta Ads. La comparación con Meta Ads sigue en las FAQ.
@@ -52,11 +62,19 @@ Solo testimonios reales y con permiso, en `testimonials.ts`. Hoy hay uno (Alejan
 
 ## Piezas compartidas con /prueba
 
-`AiDigestCard` (tarjeta «Resumen de hoy»), `HeroVisual`, `TestimonialsSection`, `DemoPlayer`, `landing-cta.ts` y `testimonials.ts` también los usa la página de anuncios `/prueba` (`kadesh/components/trial-landing`). Un cambio aquí cambia las dos páginas.
+`AiDigestCard` (tarjeta «Resumen de hoy»), `DemoPlayer`, `images.ts`, `landing-cta.ts` y `testimonials.ts` también los usa la página de anuncios `/prueba` (`kadesh/components/trial-landing`), ya en v2. Un cambio aquí cambia las dos páginas.
 
 ## Referidos
 
 El programa completo vive en `/referidos` (`ReferralSection`). En la home solo queda `ReferralTeaserBand`, cerca del footer. La calculadora usa los precios de lista de `PRICING_PLAN_OFFERS` mientras `saasPlans` no responde: antes salía en $0 al cargar.
+
+**`/referidos` en v2 (2026-12-21).** La página usa `BrandScope`, `BrandNavigation` y `ReferralSection` rediseñada con los componentes de `brand/`; mismo texto, mismas cifras y la misma consulta (`SaasPlans` con `useStableQuery`):
+
+- Hero: H1 con «referidos» en serif, el párrafo, un solo `PillButton` de acento («Crear cuenta y obtener mi enlace») y a la derecha la cifra grande (`BigStat`) del porcentaje del primer pago, que sale del plan igual que el texto.
+- Los tres planes en tarjetas (`PlanCommissionCard`): Starter y Agencia en `surface`, Pro en tinta con la etiqueta «Más vendido» en el acento. Los precios mensual y anual pasan a una línea en monoespaciada debajo del nombre (antes eran etiquetas de colores encima del título). El ejemplo de cada plan va en un bloque `tile` (`PlanExample`).
+- «Ejemplo real de ingresos» en una tarjeta con los tres desgloses en bloques `tile`; «Potencial de ingresos» en la banda oscura con el rango en cifra grande.
+- Se quitaron los emojis (💰 ⭐ 🚀 📈 💡) y los verdes, ámbar y azules por plan: el acento solo en la acción principal, la etiqueta y el dato. Se agregó un H2 solo para lectores de pantalla («Comisiones por plan») para no saltar de H1 a H3.
+- `ReferralLinkSection` (el enlace del panel) no se tocó.
 
 ## Aliados
 

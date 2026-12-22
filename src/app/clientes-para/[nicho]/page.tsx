@@ -4,7 +4,23 @@ import {
   GOOGLE_PLACE_CATEGORIES,
   NICHE_TARGET_MAPPING,
 } from "kadesh/constants/constans";
-import { Footer, Navigation } from "kadesh/components/layout";
+import { HugeiconsIcon } from "@hugeicons/react";
+import { Location01Icon } from "@hugeicons/core-free-icons";
+import {
+  Accent,
+  BrandScope,
+  Container,
+  DeviceFrame,
+  DISPLAY_CLASS,
+  LEAD_CLASS,
+  MediaStage,
+  PillButton,
+  Section,
+  SectionHeading,
+  TITLE_CLASS,
+} from "kadesh/components/brand";
+import { HOME_SHOTS } from "kadesh/components/home/images";
+import { BrandNavigation, Footer } from "kadesh/components/layout";
 
 const WHATSAPP_E164 = "5214439382330";
 
@@ -79,78 +95,96 @@ export default async function NicheLandingPage({ params }: NichePageProps) {
   const waText = `Hola Kadesh, necesito ayuda para conseguir clientes para mi negocio de ${nicheData.title}.`;
   const waHref = `https://wa.me/${WHATSAPP_E164}?text=${encodeURIComponent(waText)}`;
 
+  const shot = HOME_SHOTS.extraction;
+
   return (
-    <div className="min-h-screen bg-gradient-to-b from-white to-[#fff7ed] dark:from-[#121212] dark:to-[#0b0b0b] text-[#212121] dark:text-white">
-      <Navigation />
-      <main>
-        <section className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-24 pb-10">
-          <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold leading-tight">
-            Consigue clientes reales y verificados para {nicheData.title}
-          </h1>
-          <p className="mt-4 text-base sm:text-lg text-[#616161] dark:text-[#b0b0b0] max-w-4xl leading-relaxed">
-            Como profesional en {nicheData.title}, tu tiempo es valioso. No dependas de recomendaciones; tus
-            mejores clientes ya están en Google Maps esperando que los contactes.
-          </p>
-        </section>
+    <BrandScope product="negocios">
+      <BrandNavigation />
+      <main className="min-h-screen">
+        <header className="pb-6 pt-28 lg:pb-10 lg:pt-36">
+          <Container>
+            <div className="grid gap-9 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:items-center lg:gap-14">
+              <div>
+                <h1 className={`${DISPLAY_CLASS} text-k-ink`}>
+                  Consigue clientes <Accent>reales</Accent> y verificados para {nicheData.title}
+                </h1>
+                <p className={`${LEAD_CLASS} mt-5.5`}>
+                  Como profesional en {nicheData.title}, tu tiempo es valioso. No dependas de recomendaciones; tus
+                  mejores clientes ya están en Google Maps esperando que los contactes.
+                </p>
+              </div>
+              <MediaStage padding="flush" className="min-w-0 p-4 sm:p-8 lg:p-10">
+                <DeviceFrame
+                  variant="laptop"
+                  src={shot.src}
+                  alt={shot.alt}
+                  width={shot.width}
+                  height={shot.height}
+                  sizes="(min-width: 1280px) 34rem, (min-width: 1024px) 40vw, 92vw"
+                  priority
+                />
+              </MediaStage>
+            </div>
+          </Container>
+        </header>
 
-        <section className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pb-14">
-          <div className="rounded-2xl border border-[#e0e0e0] dark:border-[#2f2f2f] bg-white dark:bg-[#151515] p-6 sm:p-8 shadow-sm">
-            <h2 className="text-2xl sm:text-3xl font-bold">Tus clientes ideales</h2>
-            <p className="mt-2 text-sm text-[#616161] dark:text-[#b0b0b0]">
-              Aquí tienes segmentos recomendados para arrancar tu prospección en Kadesh.
+        <Section ariaLabelledby="clientes-ideales-title">
+          <SectionHeading
+            id="clientes-ideales-title"
+            title="Tus clientes ideales"
+            lead="Aquí tienes segmentos recomendados para arrancar tu prospección en Kadesh."
+          />
+          <div className="rounded-k-card border border-k-line bg-k-surface p-6 shadow-k-soft sm:p-8 lg:p-10">
+            <h3 className="font-k-display text-[1.35rem] font-bold leading-tight tracking-[-0.025em] text-k-ink">
+              Negocios recomendados en Google Maps
+            </h3>
+            <p className="mt-2 leading-relaxed text-k-ink-body">
+              Búscalos en Kadesh y obtén su información en segundos.
             </p>
-
-            <h3 className="mt-6 text-lg font-semibold">Negocios recomendados en Google Maps</h3>
-            <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              {nicheData.idealClients.map((target) => {
-                const label = getIdealClientLabel(target);
-                return (
-                  <article
-                    key={target}
-                    className="rounded-xl border border-[#e7e7e7] dark:border-[#313131] bg-[#fafafa] dark:bg-[#1b1b1b] p-4"
+            <ul className="mt-6 grid border-t border-k-line sm:grid-cols-2 sm:gap-x-8 lg:grid-cols-3">
+              {nicheData.idealClients.map((target) => (
+                <li key={target} className="flex items-center gap-3 border-b border-k-line py-4">
+                  <span
+                    aria-hidden
+                    className="grid size-9 shrink-0 place-items-center rounded-full bg-k-tile text-k-accent-strong"
                   >
-                    <div className="inline-flex items-center justify-center w-10 h-10 rounded-lg bg-orange-500/10 text-[#f97316] mb-3">
-                      <span aria-hidden>📍</span>
-                    </div>
-                    <h4 className="font-semibold text-[#212121] dark:text-white">{label}</h4>
-                    <p className="mt-1 text-sm text-[#616161] dark:text-[#b0b0b0]">
-                      Búscalos en Kadesh y obtén su información en segundos.
-                    </p>
-                  </article>
-                );
-              })}
-            </div>
+                    <HugeiconsIcon icon={Location01Icon} size={17} strokeWidth={1.8} />
+                  </span>
+                  <span className="font-k-display text-[1.1rem] font-semibold tracking-[-0.015em] text-k-ink first-letter:uppercase">
+                    {getIdealClientLabel(target)}
+                  </span>
+                </li>
+              ))}
+            </ul>
           </div>
-        </section>
+        </Section>
 
-        <section className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pb-20">
-          <div className="rounded-2xl border border-[#f97316]/40 bg-[#121212] text-white p-6 sm:p-8">
-            <h2 className="text-2xl font-bold">
-              ¿No sabes por dónde empezar tu prospección?
-            </h2>
-            <p className="mt-3 text-white/85 leading-relaxed max-w-3xl">
-              Cuéntanos un poco sobre tu negocio y te ayudamos a obtener los clientes que necesitas.
-            </p>
-            <div className="mt-6 flex flex-col sm:flex-row gap-3">
-              <a
-                href={mailHref}
-                className="inline-flex items-center justify-center rounded-xl px-6 py-3 text-base font-semibold bg-[#f97316] text-white hover:bg-[#ea580c] transition-colors"
-              >
-                Enviar correo a Kadesh
-              </a>
-              <a
-                href={waHref}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center justify-center rounded-xl px-6 py-3 text-base font-semibold border border-[#f97316] text-[#f97316] bg-white hover:bg-orange-50 transition-colors"
-              >
-                Escribir por WhatsApp
-              </a>
+        <section aria-labelledby="empezar-title" className="pb-18 lg:pb-30">
+          <Container>
+            <div className="relative isolate overflow-hidden rounded-k-stage bg-[#141414] px-6 py-12 text-[#f4f2ef] sm:px-12 sm:py-16 lg:px-16">
+              <div
+                aria-hidden
+                className="absolute -right-1/4 -top-1/3 -z-10 aspect-square w-4/5 bg-[radial-gradient(circle,color-mix(in_srgb,var(--k-accent)_38%,transparent),transparent_65%)]"
+              />
+              <h2 id="empezar-title" className={`${TITLE_CLASS} max-w-3xl text-white`}>
+                ¿No sabes por dónde empezar tu prospección?
+              </h2>
+              <p className="mt-5 max-w-[58ch] text-lg leading-[1.6] text-[#cfccc8]">
+                Cuéntanos un poco sobre tu negocio y te ayudamos a obtener los clientes que necesitas.
+              </p>
+              <div className="mt-8 flex flex-col gap-2.5 sm:flex-row sm:flex-wrap">
+                <PillButton href={mailHref} variant="light" fullWidthOnPhone>
+                  Enviar correo a Kadesh
+                </PillButton>
+                <PillButton href={waHref} external variant="ghost-on-dark" arrow={false} fullWidthOnPhone>
+                  Escribir por WhatsApp
+                </PillButton>
+              </div>
             </div>
-          </div>
+          </Container>
         </section>
       </main>
       <Footer />
-    </div>
+    </BrandScope>
   );
 }

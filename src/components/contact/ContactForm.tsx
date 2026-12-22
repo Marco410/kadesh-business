@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { useMutation } from '@apollo/client';
-import { motion } from 'framer-motion';
+import { PillButton } from 'kadesh/components/brand';
 import { 
   CREATE_CONTACT_FORM_MUTATION,
   CreateContactFormVariables,
@@ -134,45 +134,52 @@ export default function ContactForm({
     }
   };
 
-  const fadeInUp = {
-    initial: { opacity: 0, y: 30 },
-    animate: { opacity: 1, y: 0 },
-    transition: { duration: 0.6 },
-  };
+  const fieldClass = (hasError: boolean, extra = '') =>
+    `w-full rounded-2xl border-[1.5px] bg-k-canvas px-4 py-3.5 text-base text-k-ink placeholder:text-k-ink-muted transition-colors duration-150 hover:border-k-ink-muted focus:border-k-ink focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-k-accent-strong ${
+      hasError ? 'border-red-600 dark:border-red-400' : 'border-k-line'
+    } ${extra}`;
+  const labelClass = 'block text-sm font-medium text-k-ink';
+  const errorClass = 'text-sm text-red-700 dark:text-red-400';
+  const requiredMark = (
+    <span className="text-red-700 dark:text-red-400" aria-hidden>
+      *
+    </span>
+  );
 
   return (
-    <motion.div
-      {...fadeInUp}
-      viewport={{ once: true }}
-      className={`bg-[#f5f5f5] dark:bg-[#1e1e1e] rounded-2xl shadow-lg p-6 sm:p-8 lg:p-10 border border-[#e0e0e0] dark:border-[#3a3a3a] ${className}`}
+    <div
+      className={`rounded-k-card border border-k-line bg-k-surface p-6 shadow-k-soft sm:p-8 lg:p-10 ${className}`}
     >
       {showTitle && (
-        <h2 className="text-2xl sm:text-3xl font-black text-gray-900 dark:text-white mb-6">
+        <h2 className="mb-6 font-k-display text-[1.6rem] font-bold leading-tight tracking-[-0.025em] text-k-ink">
           Envíanos un mensaje
         </h2>
       )}
 
       {success && (
-        <div className="mb-6 p-4 rounded-xl bg-green-50 dark:bg-green-900/30 border border-green-200 dark:border-green-800 text-green-700 dark:text-green-300 text-sm font-medium">
+        <div
+          role="status"
+          className="mb-6 rounded-2xl border border-green-200 bg-green-50 p-4 text-sm font-medium text-green-800 dark:border-green-800 dark:bg-green-900/30 dark:text-green-300"
+        >
           ¡Mensaje enviado exitosamente! Te responderemos pronto.
         </div>
       )}
 
       {errors.submit && (
-        <div className="mb-6 p-4 rounded-xl bg-red-50 dark:bg-red-900/30 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-300 text-sm font-medium">
+        <div
+          role="alert"
+          className="mb-6 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm font-medium text-red-700 dark:border-red-800 dark:bg-red-900/30 dark:text-red-300"
+        >
           {errors.submit}
         </div>
       )}
 
-      <form onSubmit={handleSubmit} className="space-y-6">
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+      <form onSubmit={handleSubmit} className="space-y-5">
+        <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
           {/* Name Field */}
           <div className="space-y-2">
-            <label
-              htmlFor="contact-name"
-              className="block text-sm font-medium text-[#212121] dark:text-[#ffffff]"
-            >
-              Nombre completo <span className="text-red-500">*</span>
+            <label htmlFor="contact-name" className={labelClass}>
+              Nombre completo {requiredMark}
             </label>
             <input
               id="contact-name"
@@ -181,27 +188,17 @@ export default function ContactForm({
               value={formData.name}
               onChange={handleChange}
               required
-              className={`w-full px-4 py-3 rounded-xl border ${
-                errors.name
-                  ? 'border-red-500 dark:border-red-500'
-                  : 'border-[#e0e0e0] dark:border-[#3a3a3a]'
-              } bg-white dark:bg-[#121212] text-[#212121] dark:text-[#ffffff] placeholder:text-[#616161] dark:placeholder:text-[#b0b0b0] focus:outline-none focus:ring-2 focus:ring-orange-500 dark:focus:ring-orange-400 focus:border-transparent transition-all`}
+              aria-invalid={Boolean(errors.name)}
+              className={fieldClass(Boolean(errors.name))}
               placeholder="Antonio Pérez"
             />
-            {errors.name && (
-              <p className="text-sm text-red-500 dark:text-red-400">
-                {errors.name}
-              </p>
-            )}
+            {errors.name && <p className={errorClass}>{errors.name}</p>}
           </div>
 
           {/* Email Field */}
           <div className="space-y-2">
-            <label
-              htmlFor="contact-email"
-              className="block text-sm font-medium text-[#212121] dark:text-[#ffffff]"
-            >
-              Correo electrónico <span className="text-red-500">*</span>
+            <label htmlFor="contact-email" className={labelClass}>
+              Correo electrónico {requiredMark}
             </label>
             <input
               id="contact-email"
@@ -210,28 +207,18 @@ export default function ContactForm({
               value={formData.email}
               onChange={handleChange}
               required
-              className={`w-full px-4 py-3 rounded-xl border ${
-                errors.email
-                  ? 'border-red-500 dark:border-red-500'
-                  : 'border-[#e0e0e0] dark:border-[#3a3a3a]'
-              } bg-white dark:bg-[#121212] text-[#212121] dark:text-[#ffffff] placeholder:text-[#616161] dark:placeholder:text-[#b0b0b0] focus:outline-none focus:ring-2 focus:ring-orange-500 dark:focus:ring-orange-400 focus:border-transparent transition-all`}
+              aria-invalid={Boolean(errors.email)}
+              className={fieldClass(Boolean(errors.email))}
               placeholder="ejemplo@kadesh.com.mx"
             />
-            {errors.email && (
-              <p className="text-sm text-red-500 dark:text-red-400">
-                {errors.email}
-              </p>
-            )}
+            {errors.email && <p className={errorClass}>{errors.email}</p>}
           </div>
         </div>
 
         {/* Phone Field */}
         <div className="space-y-2">
-          <label
-            htmlFor="contact-phone"
-            className="block text-sm font-medium text-[#212121] dark:text-[#ffffff]"
-          >
-            Teléfono <span className="text-gray-500 text-sm">(opcional)</span>
+          <label htmlFor="contact-phone" className={labelClass}>
+            Teléfono <span className="text-sm font-normal text-k-ink-muted">(opcional)</span>
           </label>
           <input
             id="contact-phone"
@@ -239,18 +226,15 @@ export default function ContactForm({
             type="tel"
             value={formData.phone}
             onChange={handleChange}
-            className="w-full px-4 py-3 rounded-xl border border-[#e0e0e0] dark:border-[#3a3a3a] bg-white dark:bg-[#121212] text-[#212121] dark:text-[#ffffff] placeholder:text-[#616161] dark:placeholder:text-[#b0b0b0] focus:outline-none focus:ring-2 focus:ring-orange-500 dark:focus:ring-orange-400 focus:border-transparent transition-all"
+            className={fieldClass(false)}
             placeholder="+52 55 1234 5678"
           />
         </div>
 
         {/* Subject Field */}
         <div className="space-y-2">
-          <label
-            htmlFor="contact-subject"
-            className="block text-sm font-medium text-[#212121] dark:text-[#ffffff]"
-          >
-            Asunto <span className="text-red-500">*</span>
+          <label htmlFor="contact-subject" className={labelClass}>
+            Asunto {requiredMark}
           </label>
           <input
             id="contact-subject"
@@ -259,27 +243,17 @@ export default function ContactForm({
             value={formData.subject}
             onChange={handleChange}
             required
-            className={`w-full px-4 py-3 rounded-xl border ${
-              errors.subject
-                ? 'border-red-500 dark:border-red-500'
-                : 'border-[#e0e0e0] dark:border-[#3a3a3a]'
-            } bg-white dark:bg-[#121212] text-[#212121] dark:text-[#ffffff] placeholder:text-[#616161] dark:placeholder:text-[#b0b0b0] focus:outline-none focus:ring-2 focus:ring-orange-500 dark:focus:ring-orange-400 focus:border-transparent transition-all`}
+            aria-invalid={Boolean(errors.subject)}
+            className={fieldClass(Boolean(errors.subject))}
             placeholder="¿En qué podemos ayudarte?"
           />
-          {errors.subject && (
-            <p className="text-sm text-red-500 dark:text-red-400">
-              {errors.subject}
-            </p>
-          )}
+          {errors.subject && <p className={errorClass}>{errors.subject}</p>}
         </div>
 
         {/* Message Field */}
         <div className="space-y-2">
-          <label
-            htmlFor="contact-message"
-            className="block text-sm font-medium text-[#212121] dark:text-[#ffffff]"
-          >
-            Mensaje <span className="text-red-500">*</span>
+          <label htmlFor="contact-message" className={labelClass}>
+            Mensaje {requiredMark}
           </label>
           <textarea
             id="contact-message"
@@ -288,57 +262,20 @@ export default function ContactForm({
             onChange={handleChange}
             required
             rows={6}
-            className={`w-full px-4 py-3 rounded-xl border ${
-              errors.message
-                ? 'border-red-500 dark:border-red-500'
-                : 'border-[#e0e0e0] dark:border-[#3a3a3a]'
-            } bg-white dark:bg-[#121212] text-[#212121] dark:text-[#ffffff] placeholder:text-[#616161] dark:placeholder:text-[#b0b0b0] focus:outline-none focus:ring-2 focus:ring-orange-500 dark:focus:ring-orange-400 focus:border-transparent transition-all resize-none`}
+            aria-invalid={Boolean(errors.message)}
+            className={fieldClass(Boolean(errors.message), 'resize-none')}
             placeholder="Escribe tu mensaje aquí..."
           />
-          {errors.message && (
-            <p className="text-sm text-red-500 dark:text-red-400">
-              {errors.message}
-            </p>
-          )}
+          {errors.message && <p className={errorClass}>{errors.message}</p>}
         </div>
 
         {/* Submit Button */}
-        <div className="pt-4">
-          <button
-            type="submit"
-            disabled={loading}
-            className="w-full bg-orange-500 hover:bg-orange-600 dark:bg-orange-500 dark:hover:bg-orange-600 text-white font-semibold text-base h-12 rounded-xl shadow-md hover:shadow-lg transition-all duration-200 flex items-center justify-center gap-2 disabled:opacity-70 disabled:cursor-not-allowed disabled:hover:bg-orange-500 dark:disabled:hover:bg-orange-500"
-          >
-            {loading ? (
-              <>
-                <svg
-                  className="animate-spin h-5 w-5 text-white"
-                  xmlns="http://www.w3.org/2000/svg"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                >
-                  <circle
-                    className="opacity-25"
-                    cx="12"
-                    cy="12"
-                    r="10"
-                    stroke="currentColor"
-                    strokeWidth="4"
-                  ></circle>
-                  <path
-                    className="opacity-75"
-                    fill="currentColor"
-                    d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
-                  ></path>
-                </svg>
-                <span>Enviando...</span>
-              </>
-            ) : (
-              'Enviar Mensaje'
-            )}
-          </button>
+        <div className="pt-3">
+          <PillButton type="submit" disabled={loading} fullWidthOnPhone>
+            {loading ? 'Enviando...' : 'Enviar Mensaje'}
+          </PillButton>
         </div>
       </form>
-    </motion.div>
+    </div>
   );
 }

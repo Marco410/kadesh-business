@@ -1,5 +1,11 @@
 import "./globals.css";
-import { Inter, Poppins } from "next/font/google";
+import {
+  Inter,
+  Inter_Tight,
+  Instrument_Serif,
+  JetBrains_Mono,
+  Poppins,
+} from "next/font/google";
 import ClientProviders from "./ClientProviders";
 import {
   FONT_SCALE_DEFAULT,
@@ -24,11 +30,38 @@ const inter = Inter({
   variable: "--font-inter",
 });
 
+// Poppins: v1 marketing pages that have not moved to brand v2 yet. Not preloaded, so pages on
+// v2 (the home) do not download it. Remove once nothing uses it (see DESIGN.md).
 const poppins = Poppins({
   subsets: ["latin"],
   weight: ["400", "700"],
   display: "swap",
+  preload: false,
   variable: "--font-poppins",
+});
+
+// Brand v2 (DESIGN.md): Inter Tight for display, Instrument Serif italic for one accent word,
+// JetBrains Mono for data/meta lines. Inter stays for body text.
+const interTight = Inter_Tight({
+  subsets: ["latin"],
+  display: "swap",
+  variable: "--font-inter-tight",
+});
+
+const instrumentSerif = Instrument_Serif({
+  subsets: ["latin"],
+  weight: "400",
+  style: "italic",
+  display: "swap",
+  variable: "--font-instrument-serif",
+});
+
+const jetbrainsMono = JetBrains_Mono({
+  subsets: ["latin"],
+  weight: "500",
+  display: "swap",
+  preload: false,
+  variable: "--font-jetbrains-mono",
 });
 
 const globalGeoJsonLd = {
@@ -175,7 +208,7 @@ export default function RootLayout({
         <script async src={ADSENSE_SCRIPT_SRC} crossOrigin="anonymous" />
       </head>
       <body
-        className={`${poppins.variable} ${inter.variable} font-sans bg-[#ffffff] dark:bg-[#121212] text-[#212121] dark:text-[#ffffff] transition-colors duration-200`}
+        className={`${poppins.variable} ${inter.variable} ${interTight.variable} ${instrumentSerif.variable} ${jetbrainsMono.variable} font-sans bg-[#ffffff] dark:bg-[#121212] text-[#212121] dark:text-[#ffffff] transition-colors duration-200`}
       >
         <noscript>
           <img

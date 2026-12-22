@@ -2,11 +2,11 @@
 
 import { Suspense, useMemo } from 'react';
 import { useSearchParams } from 'next/navigation';
-import { ErrorState } from "../shared";
 import BlogCard from "./BlogCard";
 import { PostFavoritesBatchProvider } from "./hooks/PostFavoritesBatch";
 import BlogCardSkeleton from "./BlogCardSkeleton";
 import EmptyBlogState from "./EmptyBlogState";
+import BlogErrorState from "./BlogErrorState";
 import { useBlogPosts } from "./hooks/useBlogPosts";
 import { BlogPost, PostWhereInput } from "./types";
 import { friendlyErrorText } from "kadesh/utils/errorText";
@@ -19,6 +19,8 @@ interface BlogSectionProps {
   initialPosts?: BlogPost[];
   initialCount?: number;
   initialCategory?: string | null;
+  /** The first post of page 1 leads as a wide card (blog index). */
+  featuredFirst?: boolean;
 }
 
 function PaginationButton({
@@ -41,10 +43,10 @@ function PaginationButton({
       disabled={disabled}
       aria-label={ariaLabel}
       aria-current={isActive ? 'page' : undefined}
-      className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg px-4 py-2 font-semibold transition-colors ${
+      className={`inline-flex h-11 min-w-11 items-center justify-center rounded-full px-4 font-k-display text-[0.92rem] font-semibold tabular-nums transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-45 ${
         isActive
-          ? 'bg-orange-500 text-white'
-          : 'bg-[#f5f5f5] text-[#212121] hover:bg-orange-500 hover:text-white disabled:cursor-not-allowed disabled:opacity-50 dark:bg-[#1e1e1e] dark:text-[#ffffff] dark:hover:bg-orange-500'
+          ? 'bg-k-ink text-k-on-ink'
+          : 'text-k-ink-body hover:bg-k-surface hover:text-k-ink'
       }`}
     >
       {children}
@@ -61,6 +63,7 @@ function BlogSectionContent({
   initialPosts = [],
   initialCount = 0,
   initialCategory = null,
+  featuredFirst = false,
 }: BlogSectionProps) {
   const searchParams = useSearchParams();
   const categoryUrl = searchParams.get('category');
@@ -126,7 +129,7 @@ function BlogSectionContent({
 
   if (error && posts.length === 0) {
     return (
-      <ErrorState
+      <BlogErrorState
         message={friendlyErrorText(error, 'Error desconocido al cargar los posts')}
         title="Error al cargar los posts"
       />
@@ -144,10 +147,17 @@ function BlogSectionContent({
         className={`${gridClassName} ${
           isPageLoading ? 'opacity-60' : ''
         }`}
+        aria-busy={isPageLoading || undefined}
       >
         <PostFavoritesBatchProvider postIds={posts.map((post) => post.id)}>
           {posts.map((post, index) => (
-            <BlogCard key={post.id} post={post} index={index} />
+            <BlogCard
+              key={post.id}
+              post={post}
+              index={index}
+              // The newest post leads page 1, across the whole grid.
+              featured={featuredFirst && currentPage === 1 && index === 0}
+            />
           ))}
         </PostFavoritesBatchProvider>
       </div>
@@ -155,8 +165,9 @@ function BlogSectionContent({
       {showPagination && totalPages > 1 && (
         <nav
           aria-label="Paginación del blog"
-          className="mt-12 flex flex-wrap items-center justify-center gap-2"
+          className="mt-12 flex justify-center"
         >
+          <div className="inline-flex max-w-full flex-wrap items-center justify-center gap-0.5 rounded-[1.6rem] bg-k-tile p-1">
           <PaginationButton
             onClick={previousPage}
             disabled={!hasPreviousPage || isPageLoading}
@@ -184,6 +195,7 @@ function BlogSectionContent({
           >
             Siguiente
           </PaginationButton>
+          </div>
         </nav>
       )}
     </>
@@ -197,6 +209,7 @@ export default function BlogSection({
   initialPosts = [],
   initialCount = 0,
   initialCategory = null,
+  featuredFirst = false,
 }: BlogSectionProps) {
   return (
     <Suspense
@@ -215,6 +228,7 @@ export default function BlogSection({
         initialPosts={initialPosts}
         initialCount={initialCount}
         initialCategory={initialCategory}
+        featuredFirst={featuredFirst}
       />
     </Suspense>
   );
