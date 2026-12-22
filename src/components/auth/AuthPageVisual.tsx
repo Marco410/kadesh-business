@@ -1,50 +1,48 @@
-"use client";
+import { Location01Icon, Tick02Icon } from "@hugeicons/core-free-icons";
+import { DataChip, DeviceFrame, MediaStage } from "kadesh/components/brand";
+import { HOME_SHOTS } from "kadesh/components/home/images";
 
-import { motion } from "framer-motion";
-import ProductDemoCard from "kadesh/components/shared/ProductDemoCard";
-
+/**
+ * Product on stage next to the auth forms (desktop only): the real extraction screenshot in a
+ * laptop frame with two data chips that are true of it (DESIGN.md → MediaStage). Same capture
+ * and chips as the home hero, so signing up continues what the visitor just saw.
+ */
 export default function AuthPageVisual() {
+  const shot = HOME_SHOTS.extraction;
   return (
-    <div className="absolute inset-0 flex flex-col items-center justify-center overflow-hidden bg-gradient-to-br from-orange-600 via-orange-500 to-orange-700 dark:from-[#121212] dark:via-[#1a1a1a] dark:to-[#0d0d0d]">
-      <div className="pointer-events-none absolute inset-0 overflow-hidden">
-        <div className="absolute top-1/4 -left-16 h-64 w-64 rounded-full bg-white/10 blur-3xl" />
-        <div className="absolute bottom-1/4 -right-16 h-72 w-72 rounded-full bg-orange-300/20 blur-3xl dark:bg-orange-500/10" />
-      </div>
-
-      <div
-        className="pointer-events-none absolute inset-0 opacity-[0.04] dark:opacity-[0.07]"
-        style={{
-          backgroundImage: `
-            linear-gradient(rgba(255,255,255,0.8) 1px, transparent 1px),
-            linear-gradient(90deg, rgba(255,255,255,0.8) 1px, transparent 1px)
-          `,
-          backgroundSize: "48px 48px",
-        }}
-      />
-
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.6, ease: "easeOut" }}
-        className="relative z-10 mb-8 max-w-sm px-8 text-center"
-      >
-        <h1 className="text-xl font-bold text-white sm:text-2xl">
+    <MediaStage padding="flush" className="flex h-full flex-col justify-center px-10 py-14 xl:px-14">
+      <div className="max-w-[30rem]">
+        <p className="font-k-display text-[1.9rem] font-bold leading-[1.05] tracking-[-0.03em] text-white text-balance">
           Leads B2B desde Google Maps
-        </h1>
-        <p className="mt-2 text-sm text-white/80 sm:text-base">
+        </p>
+        <p className="mt-3 text-base leading-relaxed text-white/70 text-pretty">
           Elige ubicación, categoría y radio. Los datos se sincronizan con tu CRM.
         </p>
-      </motion.div>
+      </div>
 
-      <motion.div
-        initial={{ opacity: 0, y: 24 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.7, delay: 0.15, ease: "easeOut" }}
-        className="relative z-10 w-full max-w-md px-6 pb-10 sm:px-8"
-      >
-        <div className="absolute -inset-4 rounded-[2rem] bg-white/10 blur-2xl dark:bg-orange-500/10" />
-        <ProductDemoCard />
-      </motion.div>
-    </div>
+      <div className="relative mt-10 pb-8 pt-8">
+        <DeviceFrame
+          variant="laptop"
+          src={shot.src}
+          alt={shot.alt}
+          width={shot.width}
+          height={shot.height}
+          sizes="(min-width: 1440px) 40rem, 45vw"
+        />
+        <DataChip
+          icon={Tick02Icon}
+          iconTone="ink"
+          value="18 leads nuevos"
+          label="Restaurantes en Morelia"
+          className="k-chip-in absolute -left-3 top-0"
+        />
+        <DataChip
+          icon={Location01Icon}
+          value="Radio de 2 km"
+          label="Tú eliges el punto en el mapa"
+          className="k-chip-in absolute -right-3 bottom-0 [--k-chip-delay:160ms]"
+        />
+      </div>
+    </MediaStage>
   );
 }

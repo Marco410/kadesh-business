@@ -3,16 +3,23 @@
 import { useState, Suspense } from "react";
 import { useSearchParams, useRouter, usePathname } from "next/navigation";
 import { Tabs, Tab } from "@heroui/tabs";
-import Logo from "kadesh/components/shared/Logo";
 import { HugeiconsIcon } from "@hugeicons/react";
-import {
-  EyeIcon,
-  ViewOffIcon,
-  Tick02Icon,
-} from "@hugeicons/core-free-icons";
+import { EyeIcon, ViewOffIcon } from "@hugeicons/core-free-icons";
 import Link from "next/link";
-import AuthPageVisual from "kadesh/components/auth/AuthPageVisual";
-import { AUTH_LINK_CLASS } from "kadesh/components/auth/AuthShell";
+import AuthShell, {
+  AUTH_ERROR_CLASS,
+  AUTH_EYE_BUTTON_CLASS,
+  AUTH_INPUT_CLASS,
+  AUTH_LABEL_CLASS,
+  AUTH_LINK_CLASS,
+  AUTH_NOTICE_CLASS,
+  AUTH_REQUIRED_CLASS,
+  AUTH_SPINNER_CLASS,
+  AUTH_SUBMIT_CLASS,
+  AUTH_SUCCESS_CLASS,
+  AUTH_TITLE_CLASS,
+} from "kadesh/components/auth/AuthShell";
+import { Accent, BrandScope, PillButton } from "kadesh/components/brand";
 import { Routes } from "kadesh/core/routes";
 import {
   SESSION_ENDED_PARAM,
@@ -129,543 +136,370 @@ function LoginPageContent() {
 
   const passwordStrength = getRegisterPasswordStrength(registerPassword);
 
-  return (
-    <div className="min-h-screen flex bg-[#f5f5f5] dark:bg-[#0a0a0a] relative">
-      {/* Panel visual del sistema - Mobile: fondo con blur */}
-      <div className="lg:hidden fixed inset-0 w-full h-full z-0">
-        <AuthPageVisual />
-        <div className="absolute inset-0 bg-black/50" aria-hidden />
-      </div>
+  const isRegister = selectedTab === "register";
 
-      {/* Panel visual del sistema - Desktop: lado izquierdo */}
-      <div className="hidden lg:flex lg:w-1/2 relative overflow-hidden min-h-screen">
-        <AuthPageVisual />
-      </div>
+  const spinnerLabel = (label: string) => (
+    <span className="inline-flex items-center gap-2.5">
+      <span aria-hidden className={AUTH_SPINNER_CLASS} />
+      {label}
+    </span>
+  );
 
-      {/* Right side - Form */}
-      <div className="w-full lg:w-1/2 flex flex-col items-center justify-center p-6 sm:p-8 lg:p-12 relative z-10 bg-gradient-to-b from-orange-300 to-orange-50/70 dark:bg-transparent">
-        <div className="w-full max-w-md">
-          {/* Logo */}
-          <div className="flex justify-center mb-10">
-            <Logo size={72} />
-          </div>
-
-          {/* Card Container */}
-          <div className="bg-white dark:bg-[#1e1e1e] rounded-2xl shadow-lg dark:shadow-2xl p-6 sm:p-8 border border-[#e0e0e0] dark:border-[#3a3a3a]">
-            {/* Tabs */}
-            <Tabs
-              selectedKey={selectedTab}
-              onSelectionChange={(key) => {
-                const tab = key as string;
-                setSelectedTab(tab);
-                setSuccessMessage("");
-                setGoogleError("");
-                updateUrlForTab(tab);
-              }}
-              className="w-full"
-              classNames={{
-                tabList:
-                  "w-full bg-[#f5f5f5] dark:bg-[#2a2a2a] rounded-lg p-1 gap-1",
-                tab: "flex-1 text-sm font-semibold rounded-md transition-all duration-200 data-[selected=true]:bg-orange-500 dark:data-[selected=true]:bg-orange-500 data-[selected=true]:text-white dark:data-[selected=true]:text-white data-[hover=true]:bg-[#e8e8e8] dark:data-[hover=true]:bg-[#353535] data-[selected=false]:text-[#616161] dark:data-[selected=false]:text-[#b0b0b0]",
-                tabContent:
-                  "data-[selected=true]:!text-white dark:data-[selected=true]:!text-white data-[selected=false]:text-[#616161] dark:data-[selected=false]:text-[#b0b0b0]",
-                panel: "mt-6",
-              }}
-            >
-              <Tab key="login" title="Iniciar Sesión">
-                <form
-                  onSubmit={(e) => {
-                    setSuccessMessage("");
-                    setGoogleError("");
-                    handleLogin(e, loginEmail, loginPassword);
-                  }}
-                  className="space-y-5"
-                >
-                  {successMessage && (
-                    <div className="p-4 rounded-xl bg-green-50 dark:bg-green-900/30 border border-green-200 dark:border-green-800 text-green-700 dark:text-green-300 text-sm font-medium">
-                      {successMessage}
-                    </div>
-                  )}
-                  {sessionEndedNotice && !loginError && (
-                    <div
-                      role="status"
-                      className="p-4 rounded-xl bg-amber-50 dark:bg-amber-900/30 border border-amber-200 dark:border-amber-800 text-amber-900 dark:text-amber-200 text-sm font-medium"
-                    >
-                      {sessionEndedNotice}
-                    </div>
-                  )}
-                  {loginError && (
-                    <div className="p-4 rounded-xl bg-red-50 dark:bg-red-900/30 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-300 text-sm font-medium">
-                      {loginError}
-                    </div>
-                  )}
-                  {googleError && (
-                    <div className="p-4 rounded-xl bg-red-50 dark:bg-red-900/30 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-300 text-sm font-medium">
-                      {googleError}
-                    </div>
-                  )}
-
-                  <div className="space-y-2">
-                    <label
-                      htmlFor="login-email"
-                      className="block text-sm font-medium text-[#212121] dark:text-[#ffffff]"
-                    >
-                      Correo electrónico <span className="text-red-500">*</span>
-                    </label>
-                    <input
-                      id="login-email"
-                      type="email"
-                      placeholder="tu@kadesh.com.mx"
-                      value={loginEmail}
-                      onChange={(e) => setLoginEmail(e.target.value)}
-                      required
-                      className="w-full px-4 py-3 rounded-xl border border-[#e0e0e0] dark:border-[#3a3a3a] bg-white dark:bg-[#121212] text-[#212121] dark:text-[#ffffff] placeholder:text-[#616161] dark:placeholder:text-[#b0b0b0] focus:outline-none focus:ring-2 focus:ring-orange-500 dark:focus:ring-orange-400 focus:border-transparent transition-all"
-                    />
-                  </div>
-
-                  <div className="space-y-2">
-                    <div className="flex items-baseline justify-between gap-3">
-                      <label
-                        htmlFor="login-password"
-                        className="block text-sm font-medium text-[#212121] dark:text-[#ffffff]"
-                      >
-                        Contraseña <span className="text-red-500">*</span>
-                      </label>
-                      <Link
-                        href={Routes.auth.forgotPassword(loginEmail.trim() || undefined)}
-                        className={`${AUTH_LINK_CLASS} text-sm py-1`}
-                      >
-                        ¿Olvidaste tu contraseña?
-                      </Link>
-                    </div>
-                    <div className="relative">
-                      <input
-                        id="login-password"
-                        type={showLoginPassword ? "text" : "password"}
-                        placeholder="••••••••"
-                        value={loginPassword}
-                        onChange={(e) => setLoginPassword(e.target.value)}
-                        required
-                        className="w-full px-4 py-3 pr-12 rounded-xl border border-[#e0e0e0] dark:border-[#3a3a3a] bg-white dark:bg-[#121212] text-[#212121] dark:text-[#ffffff] placeholder:text-[#616161] dark:placeholder:text-[#b0b0b0] focus:outline-none focus:ring-2 focus:ring-orange-500 dark:focus:ring-orange-400 focus:border-transparent transition-all"
-                      />
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setShowLoginPassword((prev) => !prev)
-                        }
-                        className="absolute right-3 top-1/2 -translate-y-1/2 p-1 rounded-md text-[#616161] dark:text-[#b0b0b0] hover:text-[#212121] dark:hover:text-[#ffffff] hover:bg-[#f0f0f0] dark:hover:bg-[#2a2a2a] transition-colors focus:outline-none focus:ring-2 focus:ring-orange-500 focus:ring-offset-2 dark:focus:ring-offset-[#1e1e1e]"
-                        aria-label={
-                          showLoginPassword
-                            ? "Ocultar contraseña"
-                            : "Mostrar contraseña"
-                        }
-                      >
-                        <HugeiconsIcon
-                          icon={showLoginPassword ? ViewOffIcon : EyeIcon}
-                          className="size-5"
-                        />
-                      </button>
-                    </div>
-                  </div>
-
-                  <button
-                    type="submit"
-                    disabled={loginLoading}
-                    className="w-full bg-orange-500 hover:bg-orange-600 dark:bg-orange-500 dark:hover:bg-orange-600 text-white font-semibold text-base h-12 rounded-xl shadow-md hover:shadow-lg transition-all duration-200 flex items-center justify-center gap-2 disabled:opacity-70 disabled:cursor-not-allowed disabled:hover:bg-orange-500 dark:disabled:hover:bg-orange-500"
-                  >
-                    {loginLoading ? (
-                      <>
-                        <svg
-                          className="animate-spin h-5 w-5 text-white"
-                          xmlns="http://www.w3.org/2000/svg"
-                          fill="none"
-                          viewBox="0 0 24 24"
-                        >
-                          <circle
-                            className="opacity-25"
-                            cx="12"
-                            cy="12"
-                            r="10"
-                            stroke="currentColor"
-                            strokeWidth="4"
-                          ></circle>
-                          <path
-                            className="opacity-75"
-                            fill="currentColor"
-                            d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
-                          ></path>
-                        </svg>
-                        <span>Iniciando sesión...</span>
-                      </>
-                    ) : (
-                      "Iniciar Sesión"
-                    )}
-                  </button>
-
-                  <div className="relative my-6">
-                    <div className="absolute inset-0 flex items-center">
-                      <div className="w-full border-t border-[#e0e0e0] dark:border-[#3a3a3a]"></div>
-                    </div>
-                    <div className="relative flex justify-center text-sm">
-                      <span className="px-2 bg-white dark:bg-[#1e1e1e] text-[#616161] dark:text-[#b0b0b0]">
-                        O continúa con
-                      </span>
-                    </div>
-                  </div>
-
-                  <div
-                    ref={googleButtonRef}
-                    className="w-full min-h-[48px] flex items-center justify-center rounded-xl overflow-hidden [&>div]:!w-full [&>div]:!justify-center [&>div]:!min-h-[48px]"
-                    aria-label="Continuar con Google"
-                  />
-                  {googleLoading && (
-                    <p className="text-center text-sm text-[#616161] dark:text-[#b0b0b0]">
-                      Conectando con Google...
-                    </p>
-                  )}
-                  {/* googleError ya se muestra arriba del formulario. */}
-                </form>
-              </Tab>
-
-              <Tab key="register" title="Registrarse">
-                <form onSubmit={handleRegister} className="space-y-5">
-                  {registerError && (
-                    <div className="p-4 rounded-xl bg-red-50 dark:bg-red-900/30 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-300 text-sm font-medium">
-                      {registerError}
-                    </div>
-                  )}
-
-                  {/* 1. Correo — primero para reducir abandono */}
-                  <div className="space-y-2">
-                    <label
-                      htmlFor="register-email"
-                      className="block text-sm font-medium text-[#212121] dark:text-[#ffffff]"
-                    >
-                      Correo electrónico <span className="text-red-500">*</span>
-                    </label>
-                    <input
-                      id="register-email"
-                      type="email"
-                      placeholder="tu@kadesh.com.mx"
-                      value={registerEmail}
-                      onChange={(e) => setRegisterEmail(e.target.value)}
-                      required
-                      autoComplete="email"
-                      className="w-full px-4 py-3 rounded-xl border border-[#e0e0e0] dark:border-[#3a3a3a] bg-white dark:bg-[#121212] text-[#212121] dark:text-[#ffffff] placeholder:text-[#616161] dark:placeholder:text-[#b0b0b0] focus:outline-none focus:ring-2 focus:ring-orange-500 dark:focus:ring-orange-400 focus:border-transparent transition-all"
-                    />
-                  </div>
-
-                  {/* 2–3. Contraseñas + fortaleza */}
-                  <div className="space-y-2">
-                    <label
-                      htmlFor="register-password"
-                      className="block text-sm font-medium text-[#212121] dark:text-[#ffffff]"
-                    >
-                      Contraseña <span className="text-red-500">*</span>
-                    </label>
-                    <input
-                      id="register-password"
-                      type="password"
-                      placeholder="••••••••"
-                      value={registerPassword}
-                      onChange={(e) => setRegisterPassword(e.target.value)}
-                      required
-                      autoComplete="new-password"
-                      minLength={8}
-                      className="w-full px-4 py-3 rounded-xl border border-[#e0e0e0] dark:border-[#3a3a3a] bg-white dark:bg-[#121212] text-[#212121] dark:text-[#ffffff] placeholder:text-[#616161] dark:placeholder:text-[#b0b0b0] focus:outline-none focus:ring-2 focus:ring-orange-500 dark:focus:ring-orange-400 focus:border-transparent transition-all"
-                    />
-                    {registerPassword.length > 0 && (
-                      <div className="space-y-1.5 pt-0.5" aria-live="polite">
-                        <div className="flex gap-1" role="presentation">
-                          {[1, 2, 3].map((segment) => (
-                            <div
-                              key={segment}
-                              className={`h-1.5 flex-1 rounded-full transition-colors ${
-                                segment <= passwordStrength.filled
-                                  ? passwordStrength.barClass
-                                  : "bg-[#e8e8e8] dark:bg-[#333]"
-                              }`}
-                            />
-                          ))}
-                        </div>
-                        <p
-                          className={`text-xs font-medium ${
-                            passwordStrength.level === "weak"
-                              ? "text-red-600 dark:text-red-400"
-                              : passwordStrength.level === "medium"
-                                ? "text-amber-700 dark:text-amber-400"
-                                : "text-emerald-700 dark:text-emerald-400"
-                          }`}
-                        >
-                          {passwordStrength.label} — {passwordStrength.hint}
-                        </p>
-                      </div>
-                    )}
-                  </div>
-
-                  <div className="space-y-2">
-                    <label
-                      htmlFor="register-confirm-password"
-                      className="block text-sm font-medium text-[#212121] dark:text-[#ffffff]"
-                    >
-                      Confirmar contraseña{" "}
-                      <span className="text-red-500">*</span>
-                    </label>
-                    <input
-                      id="register-confirm-password"
-                      type="password"
-                      placeholder="••••••••"
-                      value={registerConfirmPassword}
-                      onChange={(e) =>
-                        setRegisterConfirmPassword(e.target.value)
-                      }
-                      required
-                      autoComplete="new-password"
-                      minLength={8}
-                      className="w-full px-4 py-3 rounded-xl border border-[#e0e0e0] dark:border-[#3a3a3a] bg-white dark:bg-[#121212] text-[#212121] dark:text-[#ffffff] placeholder:text-[#616161] dark:placeholder:text-[#b0b0b0] focus:outline-none focus:ring-2 focus:ring-orange-500 dark:focus:ring-orange-400 focus:border-transparent transition-all"
-                    />
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div className="space-y-2">
-                      <label
-                        htmlFor="register-name"
-                        className="block text-sm font-medium text-[#212121] dark:text-[#ffffff]"
-                      >
-                        Nombre <span className="text-red-500">*</span>
-                      </label>
-                      <input
-                        id="register-name"
-                        type="text"
-                        placeholder="Antonio"
-                        value={registerName}
-                        onChange={(e) => setRegisterName(e.target.value)}
-                        required
-                        autoComplete="given-name"
-                        className="w-full px-4 py-3 rounded-xl border border-[#e0e0e0] dark:border-[#3a3a3a] bg-white dark:bg-[#121212] text-[#212121] dark:text-[#ffffff] placeholder:text-[#616161] dark:placeholder:text-[#b0b0b0] focus:outline-none focus:ring-2 focus:ring-orange-500 dark:focus:ring-orange-400 focus:border-transparent transition-all"
-                      />
-                    </div>
-
-                    <div className="space-y-2">
-                      <label
-                        htmlFor="register-lastname"
-                        className="block text-sm font-medium text-[#212121] dark:text-[#ffffff]"
-                      >
-                        Apellido paterno <span className="text-red-500">*</span>
-                      </label>
-                      <input
-                        id="register-lastname"
-                        type="text"
-                        placeholder="Pérez"
-                        value={registerLastName}
-                        onChange={(e) => setRegisterLastName(e.target.value)}
-                        required
-                        autoComplete="family-name"
-                        className="w-full px-4 py-3 rounded-xl border border-[#e0e0e0] dark:border-[#3a3a3a] bg-white dark:bg-[#121212] text-[#212121] dark:text-[#ffffff] placeholder:text-[#616161] dark:placeholder:text-[#b0b0b0] focus:outline-none focus:ring-2 focus:ring-orange-500 dark:focus:ring-orange-400 focus:border-transparent transition-all"
-                      />
-                    </div>
-                  </div>
-
-                  <div className="space-y-2">
-                    <label
-                      htmlFor="register-company-name"
-                      className="block text-sm font-medium text-[#212121] dark:text-[#ffffff]"
-                    >
-                      Nombre de negocio <span className="text-red-500">*</span>
-                    </label>
-                    <input
-                      id="register-company-name"
-                      type="text"
-                      placeholder="Mi Empresa S.A. de C.V."
-                      value={registerCompanyName}
-                      onChange={(e) => setRegisterCompanyName(e.target.value)}
-                      required
-                      autoComplete="organization"
-                      className="w-full px-4 py-3 rounded-xl border border-[#e0e0e0] dark:border-[#3a3a3a] bg-white dark:bg-[#121212] text-[#212121] dark:text-[#ffffff] placeholder:text-[#616161] dark:placeholder:text-[#b0b0b0] focus:outline-none focus:ring-2 focus:ring-orange-500 dark:focus:ring-orange-400 focus:border-transparent transition-all"
-                    />
-                  </div>
-
-                  <div className="space-y-2">
-                    <label
-                      htmlFor="register-phone"
-                      className="block text-sm font-medium text-[#212121] dark:text-[#ffffff]"
-                    >
-                      Teléfono <span className="text-[#9e9e9e] font-normal">(opcional)</span>
-                    </label>
-                    <input
-                      id="register-phone"
-                      type="tel"
-                      placeholder="+52 55 1234 5678"
-                      value={registerPhone}
-                      onChange={(e) => setRegisterPhone(e.target.value)}
-                      autoComplete="tel"
-                      className="w-full px-4 py-3 rounded-xl border border-[#e0e0e0] dark:border-[#3a3a3a] bg-white dark:bg-[#121212] text-[#212121] dark:text-[#ffffff] placeholder:text-[#616161] dark:placeholder:text-[#b0b0b0] focus:outline-none focus:ring-2 focus:ring-orange-500 dark:focus:ring-orange-400 focus:border-transparent transition-all"
-                    />
-                  </div>
-
-                  {/* Código referido colapsable */}
-                  <div className="space-y-2">
-                    {!showReferralField ? (
-                      <button
-                        type="button"
-                        onClick={() => setShowReferralField(true)}
-                        className="text-sm text-orange-600 dark:text-orange-400 font-medium hover:underline underline-offset-2 text-left w-full"
-                      >
-                        ¿Tienes un código de referido?{" "}
-                        <span className="text-[#616161] dark:text-[#9e9e9e] font-normal">
-                          Haz clic para agregarlo
-                        </span>
-                      </button>
-                    ) : (
-                      <>
-                        <div className="flex items-center justify-between gap-2">
-                          <label
-                            htmlFor="register-referral"
-                            className="block text-sm font-medium text-[#212121] dark:text-[#ffffff]"
-                          >
-                            Código de referido{" "}
-                            <span className="text-[#9e9e9e] font-normal">(opcional)</span>
-                          </label>
-                          {!referralCodeFromUrl && (
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setShowReferralField(false);
-                                setRegisterReferralCode("");
-                              }}
-                              className="text-xs text-[#9e9e9e] hover:text-[#616161] dark:hover:text-[#bdbdbd] shrink-0"
-                            >
-                              Ocultar
-                            </button>
-                          )}
-                        </div>
-                        <input
-                          id="register-referral"
-                          type="text"
-                          placeholder="Ej: KBC124"
-                          value={registerReferralCode ?? ""}
-                          onChange={(e) => setRegisterReferralCode(e.target.value)}
-                          className="w-full px-4 py-3 rounded-xl border border-[#e0e0e0] dark:border-[#3a3a3a] bg-white dark:bg-[#121212] text-[#212121] dark:text-[#ffffff] placeholder:text-[#616161] dark:placeholder:text-[#b0b0b0] focus:outline-none focus:ring-2 focus:ring-orange-500 dark:focus:ring-orange-400 focus:border-transparent transition-all"
-                        />
-                      </>
-                    )}
-                  </div>
-
-                  <div className="space-y-2">
-                    <button
-                      type="submit"
-                      disabled={registerLoading}
-                      className="w-full bg-orange-500 hover:bg-orange-600 dark:bg-orange-500 dark:hover:bg-orange-600 text-white font-semibold text-base min-h-12 py-3 rounded-xl shadow-md hover:shadow-lg transition-all duration-200 flex items-center justify-center gap-2 disabled:opacity-70 disabled:cursor-not-allowed disabled:hover:bg-orange-500 dark:disabled:hover:bg-orange-500"
-                    >
-                      {registerLoading ? (
-                        <>
-                          <svg
-                            className="animate-spin h-5 w-5 text-white shrink-0"
-                            xmlns="http://www.w3.org/2000/svg"
-                            fill="none"
-                            viewBox="0 0 24 24"
-                          >
-                            <circle
-                              className="opacity-25"
-                              cx="12"
-                              cy="12"
-                              r="10"
-                              stroke="currentColor"
-                              strokeWidth="4"
-                            ></circle>
-                            <path
-                              className="opacity-75"
-                              fill="currentColor"
-                              d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
-                            ></path>
-                          </svg>
-                          <span>Creando tu cuenta…</span>
-                        </>
-                      ) : (
-                        <>
-                          Crear cuenta gratis
-                          <span aria-hidden>→</span>
-                        </>
-                      )}
-                    </button>
-                    <div className="mt-4 border-t border-[#f0f0f0] pt-4 dark:border-[#2a2a2a]">
-                      <p
-                        id="register-trust-strip-label"
-                        className="mb-2.5 text-center text-[11px] text-[#8a8a8a] dark:text-[#6b6b6b]"
-                      >
-                        Incluido al registrarte
-                      </p>
-                      <ul
-                        className="flex flex-col items-center gap-2 sm:flex-row sm:flex-wrap sm:justify-center sm:gap-y-1.5 sm:px-0"
-                        aria-labelledby="register-trust-strip-label"
-                      >
-                        {REGISTER_TRUST_POINTS.map((label, i) => (
-                          <li
-                            key={label}
-                            className="flex max-w-[min(100%,20rem)] items-center justify-center gap-1.5 text-center text-xs leading-snug text-[#525252] dark:text-[#b8b8b8] sm:max-w-none sm:text-left"
-                          >
-                            {i > 0 ? (
-                              <span
-                                aria-hidden
-                                className="hidden shrink-0 px-2.5 text-base leading-none text-[#d4d4d4] dark:text-[#404040] sm:inline"
-                              >
-                                ·
-                              </span>
-                            ) : null}
-                            <HugeiconsIcon
-                              icon={Tick02Icon}
-                              size={14}
-                              className="shrink-0 text-orange-500 dark:text-orange-400"
-                              aria-hidden
-                            />
-                            <span>{label}</span>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  </div>
-
-                  <div className="relative my-6">
-                    <div className="absolute inset-0 flex items-center">
-                      <div className="w-full border-t border-[#e0e0e0] dark:border-[#3a3a3a]"></div>
-                    </div>
-                    <div className="relative flex justify-center text-sm">
-                      <span className="px-3  text-[#616161] dark:text-[#b0b0b0] font-medium">
-                        O continúa con
-                      </span>
-                    </div>
-                  </div>
-
-                  <div
-                    ref={googleButtonRef}
-                    className="w-full min-h-[48px] flex items-center justify-center rounded-xl overflow-hidden [&>div]:!w-full [&>div]:!justify-center [&>div]:!min-h-[48px]"
-                    aria-label="Continuar con Google"
-                  />
-                  {googleLoading && (
-                    <p className="text-center text-sm text-[#616161] dark:text-[#b0b0b0]">
-                      Conectando con Google...
-                    </p>
-                  )}
-                  {googleError && (
-                    <div className="p-4 rounded-xl bg-red-50 dark:bg-red-900/30 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-300 text-sm font-medium">
-                      {googleError}
-                    </div>
-                  )}
-                </form>
-              </Tab>
-            </Tabs>
-          </div>
-        </div>
-      </div>
+  const divider = (
+    <div className="flex items-center gap-3 text-sm text-k-ink-muted">
+      <span aria-hidden className="h-px flex-1 bg-k-line" />
+      O continúa con
+      <span aria-hidden className="h-px flex-1 bg-k-line" />
     </div>
+  );
+
+  return (
+    <AuthShell>
+      <h1 className={AUTH_TITLE_CLASS}>
+        {isRegister ? (
+          <>
+            Crea tu cuenta <Accent>gratis.</Accent>
+          </>
+        ) : (
+          <>
+            Bienvenido de <Accent>vuelta.</Accent>
+          </>
+        )}
+      </h1>
+
+      <Tabs
+        selectedKey={selectedTab}
+        onSelectionChange={(key) => {
+          const tab = key as string;
+          setSelectedTab(tab);
+          setSuccessMessage("");
+          setGoogleError("");
+          updateUrlForTab(tab);
+        }}
+        className="mt-7 w-full"
+        classNames={{
+          base: "w-full",
+          tabList: "w-full gap-1 rounded-full bg-k-tile p-1",
+          tab: "h-11 flex-1 rounded-full px-4 font-k-display text-[0.95rem] font-semibold tracking-[-0.01em] data-[hover-unselected=true]:opacity-100",
+          cursor: "rounded-full! bg-k-ink! shadow-none!",
+          tabContent:
+            "text-k-ink-muted group-data-[hover-unselected=true]:text-k-ink group-data-[selected=true]:text-k-on-ink!",
+          panel: "mt-7 px-0 py-0",
+        }}
+      >
+        <Tab key="login" title="Iniciar Sesión">
+          <form
+            onSubmit={(e) => {
+              setSuccessMessage("");
+              setGoogleError("");
+              handleLogin(e, loginEmail, loginPassword);
+            }}
+            className="space-y-5"
+          >
+            {successMessage && <div className={AUTH_SUCCESS_CLASS}>{successMessage}</div>}
+            {sessionEndedNotice && !loginError && (
+              <div role="status" className={AUTH_NOTICE_CLASS}>
+                {sessionEndedNotice}
+              </div>
+            )}
+            {loginError && <div className={AUTH_ERROR_CLASS}>{loginError}</div>}
+            {googleError && <div className={AUTH_ERROR_CLASS}>{googleError}</div>}
+
+            <div className="space-y-2">
+              <label htmlFor="login-email" className={AUTH_LABEL_CLASS}>
+                Correo electrónico <span className={AUTH_REQUIRED_CLASS}>*</span>
+              </label>
+              <input
+                id="login-email"
+                type="email"
+                placeholder="tu@kadesh.com.mx"
+                value={loginEmail}
+                onChange={(e) => setLoginEmail(e.target.value)}
+                required
+                className={AUTH_INPUT_CLASS}
+              />
+            </div>
+
+            <div className="space-y-2">
+              <div className="flex items-baseline justify-between gap-3">
+                <label htmlFor="login-password" className={AUTH_LABEL_CLASS}>
+                  Contraseña <span className={AUTH_REQUIRED_CLASS}>*</span>
+                </label>
+                <Link
+                  href={Routes.auth.forgotPassword(loginEmail.trim() || undefined)}
+                  className={`${AUTH_LINK_CLASS} py-1 text-sm`}
+                >
+                  ¿Olvidaste tu contraseña?
+                </Link>
+              </div>
+              <div className="relative">
+                <input
+                  id="login-password"
+                  type={showLoginPassword ? "text" : "password"}
+                  placeholder="••••••••"
+                  value={loginPassword}
+                  onChange={(e) => setLoginPassword(e.target.value)}
+                  required
+                  className={`${AUTH_INPUT_CLASS} pr-13`}
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowLoginPassword((prev) => !prev)}
+                  className={AUTH_EYE_BUTTON_CLASS}
+                  aria-label={showLoginPassword ? "Ocultar contraseña" : "Mostrar contraseña"}
+                >
+                  <HugeiconsIcon icon={showLoginPassword ? ViewOffIcon : EyeIcon} className="size-5" />
+                </button>
+              </div>
+            </div>
+
+            <PillButton type="submit" disabled={loginLoading} className={`${AUTH_SUBMIT_CLASS} mt-2`}>
+              {loginLoading ? spinnerLabel("Iniciando sesión...") : "Iniciar Sesión"}
+            </PillButton>
+
+            <div className="pt-2">{divider}</div>
+
+            <div
+              ref={googleButtonRef}
+              className="flex min-h-[48px] w-full items-center justify-center overflow-hidden rounded-full [&>div]:!min-h-[48px] [&>div]:!w-full [&>div]:!justify-center"
+              aria-label="Continuar con Google"
+            />
+            {googleLoading && <p className="text-center text-sm text-k-ink-muted">Conectando con Google...</p>}
+            {/* googleError ya se muestra arriba del formulario. */}
+          </form>
+        </Tab>
+
+        <Tab key="register" title="Registrarse">
+          <form onSubmit={handleRegister} className="space-y-5">
+            {registerError && <div className={AUTH_ERROR_CLASS}>{registerError}</div>}
+
+            {/* 1. Correo — primero para reducir abandono */}
+            <div className="space-y-2">
+              <label htmlFor="register-email" className={AUTH_LABEL_CLASS}>
+                Correo electrónico <span className={AUTH_REQUIRED_CLASS}>*</span>
+              </label>
+              <input
+                id="register-email"
+                type="email"
+                placeholder="tu@kadesh.com.mx"
+                value={registerEmail}
+                onChange={(e) => setRegisterEmail(e.target.value)}
+                required
+                autoComplete="email"
+                className={AUTH_INPUT_CLASS}
+              />
+            </div>
+
+            {/* 2–3. Contraseñas + fortaleza */}
+            <div className="space-y-2">
+              <label htmlFor="register-password" className={AUTH_LABEL_CLASS}>
+                Contraseña <span className={AUTH_REQUIRED_CLASS}>*</span>
+              </label>
+              <input
+                id="register-password"
+                type="password"
+                placeholder="••••••••"
+                value={registerPassword}
+                onChange={(e) => setRegisterPassword(e.target.value)}
+                required
+                autoComplete="new-password"
+                minLength={8}
+                className={AUTH_INPUT_CLASS}
+              />
+              {registerPassword.length > 0 && (
+                <div className="space-y-1.5 pt-0.5" aria-live="polite">
+                  <div className="flex gap-1" role="presentation">
+                    {[1, 2, 3].map((segment) => (
+                      <div
+                        key={segment}
+                        className={`h-1.5 flex-1 rounded-full transition-colors ${
+                          segment <= passwordStrength.filled ? passwordStrength.barClass : "bg-k-line"
+                        }`}
+                      />
+                    ))}
+                  </div>
+                  <p
+                    className={`text-xs font-medium ${
+                      passwordStrength.level === "weak"
+                        ? "text-red-700 dark:text-red-400"
+                        : passwordStrength.level === "medium"
+                          ? "text-amber-800 dark:text-amber-400"
+                          : "text-emerald-700 dark:text-emerald-400"
+                    }`}
+                  >
+                    {passwordStrength.label} — {passwordStrength.hint}
+                  </p>
+                </div>
+              )}
+            </div>
+
+            <div className="space-y-2">
+              <label htmlFor="register-confirm-password" className={AUTH_LABEL_CLASS}>
+                Confirmar contraseña <span className={AUTH_REQUIRED_CLASS}>*</span>
+              </label>
+              <input
+                id="register-confirm-password"
+                type="password"
+                placeholder="••••••••"
+                value={registerConfirmPassword}
+                onChange={(e) => setRegisterConfirmPassword(e.target.value)}
+                required
+                autoComplete="new-password"
+                minLength={8}
+                className={AUTH_INPUT_CLASS}
+              />
+            </div>
+
+            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 sm:gap-4">
+              <div className="min-w-0 space-y-2">
+                <label htmlFor="register-name" className={AUTH_LABEL_CLASS}>
+                  Nombre <span className={AUTH_REQUIRED_CLASS}>*</span>
+                </label>
+                <input
+                  id="register-name"
+                  type="text"
+                  placeholder="Antonio"
+                  value={registerName}
+                  onChange={(e) => setRegisterName(e.target.value)}
+                  required
+                  autoComplete="given-name"
+                  className={AUTH_INPUT_CLASS}
+                />
+              </div>
+
+              <div className="min-w-0 space-y-2">
+                <label htmlFor="register-lastname" className={AUTH_LABEL_CLASS}>
+                  Apellido paterno <span className={AUTH_REQUIRED_CLASS}>*</span>
+                </label>
+                <input
+                  id="register-lastname"
+                  type="text"
+                  placeholder="Pérez"
+                  value={registerLastName}
+                  onChange={(e) => setRegisterLastName(e.target.value)}
+                  required
+                  autoComplete="family-name"
+                  className={AUTH_INPUT_CLASS}
+                />
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <label htmlFor="register-company-name" className={AUTH_LABEL_CLASS}>
+                Nombre de negocio <span className={AUTH_REQUIRED_CLASS}>*</span>
+              </label>
+              <input
+                id="register-company-name"
+                type="text"
+                placeholder="Mi Empresa S.A. de C.V."
+                value={registerCompanyName}
+                onChange={(e) => setRegisterCompanyName(e.target.value)}
+                required
+                autoComplete="organization"
+                className={AUTH_INPUT_CLASS}
+              />
+            </div>
+
+            <div className="space-y-2">
+              <label htmlFor="register-phone" className={AUTH_LABEL_CLASS}>
+                Teléfono <span className="font-normal text-k-ink-muted">(opcional)</span>
+              </label>
+              <input
+                id="register-phone"
+                type="tel"
+                placeholder="+52 55 1234 5678"
+                value={registerPhone}
+                onChange={(e) => setRegisterPhone(e.target.value)}
+                autoComplete="tel"
+                className={AUTH_INPUT_CLASS}
+              />
+            </div>
+
+            {/* Código referido colapsable */}
+            <div className="space-y-2">
+              {!showReferralField ? (
+                <button
+                  type="button"
+                  onClick={() => setShowReferralField(true)}
+                  className="w-full rounded-sm text-left text-sm font-medium text-k-ink"
+                >
+                  <span className="underline decoration-k-ink/35 decoration-[1.5px] underline-offset-[3px] hover:decoration-k-ink">
+                    ¿Tienes un código de referido?
+                  </span>{" "}
+                  <span className="font-normal text-k-ink-muted">Haz clic para agregarlo</span>
+                </button>
+              ) : (
+                <>
+                  <div className="flex items-center justify-between gap-2">
+                    <label htmlFor="register-referral" className={AUTH_LABEL_CLASS}>
+                      Código de referido <span className="font-normal text-k-ink-muted">(opcional)</span>
+                    </label>
+                    {!referralCodeFromUrl && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setShowReferralField(false);
+                          setRegisterReferralCode("");
+                        }}
+                        className="shrink-0 rounded-sm text-xs text-k-ink-muted transition-colors hover:text-k-ink"
+                      >
+                        Ocultar
+                      </button>
+                    )}
+                  </div>
+                  <input
+                    id="register-referral"
+                    type="text"
+                    placeholder="Ej: KBC124"
+                    value={registerReferralCode ?? ""}
+                    onChange={(e) => setRegisterReferralCode(e.target.value)}
+                    className={AUTH_INPUT_CLASS}
+                  />
+                </>
+              )}
+            </div>
+
+            <div className="space-y-4 pt-2">
+              <PillButton type="submit" disabled={registerLoading} className={AUTH_SUBMIT_CLASS}>
+                {registerLoading ? spinnerLabel("Creando tu cuenta…") : "Crear cuenta gratis"}
+              </PillButton>
+              <div className="text-center">
+                <p id="register-trust-strip-label" className="mb-1.5 text-xs text-k-ink-muted">
+                  Incluido al registrarte
+                </p>
+                {/* Mono micro-meta, as `MonoMeta` (which does not forward aria props). */}
+                <ul
+                  aria-labelledby="register-trust-strip-label"
+                  className="flex flex-wrap justify-center gap-x-4 gap-y-1 font-k-mono text-[0.72rem] uppercase leading-relaxed tracking-[0.06em] text-k-ink-muted"
+                >
+                  {REGISTER_TRUST_POINTS.map((label) => (
+                    <li key={label}>{label}</li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+
+            <div className="pt-1">{divider}</div>
+
+            <div
+              ref={googleButtonRef}
+              className="flex min-h-[48px] w-full items-center justify-center overflow-hidden rounded-full [&>div]:!min-h-[48px] [&>div]:!w-full [&>div]:!justify-center"
+              aria-label="Continuar con Google"
+            />
+            {googleLoading && <p className="text-center text-sm text-k-ink-muted">Conectando con Google...</p>}
+            {googleError && <div className={AUTH_ERROR_CLASS}>{googleError}</div>}
+          </form>
+        </Tab>
+      </Tabs>
+    </AuthShell>
   );
 }
 
 function LoginPageFallback() {
   return (
-    <div className="min-h-screen flex bg-[#f5f5f5] dark:bg-[#0a0a0a] relative items-center justify-center">
-      <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-orange-500" />
-    </div>
+    <BrandScope product="negocios" className="flex min-h-dvh items-center justify-center">
+      <div className="size-10 animate-spin rounded-full border-2 border-k-ink border-b-transparent" />
+    </BrandScope>
   );
 }
 

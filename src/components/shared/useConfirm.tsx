@@ -9,7 +9,7 @@ export type ConfirmOptions = {
   message: string;
   confirmText?: string;
   cancelText?: string;
-  /** Red for actions that remove or cannot be undone (the default); blue otherwise. */
+  /** `danger` (default): red tile and red confirm, for actions that remove or cannot be undone. `neutral`: gray tile, ink confirm. */
   tone?: "danger" | "neutral";
 };
 
