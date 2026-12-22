@@ -13,9 +13,8 @@ import {
   type SubscriptionRenewalResponse,
 } from "kadesh/components/profile/sales/queries";
 import { ADMIN_COMPANY_BILLING_QUERY } from "../../clients-queries";
+import { AdminButton } from "../../../ui";
 
-const button =
-  "h-9 rounded-full border border-dash-line px-3.5 text-sm font-semibold text-dash-ink hover:border-orange-300 disabled:opacity-50 cursor-pointer";
 
 /**
  * Platform admin controls for a paid Stripe plan: cancel at period end, cancel now, or resume.
@@ -110,22 +109,17 @@ export default function SubscriptionAdminActions({
       </p>
       <div className="flex flex-wrap gap-2">
         {cancelAtPeriodEnd ? (
-          <button type="button" className={button} onClick={resume} disabled={busy || loading}>
+          <AdminButton variant="outline" size="sm" onClick={resume} disabled={busy || loading}>
             Reanudar
-          </button>
+          </AdminButton>
         ) : (
-          <button type="button" className={button} onClick={cancelAtEnd} disabled={busy || loading}>
+          <AdminButton variant="outline" size="sm" onClick={cancelAtEnd} disabled={busy || loading}>
             Cancelar al fin del periodo
-          </button>
+          </AdminButton>
         )}
-        <button
-          type="button"
-          className={`${button} text-red-700 dark:text-red-400 hover:border-red-300`}
-          onClick={cancelNow}
-          disabled={busy}
-        >
+        <AdminButton variant="danger-outline" size="sm" onClick={cancelNow} disabled={busy}>
           Cancelar ahora
-        </button>
+        </AdminButton>
       </div>
       {confirmDialog}
     </div>

@@ -11,12 +11,13 @@ import {
   Delete02Icon,
   EyeIcon,
   FlashIcon,
+  Settings02Icon,
   ViewOffIcon,
   WhatsappIcon,
 } from "@hugeicons/core-free-icons";
 import { sileo } from "sileo";
 import { formatDateShort } from "kadesh/utils/format-date";
-import FeatureBetaBadge from "kadesh/components/profile/sales/planes/FeatureBetaBadge";
+import { ToneIcon } from "kadesh/components/app-shell";
 import { useApplyOnKeyChange } from "kadesh/utils/useApplyOnKeyChange";
 import { skipPollWhenHidden } from "kadesh/utils/pageVisibility";
 import {
@@ -36,15 +37,39 @@ import {
 import { WhatsAppChatImportSection } from "./WhatsAppChatImportSection";
 import { WhatsAppConnectWizard } from "./WhatsAppConnectWizard";
 import { friendlyErrorText } from "kadesh/utils/errorText";
-
-const INPUT_CLASS =
-  "w-full px-4 py-3 rounded-lg border border-dash-line bg-dash-surface text-dash-ink placeholder:text-[#616161] dark:placeholder:text-[#b0b0b0] focus:outline-none focus:ring-2 focus:ring-orange-500 dark:focus:ring-orange-400 focus:border-transparent transition-all disabled:opacity-60 disabled:cursor-not-allowed";
+import {
+  CARD_TITLE_CLASS,
+  CARD_TITLE_ROW_CLASS,
+  CODE_CLASS,
+  CONFIG_CARD_CLASS,
+  CONNECTION_TONE,
+  DANGER_PILL_CLASS,
+  DANGER_TEXT_BUTTON_CLASS,
+  FORM_LABEL_CLASS,
+  GHOST_PILL_CLASS,
+  INPUT_CLASS,
+  MINI_ICON_BUTTON_CLASS,
+  SECRET_TOGGLE_CLASS,
+  SECTION_TONE,
+  SMALL_GHOST_PILL_CLASS,
+  SPINNER_CLASS,
+  inkPillClass,
+  noticeClass,
+  toneChipClass,
+  type ConnectionState,
+} from "./whatsappStyles";
 
 export interface WhatsAppConfigTabProps {
   companyId: string | null;
-  /** El plan actual marca WhatsApp en beta. */
-  beta?: boolean;
 }
+
+/** Status pill of the connection (the page title already carries the Beta tag). */
+const CONNECTION_LABEL: Record<ConnectionState, string> = {
+  connected: "Conectado",
+  pending: "Pendiente de Meta",
+  error: "Con error",
+  off: "Sin conectar",
+};
 
 /** Botón pequeño para copiar un valor de la guía (URL del webhook, verify token, etc.). */
 function CopyButton({ value, label }: { value: string; label: string }) {
@@ -64,7 +89,7 @@ function CopyButton({ value, label }: { value: string; label: string }) {
     <button
       type="button"
       onClick={() => void handleCopy()}
-      className="inline-flex shrink-0 items-center rounded-md p-1 text-dash-muted transition-colors hover:bg-dash-hover hover:text-dash-ink"
+      className={MINI_ICON_BUTTON_CLASS}
       aria-label={copied ? `${label} copiado` : `Copiar ${label}`}
     >
       <HugeiconsIcon
@@ -77,15 +102,18 @@ function CopyButton({ value, label }: { value: string; label: string }) {
 
 function HealthRow({ ok, label, hint }: { ok: boolean; label: string; hint?: string }) {
   return (
-    <li className="flex items-start gap-2">
-      <HugeiconsIcon
-        icon={ok ? CheckmarkCircle02Icon : Alert02Icon}
-        size={16}
-        className={`mt-0.5 shrink-0 ${ok ? "text-emerald-600" : "text-amber-600"}`}
-      />
-      <span>
+    <li className="flex items-start gap-2.5">
+      <span
+        aria-hidden="true"
+        className={`mt-px grid size-5 shrink-0 place-items-center rounded-full ${
+          ok ? "bg-tint-green text-tint-green-fg" : "bg-tint-amber text-tint-amber-fg"
+        }`}
+      >
+        <HugeiconsIcon icon={ok ? CheckmarkCircle02Icon : Alert02Icon} size={13} />
+      </span>
+      <span className="text-dash-ink">
         {label}
-        {hint ? <span className="block text-xs opacity-80">{hint}</span> : null}
+        {hint ? <span className="mt-0.5 block text-xs text-dash-muted">{hint}</span> : null}
       </span>
     </li>
   );
@@ -98,10 +126,7 @@ const WAITING_ON_META_POLL_MS = 20_000;
  * Conectar WhatsApp Business (Cloud API de Meta) a la empresa: BYOK, cada empresa trae su
  * propia App de Meta. Mismo patrón de UI que AiSettingsSection (guardar / probar / quitar).
  */
-export function WhatsAppConfigTab({
-  companyId,
-  beta = false,
-}: WhatsAppConfigTabProps) {
+export function WhatsAppConfigTab({ companyId }: WhatsAppConfigTabProps) {
   const { data, loading, refetch, startPolling, stopPolling } = useQuery<
     CompanyWhatsappSettingsResponse,
     CompanyWhatsappSettingsVariables
@@ -274,32 +299,42 @@ export function WhatsAppConfigTab({
 
   if (loading && !saved) {
     return (
-      <div className="flex items-center justify-center rounded-3xl border border-dash-line bg-dash-surface py-16">
-        <span className="size-8 animate-spin rounded-full border-2 border-orange-500 border-t-transparent" />
+      <div className={`${CONFIG_CARD_CLASS} flex items-center justify-center py-16`}>
+        <span className={`${SPINNER_CLASS} size-8`} />
       </div>
     );
   }
 
+  // Status pill: green when everything works, amber while waiting on Meta (template pending or
+  // no real message yet), red when the template was rejected or could not be created.
+  const connectionState: ConnectionState = !isConnected
+    ? "off"
+    : templateStatus === "rejected" || templateStatus === "none"
+      ? "error"
+      : waitingOnMeta
+        ? "pending"
+        : "connected";
+
   return (
-    <div className="rounded-3xl border border-dash-line bg-dash-surface p-6 shadow-sm sm:p-8">
-      <div className="flex items-start gap-3">
-        <span className="mt-0.5 flex size-10 shrink-0 items-center justify-center rounded-xl bg-[#25D366]/15 text-[#25D366]">
-          <HugeiconsIcon icon={WhatsappIcon} size={22} />
-        </span>
-        <div>
-          <h2 className="flex flex-wrap items-center gap-2 text-xl font-semibold text-dash-ink">
-            WhatsApp Business
-            {beta ? <FeatureBetaBadge /> : null}
-          </h2>
-          <p className="mt-1 max-w-2xl text-sm leading-relaxed text-dash-muted">
-            Conecta tu propia cuenta de WhatsApp Business (Cloud API de Meta) para mandar y
-            recibir mensajes con tus leads desde el CRM.
-          </p>
+    <div className="flex min-w-0 flex-col gap-4">
+      <section className={CONFIG_CARD_CLASS}>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className={CARD_TITLE_ROW_CLASS}>
+            <ToneIcon icon={WhatsappIcon} tone={SECTION_TONE} size="card" />
+            <h3 className={CARD_TITLE_CLASS}>Conexión con Meta</h3>
+          </div>
+          <span className={toneChipClass(CONNECTION_TONE[connectionState])}>
+            <span aria-hidden="true" className="size-[6px] shrink-0 rounded-full bg-current" />
+            {CONNECTION_LABEL[connectionState]}
+          </span>
         </div>
-      </div>
+        <p className="mt-3 max-w-2xl text-sm leading-relaxed text-dash-muted">
+          Conecta tu propia cuenta de WhatsApp Business (Cloud API de Meta) para mandar y
+          recibir mensajes con tus leads desde el CRM.
+        </p>
 
       {!isConnected && (
-        <div className="mt-5 flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-300">
+        <div className={`${noticeClass("amber")} mt-4`}>
           <HugeiconsIcon icon={Alert02Icon} size={18} className="mt-0.5 shrink-0" />
           <p className="leading-relaxed">
             <strong>Antes de conectar tu número:</strong> si ya lo usas en la app normal de
@@ -312,10 +347,16 @@ export function WhatsAppConfigTab({
       )}
 
       {isConnected && (
-        <div className="mt-5 flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300">
+        <div className={`${noticeClass("green", "center")} mt-4`}>
           <HugeiconsIcon icon={CheckmarkCircle02Icon} size={18} className="shrink-0" />
           <span>
-            Conectado{saved?.whatsappDisplayPhoneNumber ? ` — ${saved.whatsappDisplayPhoneNumber}` : ""}
+            Conectado
+            {saved?.whatsappDisplayPhoneNumber ? (
+              <>
+                {" — "}
+                <span className="font-k-mono tabular-nums">{saved.whatsappDisplayPhoneNumber}</span>
+              </>
+            ) : null}
             {saved?.whatsappConnectedAt
               ? ` (actualizado ${formatDateShort(saved.whatsappConnectedAt)})`
               : ""}
@@ -324,13 +365,7 @@ export function WhatsAppConfigTab({
       )}
 
       {isConnected && templateStatus !== "approved" && (
-        <div
-          className={`mt-3 flex items-start gap-2 rounded-xl border p-4 text-sm ${
-            templateStatus === "rejected"
-              ? "border-red-200 bg-red-50 text-red-700 dark:border-red-800 dark:bg-red-900/30 dark:text-red-300"
-              : "border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-300"
-          }`}
-        >
+        <div className={`${noticeClass(templateStatus === "rejected" ? "red" : "amber")} mt-3`}>
           <HugeiconsIcon icon={Alert02Icon} size={18} className="mt-0.5 shrink-0" />
           <p className="leading-relaxed">
             {templateStatus === "rejected" ? (
@@ -370,16 +405,15 @@ export function WhatsAppConfigTab({
       )}
 
       {formError && (
-        <div className="mt-5 rounded-xl border border-red-200 bg-red-50 p-4 text-sm font-medium text-red-700 dark:border-red-800 dark:bg-red-900/30 dark:text-red-300">
+        <div className={`${noticeClass("red", "block")} mt-4 font-medium`}>
           {formError}
         </div>
       )}
 
-
       {isConnected && (
-        <div className="mt-3 rounded-xl border border-dash-line p-4 text-sm">
-          <p className="font-semibold text-dash-ink">Estado de la conexión</p>
-          <ul className="mt-2 space-y-1.5 text-dash-muted">
+        <div className="mt-4 rounded-2xl border border-dash-line bg-dash-surface-2 p-4 text-sm">
+          <p className={CARD_TITLE_CLASS}>Estado de la conexión</p>
+          <ul className="mt-3 space-y-2">
             <HealthRow ok label="Conexión" />
             <HealthRow
               ok={Boolean(saved?.whatsappWebhookConfiguredAt)}
@@ -418,6 +452,43 @@ export function WhatsAppConfigTab({
         </div>
       )}
 
+      {isConnected && (
+        <div className="mt-4 flex justify-end">
+            {confirmClear ? (
+              <div className="flex flex-wrap items-center justify-end gap-2">
+                <span className="text-sm text-dash-muted">¿Quitar la conexión?</span>
+                <button
+                  type="button"
+                  onClick={() => void handleClear()}
+                  disabled={busy}
+                  className={DANGER_PILL_CLASS}
+                >
+                  Sí, quitar
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setConfirmClear(false)}
+                  disabled={busy}
+                  className={SMALL_GHOST_PILL_CLASS}
+                >
+                  Cancelar
+                </button>
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setConfirmClear(true)}
+                disabled={busy}
+                className={DANGER_TEXT_BUTTON_CLASS}
+              >
+                <HugeiconsIcon icon={Delete02Icon} size={16} />
+                Quitar conexión
+              </button>
+            )}
+        </div>
+      )}
+      </section>
+
       {companyId && (
         <WhatsAppConnectWizard
           companyId={companyId}
@@ -428,46 +499,15 @@ export function WhatsAppConfigTab({
         />
       )}
 
-      {isConnected && (
-        <div className="mt-6 text-right">
-            {confirmClear ? (
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="text-sm text-dash-muted">¿Quitar la conexión?</span>
-                <button
-                  type="button"
-                  onClick={() => void handleClear()}
-                  disabled={busy}
-                  className="rounded-lg bg-red-600 px-3 py-1.5 text-sm font-semibold text-white transition-colors hover:bg-red-700 disabled:opacity-60"
-                >
-                  Sí, quitar
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setConfirmClear(false)}
-                  disabled={busy}
-                  className="rounded-lg border border-dash-line px-3 py-1.5 text-sm font-medium text-dash-ink transition-colors hover:bg-dash-hover dark:text-[#e0e0e0]"
-                >
-                  Cancelar
-                </button>
-              </div>
-            ) : (
-              <button
-                type="button"
-                onClick={() => setConfirmClear(true)}
-                disabled={busy}
-                className="inline-flex items-center gap-1.5 text-sm font-medium text-red-600 hover:text-red-700 disabled:opacity-60 dark:text-red-400 dark:hover:text-red-300"
-              >
-                <HugeiconsIcon icon={Delete02Icon} size={16} />
-                Quitar conexión
-              </button>
-            )}
-        </div>
-      )}
-      <details className="mt-8 rounded-xl border border-dash-line p-4">
-        <summary className="cursor-pointer text-sm font-semibold text-dash-ink">Configuración manual (avanzado)</summary>
-      <div className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2">
+      <details className={`${CONFIG_CARD_CLASS} group`}>
+        <summary className="flex cursor-pointer list-none items-center gap-2 rounded-xl [&::-webkit-details-marker]:hidden">
+          <ToneIcon icon={Settings02Icon} tone="gray" size="card" />
+          <span className={`${CARD_TITLE_CLASS} flex-1`}>Configuración manual (avanzado)</span>
+          <span aria-hidden="true" className="font-k-mono text-sm text-dash-muted transition-transform group-open:rotate-45">+</span>
+        </summary>
+      <div className="mt-5 grid grid-cols-1 gap-5 sm:grid-cols-2">
         <div>
-          <label htmlFor="wa-phone-number-id" className="mb-2 block text-sm font-semibold text-dash-muted">
+          <label htmlFor="wa-phone-number-id" className={FORM_LABEL_CLASS}>
             Phone Number ID
           </label>
           <input
@@ -477,7 +517,7 @@ export function WhatsAppConfigTab({
             onChange={(e) => setPhoneNumberId(e.target.value)}
             disabled={busy}
             placeholder="Ej. 109876543210987"
-            className={INPUT_CLASS}
+            className={`${INPUT_CLASS} font-k-mono`}
           />
           <p className="mt-1.5 text-xs text-dash-muted">
             Tu App → WhatsApp → Configuración de la API, campo &quot;De&quot;.
@@ -485,7 +525,7 @@ export function WhatsAppConfigTab({
         </div>
 
         <div>
-          <label htmlFor="wa-waba-id" className="mb-2 block text-sm font-semibold text-dash-muted">
+          <label htmlFor="wa-waba-id" className={FORM_LABEL_CLASS}>
             WhatsApp Business Account ID
           </label>
           <input
@@ -495,7 +535,7 @@ export function WhatsAppConfigTab({
             onChange={(e) => setBusinessAccountId(e.target.value)}
             disabled={busy}
             placeholder="Ej. 123456789012345"
-            className={INPUT_CLASS}
+            className={`${INPUT_CLASS} font-k-mono`}
           />
           <p className="mt-1.5 text-xs text-dash-muted">
             Mismo panel, arriba a la derecha: &quot;ID de la cuenta de WhatsApp Business&quot;.
@@ -503,7 +543,7 @@ export function WhatsAppConfigTab({
         </div>
 
         <div>
-          <label htmlFor="wa-access-token" className="mb-2 block text-sm font-semibold text-dash-muted">
+          <label htmlFor="wa-access-token" className={FORM_LABEL_CLASS}>
             Access Token
           </label>
           <div className="relative">
@@ -528,7 +568,7 @@ export function WhatsAppConfigTab({
             <button
               type="button"
               onClick={() => setShowSecrets((prev) => !prev)}
-              className="absolute right-3 top-1/2 -translate-y-1/2 rounded-md p-1 text-dash-muted transition-colors hover:bg-[#f0f0f0] hover:text-dash-ink dark:hover:bg-[#2a2a2a]"
+              className={SECRET_TOGGLE_CLASS}
               aria-label={showSecrets ? "Ocultar" : "Mostrar"}
             >
               <HugeiconsIcon icon={showSecrets ? ViewOffIcon : EyeIcon} className="size-5" />
@@ -536,13 +576,13 @@ export function WhatsAppConfigTab({
           </div>
           <p className="mt-1.5 text-xs text-dash-muted">
             Configuración de la empresa → Usuarios del sistema → genera uno permanente con
-            los permisos <code>whatsapp_business_messaging</code> y{" "}
-            <code>whatsapp_business_management</code>. Déjalo vacío para conservar el actual.
+            los permisos <code className={CODE_CLASS}>whatsapp_business_messaging</code> y{" "}
+            <code className={CODE_CLASS}>whatsapp_business_management</code>. Déjalo vacío para conservar el actual.
           </p>
         </div>
 
         <div>
-          <label htmlFor="wa-app-secret" className="mb-2 block text-sm font-semibold text-dash-muted">
+          <label htmlFor="wa-app-secret" className={FORM_LABEL_CLASS}>
             App Secret
           </label>
           <input
@@ -567,16 +607,17 @@ export function WhatsAppConfigTab({
         </div>
       </div>
 
-      <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
+      <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center">
+        {/* Ink: the screen's one orange is «Conectar» in the guide. */}
         <button
           type="button"
           onClick={() => void persist()}
           disabled={busy || !isDirty}
-          className="inline-flex items-center justify-center gap-2 rounded-full dash-grad-accent px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:shadow-dash-accent-lift disabled:cursor-not-allowed disabled:opacity-60 shadow-dash-accent"
+          className={inkPillClass("lg")}
         >
           {saving ? (
             <>
-              <span className="size-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
+              <span className="size-4 animate-spin rounded-full border-2 border-current border-t-transparent motion-reduce:animate-none" />
               Guardando...
             </>
           ) : (
@@ -587,11 +628,11 @@ export function WhatsAppConfigTab({
           type="button"
           onClick={() => void handleTestConnection()}
           disabled={busy || isDirty || !isConnected}
-          className="inline-flex items-center justify-center gap-2 rounded-lg border border-dash-line px-5 py-2.5 text-sm font-semibold text-dash-ink transition-colors hover:bg-dash-hover disabled:cursor-not-allowed disabled:opacity-60 dark:text-[#e0e0e0]"
+          className={`${GHOST_PILL_CLASS} h-11 px-5 text-sm`}
         >
           {testing ? (
             <>
-              <span className="size-4 animate-spin rounded-full border-2 border-orange-500 border-t-transparent" />
+              <span className={`${SPINNER_CLASS} size-4`} />
               Probando...
             </>
           ) : (
@@ -608,37 +649,31 @@ export function WhatsAppConfigTab({
         </p>
       )}
       {testResult && (
-        <div
-          className={`mt-5 rounded-xl border p-4 text-sm ${
-            testResult.success
-              ? "border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300"
-              : "border-red-200 bg-red-50 text-red-700 dark:border-red-800 dark:bg-red-900/30 dark:text-red-300"
-          }`}
-        >
+        <div className={`${noticeClass(testResult.success ? "green" : "red", "block")} mt-5`}>
           {testResult.message}
         </div>
       )}
 
-      <div className="mt-6 rounded-xl border border-dash-line bg-dash-surface-2 p-4 text-sm leading-relaxed text-dash-muted">
-        <p className="font-semibold text-dash-ink">Webhook (solo si Kadesh no pudo configurarlo)</p>
+      <div className="mt-6 rounded-2xl border border-dash-line bg-dash-surface-2 p-4 text-sm leading-relaxed text-dash-muted">
+        <p className="font-k-display font-semibold text-dash-ink">Webhook (solo si Kadesh no pudo configurarlo)</p>
         <p className="mt-1">
           En <strong>WhatsApp → Configuración → Webhook</strong> de tu App, usa esta Callback URL y
-          Verify Token, guarda y suscríbete al campo <code>messages</code>.
+          Verify Token, guarda y suscríbete al campo <code className={CODE_CLASS}>messages</code>.
         </p>
         {webhookInfo?.success && webhookInfo.webhookUrl && webhookInfo.verifyToken ? (
-          <div className="mt-2 space-y-1.5">
-            <span className="flex items-center gap-1.5">
-              <code className="select-all break-all">{webhookInfo.webhookUrl}</code>
+          <div className="mt-3 space-y-2">
+            <span className="flex min-w-0 items-center gap-1.5 rounded-xl border border-dash-line bg-dash-surface py-1 pl-3 pr-1">
+              <code className="min-w-0 flex-1 select-all break-all font-k-mono text-[0.78rem] text-dash-ink">{webhookInfo.webhookUrl}</code>
               <CopyButton value={webhookInfo.webhookUrl} label="URL del webhook" />
             </span>
-            <span className="flex items-center gap-1.5">
-              <code className="select-all break-all">
+            <span className="flex min-w-0 items-center gap-1.5 rounded-xl border border-dash-line bg-dash-surface py-1 pl-3 pr-1">
+              <code className="min-w-0 flex-1 select-all break-all font-k-mono text-[0.78rem] text-dash-ink">
                 {showWebhookToken ? webhookInfo.verifyToken : "\u2022".repeat(24)}
               </code>
               <button
                 type="button"
                 onClick={() => setShowWebhookToken((prev) => !prev)}
-                className="inline-flex shrink-0 items-center rounded-md p-1 text-dash-muted transition-colors hover:bg-dash-hover hover:text-dash-ink"
+                className={MINI_ICON_BUTTON_CLASS}
                 aria-label={showWebhookToken ? "Ocultar Verify Token" : "Mostrar Verify Token"}
               >
                 <HugeiconsIcon icon={showWebhookToken ? ViewOffIcon : EyeIcon} className="size-3.5" />

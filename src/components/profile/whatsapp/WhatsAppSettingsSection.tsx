@@ -2,7 +2,18 @@
 
 import { useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { WhatsappIcon } from "@hugeicons/core-free-icons";
+import { ToneIcon } from "kadesh/components/app-shell";
 import FeatureBetaBadge from "kadesh/components/profile/sales/planes/FeatureBetaBadge";
+import {
+  INK_COUNT_BADGE_CLASS,
+  META_CLASS,
+  ON_INK_COUNT_BADGE_CLASS,
+  PAGE_TITLE_CLASS,
+  SECTION_TONE,
+  SEGMENTED_SHELL_CLASS,
+  segmentedButtonClass,
+} from "./whatsappStyles";
 import { WhatsAppChatsTab } from "./WhatsAppChatsTab";
 import { WhatsAppConfigTab } from "./WhatsAppConfigTab";
 
@@ -36,6 +47,8 @@ export function WhatsAppSettingsSection({
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const [unreadCount, setUnreadCount] = useState(0);
+  /** Conversations in the inbox (null until the list loads), for the mono meta under the title. */
+  const [chatCount, setChatCount] = useState<number | null>(null);
 
   const requested: WhatsAppTab =
     searchParams.get("vista") === CONFIG_VIEW ? "config" : "chats";
@@ -55,22 +68,31 @@ export function WhatsAppSettingsSection({
       ]
     : [{ id: "chats", label: "Chats" }];
 
+  // Mono meta from what the inbox already loaded (no extra request); only on Chats.
+  const meta =
+    activeTab === "chats" && chatCount !== null
+      ? [
+          `${chatCount} ${chatCount === 1 ? "chat" : "chats"}`,
+          unreadCount > 0 ? `${unreadCount} sin leer` : null,
+        ]
+          .filter(Boolean)
+          .join(" · ")
+      : null;
+
   return (
-    <div className="flex flex-col gap-4">
-      {beta && activeTab === "chats" ? (
-        <div className="flex flex-wrap items-center gap-2">
-          <h2 className="text-xl font-semibold text-dash-ink">
-            WhatsApp Business
-          </h2>
-          <FeatureBetaBadge />
+    <div className="flex min-w-0 flex-col gap-5">
+      <div className="min-w-0">
+        <div className="flex flex-wrap items-center gap-3 sm:gap-3.5">
+          {/* Color layer: section tone and icon = the sidebar's (WhatsApp = green). */}
+          <ToneIcon icon={WhatsappIcon} tone={SECTION_TONE} size="page" />
+          <h2 className={PAGE_TITLE_CLASS}>WhatsApp Business</h2>
+          {beta ? <FeatureBetaBadge /> : null}
         </div>
-      ) : null}
+        {meta ? <p className={`${META_CLASS} mt-2.5 text-[0.7rem]`}>{meta}</p> : null}
+      </div>
+
       {tabs.length > 1 ? (
-        <div
-          role="tablist"
-          aria-label="WhatsApp Business"
-          className="inline-flex self-start rounded-xl bg-dash-surface-2 p-1"
-        >
+        <div role="tablist" aria-label="WhatsApp Business" className={`${SEGMENTED_SHELL_CLASS} self-start`}>
           {tabs.map((item) => {
             const selected = item.id === activeTab;
             const badge = item.id === "chats" && unreadCount > 0 ? unreadCount : null;
@@ -81,15 +103,11 @@ export function WhatsAppSettingsSection({
                 role="tab"
                 aria-selected={selected}
                 onClick={() => setTab(item.id)}
-                className={`inline-flex h-10 min-w-28 items-center justify-center gap-2 rounded-lg px-4 text-sm font-semibold transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400 ${
-                  selected
-                    ? "bg-white text-dash-ink shadow-sm dark:bg-[#3a3a3a]"
-                    : "text-dash-muted hover:text-dash-ink"
-                }`}
+                className={`${segmentedButtonClass(selected)} min-w-24`}
               >
                 {item.label}
                 {badge ? (
-                  <span className="min-w-5 rounded-full bg-emerald-500 px-1.5 text-center text-[11px] font-semibold leading-5 text-white tabular-nums">
+                  <span className={selected ? ON_INK_COUNT_BADGE_CLASS : INK_COUNT_BADGE_CLASS}>
                     <span className="sr-only">, sin leer: </span>
                     {badge}
                   </span>
@@ -106,9 +124,10 @@ export function WhatsAppSettingsSection({
           canConfigure={canConfigure}
           onOpenConfig={() => setTab("config")}
           onUnreadChange={setUnreadCount}
+          onConversationCountChange={setChatCount}
         />
       ) : (
-        <WhatsAppConfigTab companyId={companyId} beta={beta} />
+        <WhatsAppConfigTab companyId={companyId} />
       )}
     </div>
   );

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useApplyOnKeyChange } from "kadesh/utils/useApplyOnKeyChange";
 import { useParams, useRouter } from "next/navigation";
 import { useQuery, useMutation } from "@apollo/client";
@@ -22,19 +22,50 @@ import {
   type UserCompanyCategoriesResponse,
   type UserCompanyCategoriesVariables,
 } from "kadesh/components/profile/sales/queries";
-import {
-  DEFAULT_PIPELINE_SECTION_HEADER,
-  PIPELINE_STATUS_SECTION_HEADER,
-  PLAN_FEATURE_KEYS,
-} from "kadesh/constants/constans";
+import { PLAN_FEATURE_KEYS } from "kadesh/constants/constans";
 import { Routes } from "kadesh/core/routes";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { Add01Icon, ArrowLeft01Icon, FolderIcon } from "@hugeicons/core-free-icons";
+import {
+  ArrowLeft01Icon,
+  Briefcase01Icon,
+  Building03Icon,
+  Calendar03Icon,
+  FloppyDiskIcon,
+  FolderIcon,
+  Mail01Icon,
+  WhatsappIcon,
+} from "@hugeicons/core-free-icons";
 import LeadCrmActions from "./LeadCrmActions";
 import LeadDetailCalendar from "./LeadDetailCalendar";
 import LeadPipelineNotesFields from "./LeadPipelineNotesFields";
 import LeadProjectsModal from "./LeadProjectsModal";
-import { Field, SectionCard, asExternalHref, leadInputClassName } from "./LeadDetailCard";
+import {
+  Field,
+  SectionCard,
+  WorkStatCell,
+  asExternalHref,
+  leadInputClassName,
+} from "./LeadDetailCard";
+import {
+  ACCENT_LINK_CLASS,
+  CARD_CLASS,
+  CARD_TITLE_CLASS,
+  CONTACT_PILL_CLASS,
+  INK_LINK_CLASS,
+  SPINNER_CLASS,
+  WHATSAPP_TEXT_CLASS,
+} from "./detailLeadStyles";
+import {
+  ACCENT_PILL_CLASS,
+  ACCENT_PILL_DOT_CLASS,
+  FOCUS_RING_CLASS,
+  GHOST_PILL_CLASS,
+  META_CLASS,
+  leadSourceToneClass,
+} from "../clientesStyles";
+import { PipelineStatusDot } from "../PipelineStatusDot";
+import { ToneIcon } from "kadesh/components/app-shell";
+import { cn } from "kadesh/utils/cn";
 import { LeadGoogleInfoCard, LeadInegiInfoCard } from "./LeadSourceInfoCards";
 import { GoogleMapsMark, InegiMark } from "../obtener-clientes/SourceMarks";
 import { getCategoryLabel } from "../helpers/category";
@@ -67,9 +98,12 @@ function SaveLeadButton({
       type="button"
       onClick={handleSaveLead}
       disabled={saving}
-      className="inline-flex items-center gap-2 px-4 py-2 rounded-full dash-grad-accent text-white text-sm font-medium hover:shadow-dash-accent-lift hover:-translate-y-px active:scale-[0.98] focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-[#1e1e1e] disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:translate-y-0 transition-[transform,background-color] duration-150 ease-[cubic-bezier(0.2,0,0,1)] shadow-dash-accent"
+      className={cn(ACCENT_PILL_CLASS, "h-11 pr-1 pl-[18px] text-[0.95rem]")}
     >
       {saving ? "Guardando..." : "Guardar cambios"}
+      <span aria-hidden="true" className={ACCENT_PILL_DOT_CLASS}>
+        <HugeiconsIcon icon={FloppyDiskIcon} size={17} strokeWidth={2} />
+      </span>
     </button>
   );
 }
@@ -91,11 +125,8 @@ function SocialRow({
 }) {
   const href = asExternalHref(value);
   return (
-    <div className="flex items-center gap-2 py-1.5 border-b border-dash-line last:border-0">
-      <label
-        htmlFor={id}
-        className="w-24 shrink-0 text-sm font-medium text-dash-muted"
-      >
+    <div className="flex items-center gap-3 border-b border-dash-line py-2 last:border-0">
+      <label htmlFor={id} className="w-20 shrink-0 text-sm text-dash-muted">
         {label}
       </label>
       <input
@@ -113,7 +144,7 @@ function SocialRow({
           href={href}
           target="_blank"
           rel="noopener noreferrer"
-          className="shrink-0 text-xs font-medium text-orange-500 dark:text-orange-400 hover:underline"
+          className={`shrink-0 text-xs font-medium ${ACCENT_LINK_CLASS}`}
         >
           Abrir
         </a>
@@ -121,6 +152,29 @@ function SocialRow({
     </div>
   );
 }
+
+/** One point of the "Fechas" timeline: small dot (ink = this lead's dates, muted = record dates). */
+function TimelineItem({
+  tone,
+  children,
+}: {
+  tone: "ink" | "muted";
+  children: ReactNode;
+}) {
+  return (
+    <li className="relative pb-3 last:pb-0">
+      <span
+        aria-hidden="true"
+        className={cn(
+          "absolute top-[0.45rem] -left-4 size-[7px] rounded-full ring-[3px] ring-dash-surface",
+          tone === "ink" ? "bg-dash-ink" : "bg-dash-line-strong",
+        )}
+      />
+      {children}
+    </li>
+  );
+}
+
 
 export default function DetailLeadSection() {
   const params = useParams();
@@ -239,8 +293,8 @@ export default function DetailLeadSection() {
     return (
       <div className="flex items-center justify-center py-24">
         <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-orange-500 mx-auto" />
-          <p className="mt-4 text-dash-muted">
+          <div className={cn(SPINNER_CLASS, "mx-auto size-10")} />
+          <p className="mt-4 text-sm text-dash-muted">
             Cargando cliente...
           </p>
         </div>
@@ -250,14 +304,14 @@ export default function DetailLeadSection() {
 
   if (error || !lead) {
     return (
-      <div className="max-w-3xl mx-auto pb-12">
-        <p className="text-red-600 dark:text-red-400">
+      <div className={cn(CARD_CLASS, "mx-auto mb-12 max-w-3xl p-5")}>
+        <p className="text-sm text-dash-ink">
           No se pudo cargar el cliente o no existe.
         </p>
         <button
           type="button"
           onClick={() => router.back()}
-          className="mt-4 inline-block text-orange-500 dark:text-orange-400 hover:underline"
+          className={cn(GHOST_PILL_CLASS, "mt-4 h-10 px-4 text-sm")}
         >
           Volver a Clientes
         </button>
@@ -368,66 +422,126 @@ export default function DetailLeadSection() {
     }
   };
 
+  const metaParts = [
+    lead.category ? getCategoryLabel(lead.category) : null,
+    [lead.city, lead.state].filter(Boolean).join(", ") || null,
+  ].filter(Boolean) as string[];
+
   return (
-    <div className="w-full max-w-[1920px] mx-auto pb-10 space-y-5">
-      <div className="flex flex-wrap items-center gap-3 justify-between">
-        <div className="flex min-w-0 flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() => router.back()}
-            className="inline-flex items-center gap-1.5 text-sm text-dash-muted hover:text-orange-500 dark:hover:text-orange-400"
-          >
-            <HugeiconsIcon icon={ArrowLeft01Icon} size={16} />
-            Volver a Clientes
-          </button>
-          <h1 className="text-lg font-bold text-dash-ink truncate">
-            {lead.businessName || "Cliente sin nombre"}
-          </h1>
-          {lead.source ? (
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-dash-line bg-dash-surface-2 px-2.5 py-1 text-xs font-medium text-dash-muted">
-              {isInegi ? <InegiMark size={14} /> : null}
-              {isGoogleMaps ? <GoogleMapsMark size={14} /> : null}
-              {lead.source}
-            </span>
+    <div className="mx-auto w-full max-w-[1920px] space-y-5 pb-10">
+      <header className="space-y-3">
+        <button
+          type="button"
+          onClick={() => router.back()}
+          className={`inline-flex items-center gap-1 rounded-sm text-sm text-dash-muted transition-colors hover:text-dash-ink ${FOCUS_RING_CLASS}`}
+        >
+          <HugeiconsIcon icon={ArrowLeft01Icon} size={16} aria-hidden="true" />
+          Volver a Clientes
+        </button>
+        <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
+          <div className="min-w-0 max-w-full">
+            <div className="flex items-start gap-3 sm:gap-3.5">
+              {/* Color layer: a business of the Clientes section, in its blue tone. */}
+              <ToneIcon icon={Building03Icon} tone="blue" size="page" />
+              <h1 className="min-w-0 font-k-display text-[clamp(1.85rem,3.4vw,2.75rem)] leading-[1.05] font-extrabold tracking-[-0.028em] break-words text-dash-ink">
+                {lead.businessName || "Cliente sin nombre"}
+              </h1>
+            </div>
+            <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2">
+              {pipelineStatus ? (
+                <PipelineStatusDot status={pipelineStatus} variant="pill" />
+              ) : null}
+              <p className={cn(META_CLASS, "flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1 text-[0.7rem]")}>
+                {metaParts.map((part) => (
+                  <span key={part} className="after:ml-1.5 after:content-['·']">
+                    {part}
+                  </span>
+                ))}
+                {lead.source ? (
+                  <span
+                    className={cn(
+                      "inline-flex h-[22px] items-center gap-1 rounded-full px-2",
+                      leadSourceToneClass(lead.source),
+                    )}
+                  >
+                    {isInegi ? <InegiMark size={13} /> : null}
+                    {isGoogleMaps ? <GoogleMapsMark size={13} /> : null}
+                    {lead.source}
+                  </span>
+                ) : null}
+              </p>
+            </div>
+            {lead.phone || email ? (
+              <div className="mt-4 flex flex-wrap items-center gap-2">
+                {lead.phone ? (
+                  <span className="inline-flex h-8 items-center gap-0.5 rounded-full border border-dash-line-strong bg-dash-surface pr-0.5 pl-3">
+                    <a
+                      href={`tel:${lead.phone.replace(/\s/g, "")}`}
+                      className={`font-k-mono text-[0.8rem] tabular-nums ${INK_LINK_CLASS}`}
+                    >
+                      {lead.phone}
+                    </a>
+                    <CopyPhoneButton phone={lead.phone} />
+                  </span>
+                ) : null}
+                {leadWhatsappDigits ? (
+                  <a
+                    href={`https://wa.me/${leadWhatsappDigits}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label="Abrir en WhatsApp"
+                    className={CONTACT_PILL_CLASS}
+                  >
+                    <HugeiconsIcon
+                      icon={WhatsappIcon}
+                      size={15}
+                      className={WHATSAPP_TEXT_CLASS}
+                      aria-hidden="true"
+                    />
+                    WhatsApp
+                  </a>
+                ) : null}
+                {email ? (
+                  <a href={`mailto:${email}`} title={email} className={CONTACT_PILL_CLASS}>
+                    <HugeiconsIcon
+                      icon={Mail01Icon}
+                      size={15}
+                      className="text-dash-muted"
+                      aria-hidden="true"
+                    />
+                    Email
+                  </a>
+                ) : null}
+              </div>
+            ) : null}
+          </div>
+          {canEditLead ? (
+            <SaveLeadButton saving={saving} handleSaveLead={handleSaveLead} />
           ) : null}
         </div>
-        {canEditLead ? (
-          <SaveLeadButton saving={saving} handleSaveLead={handleSaveLead} />
-        ) : null}
-      </div>
+      </header>
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
         <SectionCard
           title="Información de la empresa"
-          headerPipelineStatus={pipelineStatus}
-          className={`clientes-row-in ${isInegi || isGoogleMaps ? "lg:col-span-5" : "lg:col-span-6"}`}
+          icon={Building03Icon}
+          tone="blue"
+          className={isInegi || isGoogleMaps ? "lg:col-span-5" : "lg:col-span-6"}
         >
           <dl>
             <Field label="Empresa" value={lead.businessName} />
             <Field label="Categoría">{getCategoryLabel(lead.category)}</Field>
             <Field label="Teléfono">
               {lead.phone ? (
-                <div className="flex flex-col gap-1.5">
-                  <span className="inline-flex items-center gap-1">
-                    <a
-                      href={`tel:${lead.phone.replace(/\s/g, "")}`}
-                      className="text-orange-500 dark:text-orange-400 hover:underline w-fit"
-                    >
-                      {lead.phone}
-                    </a>
-                    <CopyPhoneButton phone={lead.phone} />
-                  </span>
-                  {leadWhatsappDigits ? (
-                    <a
-                      href={`https://wa.me/${leadWhatsappDigits}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex w-fit items-center gap-1 text-sm font-medium text-[#25D366] hover:text-[#1ebe57] hover:underline"
-                    >
-                      Abrir en WhatsApp
-                    </a>
-                  ) : null}
-                </div>
+                <span className="inline-flex items-center gap-1">
+                  <a
+                    href={`tel:${lead.phone.replace(/\s/g, "")}`}
+                    className={`font-k-mono text-[0.82rem] tabular-nums ${INK_LINK_CLASS}`}
+                  >
+                    {lead.phone}
+                  </a>
+                  <CopyPhoneButton phone={lead.phone} />
+                </span>
               ) : (
                 "—"
               )}
@@ -436,7 +550,7 @@ export default function DetailLeadSection() {
               <Field label="Email">
                 <a
                   href={`mailto:${email}`}
-                  className="text-orange-500 dark:text-orange-400 hover:underline break-all"
+                  className={`font-k-mono text-[0.82rem] break-all ${INK_LINK_CLASS}`}
                 >
                   {email}
                 </a>
@@ -457,18 +571,15 @@ export default function DetailLeadSection() {
                     href={websiteHref}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="text-xs font-medium text-orange-500 dark:text-orange-400 hover:underline"
+                    className={`text-xs font-medium ${ACCENT_LINK_CLASS}`}
                   >
                     Abrir
                   </a>
                 ) : null}
               </span>
             </Field>
-            <div className="grid grid-cols-[7.5rem_1fr] gap-x-3 py-1.5 text-sm items-center">
-              <label
-                htmlFor="lead-website-url"
-                className="font-medium text-dash-muted"
-              >
+            <div className="grid grid-cols-1 items-center gap-x-4 gap-y-1.5 py-2.5 text-sm @[18rem]:grid-cols-[7.5rem_1fr]">
+              <label htmlFor="lead-website-url" className="text-dash-muted">
                 URL
               </label>
               <input
@@ -485,33 +596,18 @@ export default function DetailLeadSection() {
           </dl>
         </SectionCard>
 
-        {isInegi ? (
-          <LeadInegiInfoCard
-            lead={lead}
-            headerPipelineStatus={pipelineStatus}
-            className="clientes-row-in lg:col-span-4"
-          />
-        ) : null}
-        {isGoogleMaps ? (
-          <LeadGoogleInfoCard
-            lead={lead}
-            headerPipelineStatus={pipelineStatus}
-            className="clientes-row-in lg:col-span-3"
-          />
-        ) : null}
+        {isInegi ? <LeadInegiInfoCard lead={lead} className="lg:col-span-4" /> : null}
+        {isGoogleMaps ? <LeadGoogleInfoCard lead={lead} className="lg:col-span-3" /> : null}
 
         <SectionCard
           title="Presencia y fechas"
-          headerPipelineStatus={pipelineStatus}
-          className={`clientes-row-in ${
-            isInegi ? "lg:col-span-3" : isGoogleMaps ? "lg:col-span-4" : "lg:col-span-6"
-          }`}
+          icon={Calendar03Icon}
+          tone="violet"
+          className={isInegi ? "lg:col-span-3" : isGoogleMaps ? "lg:col-span-4" : "lg:col-span-6"}
         >
-          <div className="grid grid-cols-1 gap-4">
+          <div className="grid grid-cols-1 gap-5 pb-3">
             <div>
-              <p className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-dash-faint dark:text-[#777]">
-                Redes
-              </p>
+              <p className="mb-1 text-sm font-medium text-dash-soft">Redes</p>
               <SocialRow
                 id="lead-facebook"
                 label="Facebook"
@@ -546,118 +642,84 @@ export default function DetailLeadSection() {
               />
             </div>
             <div>
-              <p className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-dash-faint dark:text-[#777]">
-                Fechas
-              </p>
-              <div className="relative pl-4 before:absolute before:left-[3px] before:top-2 before:bottom-2 before:w-px before:bg-[#e8e8e8] dark:before:bg-[#333]">
-                <div className="relative mb-3 grid grid-cols-[1fr_auto] items-center gap-2">
-                  <span className="absolute -left-4 top-2 size-1.5 rounded-full bg-orange-500" />
-                  <label
-                    htmlFor="lead-first-contact"
-                    className="text-sm font-medium text-dash-muted"
-                  >
-                    Primer contacto
-                  </label>
-                  <input
-                    id="lead-first-contact"
-                    type="date"
-                    value={firstContactDate}
-                    onChange={(e) => setFirstContactDate(e.target.value)}
-                    className={`${leadInputClassName} w-[10.5rem]`}
-                    readOnly={!canEditLead}
-                    disabled={!canEditLead}
-                  />
-                </div>
-                <div className="relative mb-3">
-                  <span className="absolute -left-4 top-1.5 size-1.5 rounded-full bg-emerald-500" />
-                  <p className="text-sm font-medium text-dash-muted">
-                    Próximo seguimiento
-                  </p>
+              <p className="mb-2.5 text-sm font-medium text-dash-soft">Fechas</p>
+              <ol className="relative ml-1 pl-4 before:absolute before:top-2 before:bottom-2 before:left-[3px] before:w-px before:bg-dash-line">
+                <TimelineItem tone="ink">
+                  <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
+                    <label htmlFor="lead-first-contact" className="text-sm text-dash-muted">
+                      Primer contacto
+                    </label>
+                    <input
+                      id="lead-first-contact"
+                      type="date"
+                      value={firstContactDate}
+                      onChange={(e) => setFirstContactDate(e.target.value)}
+                      className={`${leadInputClassName} max-w-[11rem]`}
+                      readOnly={!canEditLead}
+                      disabled={!canEditLead}
+                    />
+                  </div>
+                </TimelineItem>
+                <TimelineItem tone="ink">
+                  <p className="text-sm text-dash-muted">Próximo seguimiento</p>
                   <p className="text-sm text-dash-ink">
                     {formatDateShort(status?.nextFollowUpDate)}
                   </p>
-                </div>
-                <div className="relative mb-3">
-                  <span className="absolute -left-4 top-1.5 size-1.5 rounded-full bg-[#bdbdbd] dark:bg-[#666]" />
-                  <p className="text-sm font-medium text-dash-muted">
-                    Alta
-                  </p>
+                </TimelineItem>
+                <TimelineItem tone="muted">
+                  <p className="text-sm text-dash-muted">Alta</p>
                   <p className="text-sm text-dash-ink">
                     {formatDateShort(lead.createdAt, false)}
                   </p>
-                </div>
-                <div className="relative">
-                  <span className="absolute -left-4 top-1.5 size-1.5 rounded-full bg-[#bdbdbd] dark:bg-[#666]" />
-                  <p className="text-sm font-medium text-dash-muted">
-                    Actualizado
-                  </p>
-                  <p className="text-sm text-dash-ink">
-                    {formatDateShort(lead.updatedAt)}
-                  </p>
-                </div>
-              </div>
+                </TimelineItem>
+                <TimelineItem tone="muted">
+                  <p className="text-sm text-dash-muted">Actualizado</p>
+                  <p className="text-sm text-dash-ink">{formatDateShort(lead.updatedAt)}</p>
+                </TimelineItem>
+              </ol>
             </div>
           </div>
         </SectionCard>
       </div>
 
-      <div className="rounded-lg border border-dash-line bg-dash-surface">
-        <h2
-          className={`px-4 py-3 text-sm font-semibold uppercase tracking-wide border-b ${
-            pipelineStatus && PIPELINE_STATUS_SECTION_HEADER[pipelineStatus]
-              ? PIPELINE_STATUS_SECTION_HEADER[pipelineStatus]
-              : DEFAULT_PIPELINE_SECTION_HEADER
-          }`}
-        >
+      <section className={cn(CARD_CLASS, "p-4 sm:p-5")}>
+        <h2 className={cn(CARD_TITLE_CLASS, "flex items-center gap-2")}>
+          <ToneIcon icon={Briefcase01Icon} tone="amber" size="card" />
           Pipeline y trabajo
         </h2>
-        <div className="p-3 sm:p-4 space-y-3">
-          <LeadPipelineNotesFields
-            pipelineStatus={pipelineStatus}
-            onPipelineStatusChange={(value) => {
-              void handlePipelineStatusChange(value);
-            }}
-            notes={notes}
-            onNotesChange={setNotes}
-            className="min-w-0 p-0"
-            saving={savingStatus || creatingStatus}
-            notesDirty={notesDirty}
-            onSaveNotes={() => {
-              void handleSaveNotes();
-            }}
-            readOnly={!canEditLead}
+        <LeadPipelineNotesFields
+          pipelineStatus={pipelineStatus}
+          onPipelineStatusChange={(value) => {
+            void handlePipelineStatusChange(value);
+          }}
+          notes={notes}
+          onNotesChange={setNotes}
+          className="mt-3 min-w-0 p-0"
+          saving={savingStatus || creatingStatus}
+          notesDirty={notesDirty}
+          onSaveNotes={() => {
+            void handleSaveNotes();
+          }}
+          readOnly={!canEditLead}
+        />
+        {/* One divided strip (like StatsSection): 2 columns on phones, 5 across from md. */}
+        <div className="mt-5 grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-dash-line bg-dash-line md:grid-cols-5">
+          <WorkStatCell
+            label="Proyectos"
+            count={projectsCount}
+            icon={FolderIcon}
+            tone="violet"
+            cta="Añadir"
+            ariaLabel="Añadir o ver proyectos de este cliente"
+            onAction={() => setIsProjectsModalOpen(true)}
           />
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-2">
-            <button
-              type="button"
-              onClick={() => setIsProjectsModalOpen(true)}
-              aria-label="Añadir o ver proyectos de este cliente"
-              className="flex min-w-0 items-center gap-2.5 rounded-xl border border-yellow-200/80 dark:border-yellow-500/25 bg-gradient-to-br from-yellow-500/12 to-transparent dark:from-yellow-500/15 dark:to-transparent px-3 py-2.5 text-left text-yellow-700 dark:text-yellow-400 shadow-sm ring-1 ring-inset ring-yellow-500/10 dark:ring-yellow-400/10 hover:-translate-y-px hover:border-orange-400/50 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 transition-[transform,border-color] duration-150 ease-[cubic-bezier(0.2,0,0,1)]"
-            >
-              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-yellow-500/20">
-                <HugeiconsIcon icon={FolderIcon} size={18} />
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="block truncate text-[11px] font-medium text-dash-muted">
-                  Proyectos
-                </span>
-                <span className="tabular-nums text-lg font-bold leading-none text-dash-ink">
-                  {projectsCount}
-                </span>
-              </span>
-              <span className="inline-flex shrink-0 items-center gap-1 rounded-md bg-white/70 px-2 py-1 text-xs font-semibold dark:bg-black/25">
-                <HugeiconsIcon icon={Add01Icon} size={14} />
-                Añadir
-              </span>
-            </button>
-            <LeadCrmActions
-              leadId={id}
-              userId={user?.id ?? ""}
-              leadName={lead.businessName ?? undefined}
-            />
-          </div>
+          <LeadCrmActions
+            leadId={id}
+            userId={user?.id ?? ""}
+            leadName={lead.businessName ?? undefined}
+          />
         </div>
-      </div>
+      </section>
 
       <LeadProjectsModal
         isOpen={isProjectsModalOpen}

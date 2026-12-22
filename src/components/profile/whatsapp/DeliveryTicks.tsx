@@ -1,7 +1,10 @@
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Alert02Icon, Tick02Icon, TickDouble02Icon } from "@hugeicons/core-free-icons";
 
-/** WhatsApp-style ticks of a message we sent: ✓ sent, ✓✓ delivered, blue ✓✓ read, ! failed. */
+/**
+ * WhatsApp-style ticks of a message we sent: ✓ sent and ✓✓ delivered in gray, ✓✓ read in blue
+ * (the WhatsApp convention, on the blue tint token), ! failed in red.
+ */
 export default function DeliveryTicks({
   status,
   size = 15,
@@ -12,7 +15,7 @@ export default function DeliveryTicks({
   if (!status || status === "received") return null;
   if (status === "failed") {
     return (
-      <span title="No enviado" aria-label="No enviado" className="inline-flex text-red-600 dark:text-red-400">
+      <span title="No enviado" aria-label="No enviado" className="inline-flex text-tint-red-fg">
         <HugeiconsIcon icon={Alert02Icon} size={size - 1} />
       </span>
     );
@@ -23,7 +26,7 @@ export default function DeliveryTicks({
       <HugeiconsIcon
         icon={status === "sent" ? Tick02Icon : TickDouble02Icon}
         size={size}
-        className={status === "read" ? "text-sky-500 dark:text-sky-400" : "text-dash-faint"}
+        className={status === "read" ? "text-tint-blue-fg" : "text-dash-muted"}
       />
     </span>
   );

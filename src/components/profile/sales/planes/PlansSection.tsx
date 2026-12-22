@@ -801,6 +801,8 @@ export interface PlansSectionProps {
   /** Optional id for the section title element (aria-labelledby). */
   sectionTitleId?: string;
   showBtnStart?: boolean;
+  /** Skip the built-in title block when the page renders its own heading (the home, brand v2). */
+  hideHeader?: boolean;
 }
 
 export default function PlansSection({
@@ -811,6 +813,7 @@ export default function PlansSection({
   sectionHeadingLevel = "h1",
   sectionTitleId,
   showBtnStart = true,
+  hideHeader = false,
 }: PlansSectionProps = {}) {
   const router = useRouter();
   const { subscription } = useSubscription();
@@ -845,35 +848,37 @@ export default function PlansSection({
         </div>
       )}
 
-      <section
-        id="planes"
-        className="text-center"
-        aria-labelledby={sectionTitleId}
-      >
-        {sectionEyebrow && (
-          <p className="mb-3 text-sm font-semibold text-orange-800 dark:text-orange-400">
-            {sectionEyebrow}
+      {!hideHeader && (
+        <section
+          id="planes"
+          className="text-center"
+          aria-labelledby={sectionTitleId}
+        >
+          {sectionEyebrow && (
+            <p className="mb-3 text-sm font-semibold text-orange-800 dark:text-orange-400">
+              {sectionEyebrow}
+            </p>
+          )}
+          {sectionHeadingLevel === "h2" ? (
+            <h2
+              id={sectionTitleId}
+              className="text-3xl font-bold text-dash-ink"
+            >
+              {sectionTitle}
+            </h2>
+          ) : (
+            <h1
+              id={sectionTitleId}
+              className="text-3xl font-bold text-dash-ink"
+            >
+              {sectionTitle}
+            </h1>
+          )}
+          <p className="mt-2 text-dash-muted">
+            {sectionSubtitle}
           </p>
-        )}
-        {sectionHeadingLevel === "h2" ? (
-          <h2
-            id={sectionTitleId}
-            className="text-3xl font-bold text-dash-ink"
-          >
-            {sectionTitle}
-          </h2>
-        ) : (
-          <h1
-            id={sectionTitleId}
-            className="text-3xl font-bold text-dash-ink"
-          >
-            {sectionTitle}
-          </h1>
-        )}
-        <p className="mt-2 text-dash-muted">
-          {sectionSubtitle}
-        </p>
-      </section>
+        </section>
+      )}
 
       {loading && (
         <div className="flex justify-center py-16">

@@ -3,8 +3,19 @@
 import { useState, type FormEvent, type ReactNode, type RefObject } from "react";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { ArrowDown01Icon } from "@hugeicons/core-free-icons";
-import { PROJECT_STATUS, PROJECT_STATUS_CLASSES } from "kadesh/constants/constans";
+import { PROJECT_STATUS } from "kadesh/constants/constans";
 import DatePickerField from "kadesh/components/shared/DatePickerField";
+import { TONE_TEXT_CLASS } from "kadesh/components/app-shell/tones";
+import { cn } from "kadesh/utils/cn";
+import { FOCUS_RING_CLASS } from "../clientesStyles";
+import {
+  FORM_LABEL_CLASS,
+  INPUT_CLASS,
+  MODAL_PRIMARY_CLASS,
+  MODAL_SECONDARY_CLASS,
+  REQUIRED_MARK_CLASS,
+} from "../detail_lead/detailLeadStyles";
+import { projectStatusTone } from "./ProjectStatusPill";
 
 const CREATE_STATUSES = [
   PROJECT_STATUS.PENDIENTE,
@@ -12,11 +23,13 @@ const CREATE_STATUSES = [
   PROJECT_STATUS.EN_REVISION,
 ] as const;
 
-export const projectInputClassName =
-  "w-full rounded-lg border border-dash-line bg-dash-surface px-3 py-2.5 text-sm text-dash-ink placeholder:text-dash-faint dark:placeholder:text-[#666] focus:outline-none focus:ring-2 focus:ring-orange-500 dark:focus:ring-orange-400 transition-[box-shadow,border-color] duration-150 disabled:opacity-60";
+/** Brand v2 input (same as the lead-detail and quotation modals): 44px on phones, 40px from sm. */
+export const projectInputClassName = `${INPUT_CLASS} min-h-11 sm:min-h-10`;
 
-const labelClassName =
-  "block text-xs font-medium text-dash-muted mb-1.5";
+const labelClassName = FORM_LABEL_CLASS;
+
+/** Status choice: bordered pill; the selected one in ink. The dot keeps the status tint. */
+const statusChoiceClass = `inline-flex h-9 items-center gap-1.5 rounded-full border px-3 text-[0.8rem] font-semibold transition-[background-color,border-color,color,transform] duration-150 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-45 motion-reduce:transition-none ${FOCUS_RING_CLASS}`;
 
 export type ProjectCreateFormValues = {
   name: string;
@@ -58,10 +71,10 @@ export default function ProjectCreateForm({
 
   return (
     <form onSubmit={onSubmit} className="flex min-h-0 flex-1 flex-col">
-      <div className="flex-1 space-y-4 overflow-y-auto px-5 py-4">
+      <div className="flex-1 space-y-4 overflow-y-auto px-5 py-5 sm:px-6">
         <div>
           <label htmlFor="project-name" className={labelClassName}>
-            Nombre <span className="text-red-500">*</span>
+            Nombre <span className={REQUIRED_MARK_CLASS}>*</span>
           </label>
           <input
             ref={nameInputRef}
@@ -90,12 +103,21 @@ export default function ProjectCreateForm({
                   type="button"
                   onClick={() => onChange({ status: opt })}
                   disabled={creating}
-                  className={`rounded-full px-3 py-1.5 text-xs font-semibold transition-[transform,background-color,box-shadow] duration-150 ease-[cubic-bezier(0.2,0,0,1)] focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 ${
+                  aria-pressed={selected}
+                  className={cn(
+                    statusChoiceClass,
                     selected
-                      ? `${PROJECT_STATUS_CLASSES[opt]} shadow-sm`
-                      : "bg-dash-surface-2 text-dash-muted hover:bg-[#ececec] dark:hover:bg-[#333]"
-                  }`}
+                      ? "border-dash-ink bg-dash-ink text-dash-on-ink"
+                      : "border-dash-line-strong bg-dash-surface text-dash-ink hover:border-dash-ink",
+                  )}
                 >
+                  <span
+                    aria-hidden="true"
+                    className={cn(
+                      "size-[7px] shrink-0 rounded-full bg-current",
+                      !selected && TONE_TEXT_CLASS[projectStatusTone(opt)],
+                    )}
+                  />
                   {opt}
                 </button>
               );
@@ -107,7 +129,7 @@ export default function ProjectCreateForm({
           <button
             type="button"
             onClick={() => setMoreOpen((open) => !open)}
-            className="inline-flex items-center gap-1 text-xs font-semibold text-dash-muted hover:text-orange-600 dark:hover:text-orange-400"
+            className={`-ml-1 inline-flex min-h-9 items-center gap-1 rounded-full px-1 font-k-mono text-[0.68rem] font-medium tracking-[0.07em] text-dash-muted uppercase transition-colors hover:text-dash-ink ${FOCUS_RING_CLASS}`}
             aria-expanded={showMore}
           >
             Fechas, alcance y archivos
@@ -165,7 +187,7 @@ export default function ProjectCreateForm({
                   value={values.description}
                   onChange={(e) => onChange({ description: e.target.value })}
                   placeholder="Qué incluye, qué no"
-                  className={`${projectInputClassName} resize-y min-h-[64px]`}
+                  className={`${INPUT_CLASS} min-h-[72px] resize-y`}
                   disabled={creating}
                 />
               </div>
@@ -188,19 +210,19 @@ export default function ProjectCreateForm({
         </div>
       </div>
 
-      <div className="flex shrink-0 justify-end gap-2 border-t border-dash-line bg-dash-surface-2 px-5 py-3">
+      <div className="flex shrink-0 flex-col-reverse gap-3 border-t border-dash-line px-5 py-4 sm:flex-row sm:justify-end sm:px-6">
         <button
           type="button"
           onClick={onCancel}
           disabled={creating}
-          className="rounded-lg border border-dash-line px-4 py-2 text-sm font-medium text-dash-ink hover:bg-white dark:hover:bg-[#2a2a2a]"
+          className={`${MODAL_SECONDARY_CLASS} min-h-11 sm:min-h-10`}
         >
           Cancelar
         </button>
         <button
           type="submit"
           disabled={creating || !canSubmit}
-          className="rounded-full dash-grad-accent px-4 py-2 text-sm font-medium text-white hover:shadow-dash-accent-lift hover:-translate-y-px active:scale-[0.98] focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 disabled:pointer-events-none disabled:opacity-50 disabled:hover:translate-y-0 transition-[transform,background-color] duration-150 ease-[cubic-bezier(0.2,0,0,1)] shadow-dash-accent"
+          className={`${MODAL_PRIMARY_CLASS} min-h-11 sm:min-h-10`}
         >
           {creating ? "Creando…" : "Crear proyecto"}
         </button>

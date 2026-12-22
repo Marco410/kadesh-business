@@ -7,6 +7,8 @@ import {
   LEADS_PAGE_SIZES,
   type LeadsPageSize,
 } from "./leadsPagination";
+import { cn } from "kadesh/utils/cn";
+import { FOCUS_RING_CLASS } from "./clientesStyles";
 
 export default function LeadsPageNav({
   totalCount,
@@ -15,6 +17,7 @@ export default function LeadsPageNav({
   onPageChange,
   onPageSizeChange,
   loading = false,
+  className,
 }: {
   totalCount: number;
   pageSize: number;
@@ -22,6 +25,8 @@ export default function LeadsPageNav({
   onPageChange?: (page: number) => void;
   onPageSizeChange?: (pageSize: LeadsPageSize) => void;
   loading?: boolean;
+  /** Extra classes for the wrapper (the table uses it as the card footer). */
+  className?: string;
 }) {
   if (totalCount <= 0) return null;
 
@@ -33,21 +38,34 @@ export default function LeadsPageNav({
   const pageItems = getVisiblePageItems(effectivePage, totalPages);
   const showPageNav = totalCount > pageSize && onPageChange != null;
 
+  const roundButton = cn(
+    "inline-flex h-[34px] min-w-[34px] items-center justify-center rounded-full text-sm font-medium text-dash-ink transition-colors hover:bg-dash-hover disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent",
+    FOCUS_RING_CLASS,
+  );
+
   return (
-    <div className="flex flex-col gap-3 py-2 sm:flex-row sm:items-center sm:justify-between">
+    <div
+      className={cn(
+        "flex flex-wrap items-center justify-between gap-x-3 gap-y-2 text-[0.82rem] text-dash-muted",
+        className,
+      )}
+    >
       <div className="flex flex-wrap items-center gap-3">
-        <p className="text-sm text-dash-muted">
+        <p className="tabular-nums">
           {from}–{to} de {totalCount.toLocaleString("es-MX")}
         </p>
         {onPageSizeChange != null && (
-          <label className="inline-flex items-center gap-2 text-sm text-dash-muted">
+          <label className="inline-flex items-center gap-2">
             <span className="sr-only sm:not-sr-only">Por página</span>
             <select
               value={pageSize}
               onChange={(event) =>
                 onPageSizeChange(Number(event.target.value) as LeadsPageSize)
               }
-              className="rounded-lg border border-dash-line bg-white px-2 py-1.5 text-sm text-dash-ink focus:outline-none focus:ring-2 focus:ring-orange-500 dark:bg-[#2a2a2a]"
+              className={cn(
+                "h-[34px] rounded-full border border-dash-line-strong bg-dash-surface pr-7 pl-3 text-sm text-dash-ink",
+                FOCUS_RING_CLASS,
+              )}
               aria-label="Clientes por página"
             >
               {LEADS_PAGE_SIZES.map((size) => (
@@ -65,7 +83,7 @@ export default function LeadsPageNav({
             type="button"
             onClick={() => onPageChange(Math.max(1, effectivePage - 1))}
             disabled={effectivePage <= 1 || loading}
-            className="inline-flex size-9 items-center justify-center rounded-lg border border-dash-line text-dash-ink transition-[transform,background-color,border-color,color] duration-150 ease-[cubic-bezier(0.2,0,0,1)] hover:border-orange-300 hover:bg-orange-500/10 hover:text-orange-700 active:scale-[0.94] disabled:cursor-not-allowed disabled:opacity-40 dark:hover:border-orange-700 dark:hover:text-orange-300"
+            className={roundButton}
             aria-label="Página anterior"
           >
             <HugeiconsIcon icon={ArrowLeft01Icon} size={16} />
@@ -74,7 +92,7 @@ export default function LeadsPageNav({
             item === "ellipsis" ? (
               <span
                 key={`e-${index}`}
-                className="px-1.5 text-sm text-dash-faint"
+                className="px-1 text-sm text-dash-muted"
                 aria-hidden="true"
               >
                 …
@@ -86,11 +104,12 @@ export default function LeadsPageNav({
                 onClick={() => onPageChange(item)}
                 disabled={loading}
                 aria-current={item === effectivePage ? "page" : undefined}
-                className={`h-9 min-w-9 rounded-lg px-2 text-sm font-medium transition-[transform,background-color,color,box-shadow] duration-150 ease-[cubic-bezier(0.2,0,0,1)] ${
-                  item === effectivePage
-                    ? "scale-105 bg-orange-500 text-white shadow-sm shadow-orange-500/30"
-                    : "border border-dash-line text-dash-ink hover:border-orange-300 hover:bg-orange-500/10 active:scale-[0.96] dark:hover:border-orange-700"
-                }`}
+                className={cn(
+                  roundButton,
+                  "px-2 tabular-nums",
+                  item === effectivePage &&
+                    "bg-dash-ink text-dash-on-ink hover:bg-dash-ink",
+                )}
               >
                 {item}
               </button>
@@ -100,7 +119,7 @@ export default function LeadsPageNav({
             type="button"
             onClick={() => onPageChange(Math.min(totalPages, effectivePage + 1))}
             disabled={effectivePage >= totalPages || loading}
-            className="inline-flex size-9 items-center justify-center rounded-lg border border-dash-line text-dash-ink transition-[transform,background-color,border-color,color] duration-150 ease-[cubic-bezier(0.2,0,0,1)] hover:border-orange-300 hover:bg-orange-500/10 hover:text-orange-700 active:scale-[0.94] disabled:cursor-not-allowed disabled:opacity-40 dark:hover:border-orange-700 dark:hover:text-orange-300"
+            className={roundButton}
             aria-label="Página siguiente"
           >
             <HugeiconsIcon icon={ArrowRight01Icon} size={16} />

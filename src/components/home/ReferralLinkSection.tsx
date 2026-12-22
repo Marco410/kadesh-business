@@ -155,21 +155,25 @@ export default function ReferralLinkSection({
   };
 
   const inputClass =
-    "w-full rounded-xl border border-[#e5e5e5] dark:border-[#333] bg-[#fafafa] dark:bg-[#0f0f0f] px-3 py-2 text-sm text-[#171717] dark:text-white placeholder:text-[#737373] focus:outline-none focus:ring-2 focus:ring-orange-500/30 focus:border-orange-500/50";
+    "w-full rounded-xl border border-dash-line-strong bg-dash-surface px-3 py-2 text-sm text-dash-ink placeholder:text-dash-faint focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#a8561f] dark:focus-visible:outline-[#ffa366]";
+  const focusRing =
+    "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#a8561f] dark:focus-visible:outline-[#ffa366]";
+  const labelClass = "mb-1.5 block text-sm font-medium text-dash-soft";
 
   return (
-    <div className="w-full rounded-2xl border border-[#e0e0e0] dark:border-[#3a3a3a] bg-white dark:bg-[#1e1e1e] shadow-sm overflow-hidden">
-      <header className="flex items-start gap-4 px-5 sm:px-6 py-5 border-b border-[#f0f0f0] dark:border-[#2a2a2a]">
-        <div className="shrink-0 flex h-12 w-12 items-center justify-center rounded-xl bg-orange-500/10 dark:bg-orange-500/20 text-orange-800 dark:text-orange-400">
-          <HugeiconsIcon icon={UserAdd01Icon} size={24} />
+    <div className="w-full overflow-hidden rounded-[20px] border border-dash-line bg-dash-surface">
+      <header className="flex items-start gap-3.5 border-b border-dash-line px-5 py-5 sm:px-6">
+        {/* Color layer: Referidos' sidebar tone (orange tint, not the strong orange). */}
+        <div className="grid size-10 shrink-0 place-items-center rounded-xl bg-tint-orange text-tint-orange-fg">
+          <HugeiconsIcon icon={UserAdd01Icon} size={20} />
         </div>
         <div className="min-w-0 flex-1 text-left">
-          <h3 className="text-lg font-bold tracking-tight text-[#212121] dark:text-white">
+          <h3 className="font-k-display text-xl font-bold leading-tight tracking-[-0.015em] text-dash-ink">
             Programa de referidos
           </h3>
           <p
             title={REFERRAL_DESCRIPTION}
-            className="mt-1 text-sm text-[#616161] dark:text-[#a3a3a3] leading-relaxed line-clamp-3"
+            className="mt-1 line-clamp-3 text-sm leading-relaxed text-dash-muted"
           >
             {REFERRAL_DESCRIPTION}
           </p>
@@ -179,16 +183,16 @@ export default function ReferralLinkSection({
       <div className="px-5 sm:px-6 py-5">
         {showForm && (
             <div>
-              <p className="text-sm font-semibold text-[#171717] dark:text-white">
+              <p className="font-k-mono text-[0.66rem] font-medium uppercase tracking-[0.07em] text-dash-muted">
                 Datos para comisiones
               </p>
-              <p className="mt-1 text-xs text-[#737373] dark:text-[#8a8a8a] leading-relaxed">
+              <p className="mt-1.5 text-sm leading-relaxed text-dash-muted">
                 Completa banco y CLABE o tarjeta para ver tu código y enlace de invitación.
               </p>
               <form onSubmit={handleSavePayout} className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
                 <div className="sm:col-span-2">
-                  <label htmlFor="referral-payout-bank" className="block text-xs font-medium text-[#404040] dark:text-[#d4d4d4] mb-1.5">
-                    Banco <span className="text-red-500">*</span>
+                  <label htmlFor="referral-payout-bank" className={labelClass}>
+                    Banco <span className="text-[#c0392b] dark:text-[#ff7b6b]">*</span>
                   </label>
                   <input
                     id="referral-payout-bank"
@@ -201,7 +205,7 @@ export default function ReferralLinkSection({
                   />
                 </div>
                 <div>
-                  <label htmlFor="referral-payout-clabe" className="block text-xs font-medium text-[#404040] dark:text-[#d4d4d4] mb-1.5">
+                  <label htmlFor="referral-payout-clabe" className={labelClass}>
                     CLABE
                   </label>
                   <input
@@ -216,7 +220,7 @@ export default function ReferralLinkSection({
                   />
                 </div>
                 <div>
-                  <label htmlFor="referral-payout-card" className="block text-xs font-medium text-[#404040] dark:text-[#d4d4d4] mb-1.5">
+                  <label htmlFor="referral-payout-card" className={labelClass}>
                     Tarjeta
                   </label>
                   <input
@@ -234,7 +238,7 @@ export default function ReferralLinkSection({
                   <button
                     type="submit"
                     disabled={saving}
-                    className="inline-flex min-w-[8rem] items-center justify-center rounded-xl px-4 py-2.5 text-sm font-semibold bg-orange-800 text-white hover:bg-orange-900 disabled:opacity-60 transition-colors"
+                    className={`inline-flex h-10 min-w-[8rem] items-center justify-center rounded-full bg-[#f7945e] px-5 font-k-display text-sm font-semibold tracking-[-0.01em] text-[#141414] transition-[background-color,transform] duration-150 hover:bg-[color-mix(in_srgb,#f7945e_88%,#fff)] active:scale-[0.98] disabled:pointer-events-none disabled:opacity-45 motion-reduce:transition-none ${focusRing}`}
                   >
                     {saving ? "Guardando…" : "Guardar"}
                   </button>
@@ -243,7 +247,7 @@ export default function ReferralLinkSection({
                       type="button"
                       onClick={handleCancelEdit}
                       disabled={saving}
-                      className="inline-flex items-center justify-center rounded-xl px-4 py-2.5 text-sm font-semibold border border-[#e5e5e5] dark:border-[#404040] text-[#404040] dark:text-[#e5e5e5] hover:bg-[#f5f5f5] dark:hover:bg-[#262626] disabled:opacity-60 transition-colors"
+                      className={`inline-flex h-10 items-center justify-center rounded-full border-[1.5px] border-dash-line-strong bg-dash-surface px-5 font-k-display text-sm font-semibold tracking-[-0.01em] text-dash-ink transition-colors hover:border-dash-ink disabled:opacity-45 ${focusRing}`}
                     >
                       Cancelar
                     </button>
@@ -256,19 +260,19 @@ export default function ReferralLinkSection({
         {payoutComplete && !isEditing && (
             <div className="space-y-5">
               <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
-                <span className="text-xs font-medium uppercase tracking-wider text-[#616161] dark:text-[#8a8a8a] shrink-0">
+                <span className="shrink-0 font-k-mono text-[0.66rem] font-medium uppercase tracking-[0.07em] text-dash-muted">
                   Tu código
                 </span>
-                <div className="inline-flex w-fit max-w-full items-center gap-2 rounded-full border border-orange-200/80 dark:border-orange-500/25 bg-orange-50 dark:bg-orange-500/10 px-4 py-2">
-                  <HugeiconsIcon icon={Link01Icon} size={16} className="text-orange-800 dark:text-orange-400 shrink-0" />
-                  <span className="text-base font-mono font-bold tracking-widest text-orange-700 dark:text-orange-300 truncate">
+                <div className="inline-flex w-fit max-w-full items-center gap-2 rounded-full border border-dash-line bg-dash-surface-2 px-4 py-2">
+                  <HugeiconsIcon icon={Link01Icon} size={16} className="shrink-0 text-dash-muted" />
+                  <span className="truncate font-k-mono text-base font-semibold tracking-widest text-dash-ink">
                     {referralCode || "—"}
                   </span>
                 </div>
               </div>
 
               <div>
-                <label htmlFor="referral-link" className="block text-xs font-medium text-[#404040] dark:text-[#d4d4d4] mb-1.5">
+                <label htmlFor="referral-link" className={labelClass}>
                   Enlace de registro
                 </label>
                 <div className="flex gap-2">
@@ -282,11 +286,11 @@ export default function ReferralLinkSection({
                     type="button"
                     onClick={handleCopy}
                     disabled={!referralLink}
-                    className={`shrink-0 inline-flex items-center justify-center gap-1.5 rounded-xl px-4 py-2 text-sm font-semibold transition-colors disabled:opacity-40 ${
+                    className={`inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-full px-4 font-k-display text-sm font-semibold transition-[background-color,opacity] disabled:opacity-40 ${
                       copied
-                        ? "bg-emerald-600 text-white"
-                        : "bg-orange-800 text-white hover:bg-orange-900"
-                    }`}
+                        ? "bg-[#1f7a43] text-white"
+                        : "bg-dash-ink text-dash-on-ink hover:opacity-90"
+                    } ${focusRing}`}
                   >
                     <HugeiconsIcon icon={copied ? CheckmarkCircle01Icon : Copy01Icon} size={16} />
                     {copied ? "Listo" : "Copiar"}
@@ -294,39 +298,39 @@ export default function ReferralLinkSection({
                 </div>
               </div>
 
-              <div className="rounded-xl border border-[#e5e5e5] dark:border-[#333] bg-[#fafafa] dark:bg-[#141414]">
-                <div className="flex items-center justify-between gap-2 px-4 py-3 border-b border-[#ebebeb] dark:border-[#333]">
-                  <span className="text-xs font-semibold text-[#525252] dark:text-[#a3a3a3]">
+              <div className="rounded-xl border border-dash-line">
+                <div className="flex items-center justify-between gap-2 border-b border-dash-line px-4 py-3">
+                  <span className="font-k-mono text-[0.66rem] font-medium uppercase tracking-[0.07em] text-dash-muted">
                     Datos de pago
                   </span>
                   <button
                     type="button"
                     onClick={handleStartEdit}
-                    className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-semibold text-orange-800 dark:text-orange-400 hover:bg-orange-500/10 transition-colors"
+                    className={`inline-flex items-center gap-1.5 rounded-full border border-dash-line-strong bg-dash-surface px-2.5 py-1 text-xs font-medium text-dash-ink transition-colors hover:border-dash-ink ${focusRing}`}
                   >
                     <HugeiconsIcon icon={Edit02Icon} size={14} />
                     Editar
                   </button>
                 </div>
-                <dl className="divide-y divide-[#ebebeb] dark:divide-[#333]">
+                <dl className="divide-y divide-dash-line">
                   <div className="px-4 py-2.5 flex justify-between gap-3 text-sm">
-                    <dt className="text-[#737373] dark:text-[#8a8a8a] shrink-0">Banco</dt>
-                    <dd className="font-medium text-[#171717] dark:text-white text-right break-words">
+                    <dt className="shrink-0 text-dash-muted">Banco</dt>
+                    <dd className="break-words text-right font-medium text-dash-ink">
                       {(bank ?? "").trim() || "—"}
                     </dd>
                   </div>
                   {(clabe ?? "").trim() ? (
                     <div className="px-4 py-2.5 flex justify-between gap-3 text-sm">
-                      <dt className="text-[#737373] dark:text-[#8a8a8a] shrink-0">CLABE</dt>
-                      <dd className="font-mono text-xs text-[#171717] dark:text-[#e5e5e5] text-right break-all">
+                      <dt className="shrink-0 text-dash-muted">CLABE</dt>
+                      <dd className="break-all text-right font-k-mono text-xs text-dash-ink">
                         {(clabe ?? "").trim()}
                       </dd>
                     </div>
                   ) : null}
                   {(cardNumber ?? "").trim() ? (
                     <div className="px-4 py-2.5 flex justify-between gap-3 text-sm">
-                      <dt className="text-[#737373] dark:text-[#8a8a8a] shrink-0">Tarjeta</dt>
-                      <dd className="font-mono text-xs text-[#171717] dark:text-[#e5e5e5] text-right break-all">
+                      <dt className="shrink-0 text-dash-muted">Tarjeta</dt>
+                      <dd className="break-all text-right font-k-mono text-xs text-dash-ink">
                         {(cardNumber ?? "").trim()}
                       </dd>
                     </div>

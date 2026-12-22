@@ -26,12 +26,18 @@ import { Role } from "kadesh/constants/constans";
 import { useApplyOnKeyChange } from "kadesh/utils/useApplyOnKeyChange";
 import { sileo } from "sileo";
 import { friendlyErrorText } from "kadesh/utils/errorText";
+import {
+  META_CLASS,
+  MODAL_PRIMARY_CLASS,
+  MODAL_SECONDARY_CLASS,
+  REQUIRED_MARK_CLASS,
+  WS_INPUT_CLASS,
+  WS_LABEL_CLASS,
+} from "kadesh/components/profile/sales/workspaces/workspaceStyles";
 
-const fieldClass =
-  "w-full min-h-11 rounded-xl border border-dash-line bg-white dark:bg-[#2a2a2a] px-3 py-2.5 text-sm text-dash-ink placeholder:text-[#9ca3af] focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-orange-500";
+const fieldClass = WS_INPUT_CLASS;
 
-const labelClass =
-  "block text-sm font-medium text-dash-ink dark:text-[#e0e0e0] mb-1.5";
+const labelClass = WS_LABEL_CLASS;
 
 export interface AddCompanyUserFormProps {
   companyId: string | null;
@@ -262,13 +268,13 @@ export default function AddCompanyUserForm({
   return (
     <form
       onSubmit={handleSubmit}
-      className={`overflow-hidden rounded-2xl border border-orange-200/70 bg-gradient-to-br from-orange-500/[0.07] via-white to-emerald-500/[0.04] shadow-sm dark:border-orange-900/40 dark:from-orange-500/10 dark:via-[#1e1e1e] dark:to-emerald-500/[0.06] ${compact ? "" : ""}`}
+      className={`overflow-hidden rounded-[20px] border border-dash-line bg-dash-surface ${compact ? "" : ""}`}
     >
-      <div className="border-b border-orange-200/50 px-4 py-3 dark:border-orange-900/30 sm:px-5">
-        <p className="text-xs font-semibold uppercase tracking-wide text-orange-700/80 dark:text-orange-300/80">
+      <div className="border-b border-dash-line px-4 py-3.5 sm:px-5">
+        <p className={META_CLASS}>
           {isEditMode ? "Editando" : "Nueva alta"}
         </p>
-        <h3 className="mt-0.5 text-base font-bold text-dash-ink">
+        <h3 className="mt-1 font-k-display text-lg font-bold tracking-[-0.015em] text-dash-ink">
           {isEditMode ? "Editar usuario" : "Usuario de empresa"}
         </h3>
         <p className="mt-1 text-xs text-dash-muted">
@@ -280,13 +286,13 @@ export default function AddCompanyUserForm({
 
       <div className="space-y-5 px-4 py-4 sm:px-5">
         <section className="space-y-3">
-          <h4 className="text-xs font-semibold uppercase tracking-wide text-dash-faint dark:text-[#888]">
+          <h4 className={META_CLASS}>
             Identidad
           </h4>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
               <label htmlFor="company-user-name" className={labelClass}>
-                Nombre <span className="text-red-500">*</span>
+                Nombre <span className={REQUIRED_MARK_CLASS}>*</span>
               </label>
               <input
                 id="company-user-name"
@@ -301,7 +307,7 @@ export default function AddCompanyUserForm({
             </div>
             <div>
               <label htmlFor="company-user-lastname" className={labelClass}>
-                Apellido paterno <span className="text-red-500">*</span>
+                Apellido paterno <span className={REQUIRED_MARK_CLASS}>*</span>
               </label>
               <input
                 id="company-user-lastname"
@@ -316,7 +322,7 @@ export default function AddCompanyUserForm({
             </div>
             <div>
               <label htmlFor="company-user-phone" className={labelClass}>
-                Teléfono <span className="text-red-500">*</span>
+                Teléfono <span className={REQUIRED_MARK_CLASS}>*</span>
               </label>
               <input
                 id="company-user-phone"
@@ -335,7 +341,7 @@ export default function AddCompanyUserForm({
             </div>
             <div>
               <label htmlFor="company-user-birthday" className={labelClass}>
-                Fecha de nacimiento <span className="text-red-500">*</span>
+                Fecha de nacimiento <span className={REQUIRED_MARK_CLASS}>*</span>
               </label>
               <input
                 id="company-user-birthday"
@@ -350,12 +356,12 @@ export default function AddCompanyUserForm({
         </section>
 
         <section className="space-y-3">
-          <h4 className="text-xs font-semibold uppercase tracking-wide text-dash-faint dark:text-[#888]">
+          <h4 className={META_CLASS}>
             Acceso al panel
           </h4>
           <div>
             <label htmlFor="company-user-email" className={labelClass}>
-              Correo electrónico <span className="text-red-500">*</span>
+              Correo electrónico <span className={REQUIRED_MARK_CLASS}>*</span>
             </label>
             <input
               id="company-user-email"
@@ -372,7 +378,7 @@ export default function AddCompanyUserForm({
             <div>
               <label htmlFor="company-user-password" className={labelClass}>
                 Contraseña{" "}
-                {!isEditMode && <span className="text-red-500">*</span>}
+                {!isEditMode && <span className={REQUIRED_MARK_CLASS}>*</span>}
               </label>
               <input
                 id="company-user-password"
@@ -395,7 +401,7 @@ export default function AddCompanyUserForm({
               >
                 Confirmar{" "}
                 {(!isEditMode || password.length > 0) && (
-                  <span className="text-red-500">*</span>
+                  <span className={REQUIRED_MARK_CLASS}>*</span>
                 )}
               </label>
               <input
@@ -417,7 +423,7 @@ export default function AddCompanyUserForm({
         </section>
 
         {!companyId && (
-          <p className="rounded-xl border border-amber-300/50 bg-amber-50 px-3 py-2.5 text-sm text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
+          <p className="rounded-xl bg-tint-amber px-3 py-2.5 text-sm text-tint-amber-fg">
             Sin empresa asignada. No podrás guardar.
           </p>
         )}
@@ -428,7 +434,7 @@ export default function AddCompanyUserForm({
               type="button"
               onClick={() => onEditingIdChange(null)}
               disabled={submitting}
-              className="inline-flex min-h-11 items-center justify-center rounded-xl border border-dash-line bg-white px-4 text-sm font-medium text-dash-ink transition-colors hover:bg-dash-hover dark:bg-[#2a2a2a] dark:text-[#e0e0e0]"
+              className={`${MODAL_SECONDARY_CLASS} min-h-11`}
             >
               Cancelar edición
             </button>
@@ -436,7 +442,7 @@ export default function AddCompanyUserForm({
           <button
             type="submit"
             disabled={submitting || !companyId || passwordMismatch}
-            className="inline-flex min-h-11 items-center justify-center rounded-full dash-grad-accent px-5 text-sm font-semibold text-white shadow-sm shadow-orange-500/25 transition-[transform,background-color] duration-150 ease-[cubic-bezier(0.2,0,0,1)] hover:shadow-dash-accent-lift active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 shadow-dash-accent"
+            className={`${MODAL_PRIMARY_CLASS} min-h-11`}
           >
             {submitting
               ? "Guardando…"

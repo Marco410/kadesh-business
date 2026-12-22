@@ -16,6 +16,11 @@ import { formatCurrency } from "kadesh/utils/format-currency";
 import { useRouter } from "next/navigation";
 import { useSubscription } from "./SubscriptionContext";
 import { InfoTooltip } from "kadesh/components/shared";
+import { cn } from "kadesh/utils/cn";
+import { META_CLASS } from "./clientesStyles";
+import { ToneIcon, TONE_TEXT_CLASS, type AppTone } from "kadesh/components/app-shell";
+import { CallIcon, ChampionIcon, Clock01Icon, DollarCircleIcon } from "@hugeicons/core-free-icons";
+import type { IconSvgElement } from "@hugeicons/react";
 
 interface StatsSectionProps {
   userId: string;
@@ -124,49 +129,98 @@ export default function StatsSection({
   const clientesGanados = clientesGanadosData?.techBusinessLeadsCount ?? 0;
   const contactados = contactadosData?.techBusinessLeadsCount ?? 0;
 
+  const commissionNote =
+    salesComission > 0 ? `al ${salesComission}% de comisión` : null;
+
+  // One strip with four cells (2×2 on phones, 4 across from md), not four separate cards.
+  const cells: Array<{
+    label: string;
+    tooltip: string;
+    value: string;
+    note?: string | null;
+    accent?: boolean;
+    /** Color layer: tinted 26px tile next to the label. */
+    icon: IconSvgElement;
+    tone: AppTone;
+    /** Numeral in the tone's color (Clientes ganados). */
+    toneValue?: boolean;
+  }> = [
+    {
+      label: "Contactados",
+      tooltip:
+        "Contactados son los leads que se han contactado por primera vez por el vendedor. En los detalles del lead en 'Primer contacto'",
+      value: contactados.toLocaleString("es-MX"),
+      icon: CallIcon,
+      tone: "blue",
+    },
+    {
+      label: "Clientes ganados",
+      tooltip:
+        "Clientes ganados son los leads que han sido cerrados como ganados por el vendedor.",
+      value: clientesGanados.toLocaleString("es-MX"),
+      icon: ChampionIcon,
+      tone: "green",
+      toneValue: true,
+    },
+    {
+      label: "Mis comisiones",
+      tooltip:
+        "Comisión sobre propuestas con estado Comprada, no pagadas y aprobadas por el administrador.",
+      value: formatCurrency((ganancias * salesComission) / 100),
+      note: commissionNote,
+      accent: true,
+      icon: DollarCircleIcon,
+      tone: "orange",
+    },
+    {
+      label: "Comisiones sin cierre",
+      tooltip: "Comisión sobre propuestas con estado Enviada o Pendiente.",
+      value: formatCurrency((comisionesSinCierre * salesComission) / 100),
+      note: commissionNote,
+      icon: Clock01Icon,
+      tone: "amber",
+    },
+  ];
+
   return (
-    <div className="flex flex-col gap-4">
-      {/* Stats */}
-      <div className="grid grid-cols-1 sm:grid-cols-4 gap-4 overflow-visible">
-        <div className="rounded-xl border border-dash-line bg-dash-surface p-4 shadow-sm">
-          <p className="text-sm font-medium text-dash-muted">
-            Clientes ganados <InfoTooltip text="Clientes ganados son los leads que han sido cerrados como ganados por el vendedor." />
+    <section
+      aria-label="Resumen de clientes"
+      className="grid grid-cols-2 rounded-[20px] border border-dash-line bg-dash-surface md:grid-cols-4"
+    >
+      {cells.map((cell, index) => (
+        <div
+          key={cell.label}
+          className={cn(
+            "min-w-0 px-4 py-4 sm:px-[18px]",
+            // Dividers: 2×2 grid on phones, one row from md.
+            index % 2 === 0 && "border-r border-dash-line",
+            index < 2 && "border-b border-dash-line md:border-b-0",
+            index === 1 && "md:border-r",
+            index === 3 && "md:border-r-0",
+          )}
+        >
+          <p className={cn(META_CLASS, "flex items-center gap-1 text-[0.64rem]")}>
+            <ToneIcon icon={cell.icon} tone={cell.tone} className="mr-1" />
+            <span className="min-w-0">{cell.label}</span>
+            <InfoTooltip text={cell.tooltip} className="shrink-0 normal-case tracking-normal [&_svg]:size-3.5" />
           </p>
-          <p className="text-2xl font-bold text-dash-ink mt-1">
-            {clientesGanados}
+          <p
+            className={cn(
+              "mt-2 truncate font-k-display text-[1.65rem] font-bold leading-none tracking-[-0.04em] tabular-nums sm:text-[1.9rem]",
+              cell.accent
+                ? "text-[#b55e22] dark:text-[#ffa366]"
+                : cell.toneValue
+                  ? TONE_TEXT_CLASS[cell.tone]
+                  : "text-dash-ink",
+            )}
+          >
+            {cell.value}
           </p>
+          {cell.note ? (
+            <p className="mt-1.5 text-xs text-dash-muted">{cell.note}</p>
+          ) : null}
         </div>
-        <div className="rounded-xl border border-dash-line bg-dash-surface p-4 shadow-sm justify-between flex flex-row overflow-visible">
-          <div className="flex flex-col items-start gap-1.5">
-          <p className="text-sm font-medium text-dash-muted flex items-center gap-1.5">
-            Mis comisiones
-            <InfoTooltip text="Comisión sobre propuestas con estado Comprada, no pagadas y aprobadas por el administrador." />
-            </p>
-            <p className="text-2xl font-bold text-dash-ink mt-1">
-              {formatCurrency(ganancias * salesComission / 100)}
-            </p>
-          </div>
-        </div>
-        <div className="rounded-xl border border-dash-line bg-dash-surface p-4 shadow-sm justify-between flex flex-row overflow-visible">
-          <div className="flex flex-col items-start gap-1.5">
-            <p className="text-sm font-medium text-dash-muted flex items-center gap-1.5">
-              Comisiones sin cierre
-              <InfoTooltip text="Comisión sobre propuestas con estado Enviada o Pendiente." />
-            </p>
-            <p className="text-2xl font-bold text-dash-ink mt-1">
-              {formatCurrency(comisionesSinCierre * salesComission / 100)}
-            </p>
-          </div>
-        </div>
-        <div className="rounded-xl border border-dash-line bg-dash-surface p-4 shadow-sm">
-          <p className="text-sm font-medium text-dash-muted">
-            Contactados <InfoTooltip text="Contactados son los leads que se han contactado por primera vez por el vendedor. En los detalles del lead en 'Primer contacto'" />
-          </p>
-          <p className="text-2xl font-bold text-dash-ink mt-1">
-            {contactados}
-          </p>
-        </div>
-      </div>
-    </div>
+      ))}
+    </section>
   );
 }

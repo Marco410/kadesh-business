@@ -4,6 +4,8 @@ import { useState } from "react";
 import { useMutation } from "@apollo/client";
 import { sileo } from "sileo";
 import { SecurityBlockIcon } from "@hugeicons/core-free-icons";
+import { TONE_TILE_CLASS } from "kadesh/components/app-shell";
+import { cn } from "kadesh/utils/cn";
 import { adminErrorText } from "../errors";
 import {
   AdminButton,
@@ -29,7 +31,7 @@ import {
  */
 export function BlockIpButton({
   ip,
-  variant = "danger-ghost",
+  variant = "danger-outline",
   size = "sm",
   label = "Bloquear IP",
   onDone,
@@ -93,7 +95,7 @@ export function BlockIpButton({
         title="Bloquear IP"
         subtitle={
           <>
-            Nada desde <span className="font-semibold tabular-nums text-dash-ink">{ip}</span> podrá usar
+            Nada desde <span className="font-k-mono font-semibold tabular-nums text-dash-ink">{ip}</span> podrá usar
             Kadesh: ni ver, ni entrar, ni publicar. Puede afectar a otras personas de la misma red.
           </>
         }
@@ -146,7 +148,7 @@ export function BlockIpButton({
             />
           </div>
           {confirmMessage ? (
-            <p className="rounded-xl bg-amber-500/10 p-3 text-sm text-amber-800 dark:text-amber-300">
+            <p className={cn("rounded-[14px] p-3.5 text-sm font-medium", TONE_TILE_CLASS.amber)}>
               {confirmMessage}
             </p>
           ) : null}

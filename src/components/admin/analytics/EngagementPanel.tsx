@@ -1,7 +1,17 @@
 "use client";
 
 import { useQuery } from "@apollo/client";
-import { ColumnBars, HBarList } from "kadesh/components/app-shell";
+import {
+  Building06Icon,
+  Calendar03Icon,
+  ChartLineData01Icon,
+  Layers01Icon,
+  RepeatIcon,
+  UserGroupIcon,
+  UserMultipleIcon,
+  ViewIcon,
+} from "@hugeicons/core-free-icons";
+import { ColumnBars, HBarList, TONE_TILE_CLASS } from "kadesh/components/app-shell";
 import { formatDateShort } from "kadesh/utils/format-date";
 import { cn } from "kadesh/utils/cn";
 import { PANEL_SECTION_LABELS, PRODUCT_MODULE_LABELS } from "../constants";
@@ -12,6 +22,7 @@ import {
   AdminFilterChips,
   AdminLoadingRows,
   AdminSectionCard,
+  AdminStatStrip,
   AdminStatTile,
   formatCredits,
 } from "../ui";
@@ -19,6 +30,7 @@ import { ADMIN_ENGAGEMENT_QUERY, type AdminEngagementResponse } from "./analytic
 import { HELP } from "./help";
 import ViewGuide from "./ViewGuide";
 import { adminErrorText } from "../errors";
+import { COUNT_CHIP_CLASS, ROW_CLASS, TABLE_WRAP_CLASS, TD_CLASS, TH_CLASS } from "./analyticsStyles";
 
 const DAY_OPTIONS = [
   { value: "30", label: "30 días" },
@@ -42,14 +54,18 @@ function DailyBars({ series }: { series: Array<{ day: string; users: number }> }
       ariaLabel="Personas activas por día"
       unitLabel="personas"
       heightClass="h-40"
+      flat
+      barClass="bg-tint-teal"
+      peakClass="bg-tint-teal-fg"
     />
   );
 }
 
+/** Adoption: 60%+ green chip, 30–59% ink, under 30% faint. */
 function adoptionClass(ratio: number) {
-  if (ratio >= 0.6) return "text-emerald-700 dark:text-emerald-400";
-  if (ratio >= 0.3) return "text-dash-ink";
-  return "text-dash-faint";
+  if (ratio >= 0.6) return cn(COUNT_CHIP_CLASS, TONE_TILE_CLASS.green);
+  if (ratio >= 0.3) return "font-medium text-dash-ink";
+  return "font-medium text-dash-faint";
 }
 
 export default function EngagementPanel() {
@@ -77,6 +93,7 @@ export default function EngagementPanel() {
     key: section.key,
     label: `${PANEL_SECTION_LABELS[section.key] ?? section.key} · ${section.users} persona${section.users === 1 ? "" : "s"}`,
     count: section.views,
+    barClass: "bg-tint-teal-fg",
   }));
 
   return (
@@ -86,23 +103,28 @@ export default function EngagementPanel() {
         ni el equipo de Kadesh. Abajo, qué módulos aprovecha cada plan y qué secciones se abren más.
       </ViewGuide>
 
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
-        <AdminStatTile label="Activas al día" value={engagement.dau.toLocaleString("es-MX")} hint="Promedio de 30 días" help={HELP.dau} />
-        <AdminStatTile label="En la semana" value={formatCredits(engagement.wau)} hint="Últimos 7 días" help={HELP.wau} />
-        <AdminStatTile label="En el mes" value={formatCredits(engagement.mau)} hint="Últimos 30 días" help={HELP.mau} />
+      <AdminStatStrip ariaLabel="Uso" columns="grid-cols-2 sm:grid-cols-3 xl:grid-cols-6">
+        <AdminStatTile bare icon={UserGroupIcon} iconTone="violet" label="Activas al día" value={engagement.dau.toLocaleString("es-MX")} hint="Promedio de 30 días" help={HELP.dau} />
+        <AdminStatTile bare icon={UserMultipleIcon} iconTone="violet" label="En la semana" value={formatCredits(engagement.wau)} hint="Últimos 7 días" help={HELP.wau} />
+        <AdminStatTile bare icon={Calendar03Icon} iconTone="violet" label="En el mes" value={formatCredits(engagement.mau)} hint="Últimos 30 días" help={HELP.mau} />
         <AdminStatTile
+          bare
+          icon={RepeatIcon}
+          iconTone="teal"
           label="Qué tanto vuelven"
           help={HELP.stickiness}
           value={`${Math.round(engagement.stickiness * 100)}%`}
           hint="Activas al día ÷ en el mes"
         />
-        <AdminStatTile label="Empresas (7 días)" value={formatCredits(engagement.activeCompanies7d)} help={HELP.activeCompanies7d} />
-        <AdminStatTile label="Empresas (30 días)" value={formatCredits(engagement.activeCompanies30d)} help={HELP.activeCompanies30d} />
-      </div>
+        <AdminStatTile bare icon={Building06Icon} iconTone="blue" label="Empresas (7 días)" value={formatCredits(engagement.activeCompanies7d)} help={HELP.activeCompanies7d} />
+        <AdminStatTile bare icon={Building06Icon} iconTone="blue" label="Empresas (30 días)" value={formatCredits(engagement.activeCompanies30d)} help={HELP.activeCompanies30d} />
+      </AdminStatStrip>
 
       <AdminSectionCard
         title="Personas activas por día"
         help={HELP.dailyActive}
+        icon={ChartLineData01Icon}
+        tone="teal"
         action={
           <AdminFilterChips
             options={[...DAY_OPTIONS]}
@@ -118,27 +140,29 @@ export default function EngagementPanel() {
         <AdminSectionCard
           title="Módulos que usa cada plan"
           help={HELP.modules}
+          icon={Layers01Icon}
+          tone="violet"
           description="Empresas activas o en prueba que usaron cada módulo en los últimos 30 días."
         >
           {engagement.plans.length === 0 ? (
             <p className="text-sm text-dash-faint">No hay empresas activas o en prueba.</p>
           ) : (
-            <div className="relative -mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
+            <div className={TABLE_WRAP_CLASS}>
               <table className="w-full min-w-[520px] text-left text-sm">
-                <thead className="text-dash-muted text-[12px] font-semibold uppercase tracking-[0.04em] bg-dash-surface-2/60">
+                <thead>
                   <tr>
-                    <th className="py-2 pr-3 font-medium">Plan</th>
+                    <th className={TH_CLASS}>Plan</th>
                     {moduleKeys.map((key) => (
-                      <th key={key} className="py-2 pr-3 font-medium">
+                      <th key={key} className={TH_CLASS}>
                         {PRODUCT_MODULE_LABELS[key] ?? key}
                       </th>
                     ))}
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-dash-line">
+                <tbody>
                   {engagement.plans.map((plan) => (
-                    <tr key={plan.planName}>
-                      <td className="whitespace-nowrap py-2 pr-3 text-dash-ink">
+                    <tr key={plan.planName} className={ROW_CLASS}>
+                      <td className={cn(TD_CLASS, "whitespace-nowrap text-dash-ink")}>
                         {plan.planName}
                         <span className="ml-1 text-xs text-dash-faint">({plan.companies})</span>
                       </td>
@@ -148,9 +172,9 @@ export default function EngagementPanel() {
                           <td
                             key={module.key}
                             title={`${module.companies} de ${plan.companies}`}
-                            className={cn("py-2 pr-3 tabular-nums font-medium", adoptionClass(ratio))}
+                            className={cn(TD_CLASS, "tabular-nums")}
                           >
-                            {Math.round(ratio * 100)}%
+                            <span className={adoptionClass(ratio)}>{Math.round(ratio * 100)}%</span>
                           </td>
                         );
                       })}
@@ -166,8 +190,10 @@ export default function EngagementPanel() {
           title="Secciones más abiertas"
           description="Veces que se abrió cada sección en los últimos 30 días."
           help={HELP.sections}
+          icon={ViewIcon}
+          tone="teal"
         >
-          <HBarList items={sections} emptyLabel="Todavía no hay visitas registradas." />
+          <HBarList items={sections} emptyLabel="Todavía no hay visitas registradas." flat />
         </AdminSectionCard>
       </div>
     </div>

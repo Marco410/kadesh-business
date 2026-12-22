@@ -1,13 +1,12 @@
 export default function CardSkeleton() {
   return (
-    <div className="rounded-xl border border-neutral-200 bg-dash-surface p-4 shadow-sm animate-pulse dark:border-[#333] dark:shadow-none">
-      <div className="h-4 w-3/4 rounded bg-neutral-200 mb-3 dark:bg-[#333]" />
-      <div className="h-3 w-1/3 rounded bg-neutral-200 mb-4 dark:bg-[#333]" />
-      <div className="flex justify-between items-center">
-        <div className="h-6 w-16 rounded-full bg-neutral-200 dark:bg-[#333]" />
-        <div className="h-8 w-8 rounded-full bg-neutral-200 dark:bg-[#333]" />
+    <div className="shrink-0 rounded-2xl border border-dash-line bg-dash-surface p-3.5" aria-hidden="true">
+      <div className="mb-2.5 h-4 w-3/4 rounded-full dash-shimmer" />
+      <div className="mb-4 h-3 w-1/2 rounded-full dash-shimmer" />
+      <div className="flex items-center justify-between">
+        <div className="h-[22px] w-20 rounded-full dash-shimmer" />
+        <div className="size-7 rounded-full dash-shimmer" />
       </div>
     </div>
   );
 }
-

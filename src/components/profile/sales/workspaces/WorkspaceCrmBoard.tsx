@@ -5,7 +5,7 @@ import { useApplyOnKeyChange } from "kadesh/utils/useApplyOnKeyChange";
 import { useMutation, useQuery } from "@apollo/client";
 import type { InternalRefetchQueriesInclude } from "@apollo/client";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { Add01Icon } from "@hugeicons/core-free-icons";
+import { Add01Icon, ViewOffSlashIcon } from "@hugeicons/core-free-icons";
 import { sileo } from "sileo";
 import {
   TECH_FOLLOW_UP_TASKS_QUERY,
@@ -50,6 +50,13 @@ import EditWorkspaceFollowUpModal from "kadesh/components/profile/sales/workspac
 import EditWorkspaceProposalModal from "kadesh/components/profile/sales/workspaces/tabs/modals/EditWorkspaceProposalModal";
 import EditWorkspaceTechTaskModal from "kadesh/components/profile/sales/workspaces/tabs/modals/EditWorkspaceTechTaskModal";
 import { friendlyErrorText } from "kadesh/utils/errorText";
+import {
+  ACCENT_PILL_CLASS,
+  ACCENT_PILL_DOT_CLASS,
+  SEGMENTED_SHELL_CLASS,
+  itemTypeDotClass,
+  segmentedButtonClass,
+} from "kadesh/components/profile/sales/workspaces/workspaceStyles";
 
 type ActivityRow = TechSalesActivitiesResponse["techSalesActivities"][number];
 type TaskRow = TechFollowUpTasksResponse["techFollowUpTasks"][number];
@@ -380,27 +387,28 @@ export default function WorkspaceCrmBoard({
             ? loadingTasks
             : loadingProposals;
 
-  const addBtnClass =
-    "inline-flex items-center gap-1.5 rounded-xl border border-neutral-300 bg-dash-surface px-2.5 py-1.5 text-xs font-semibold text-orange-600 shadow-sm hover:border-orange-300 hover:bg-orange-50/80 dark:border-[#333] dark:text-orange-400 dark:shadow-none dark:hover:bg-orange-500/5";
-
-  const tabGroupShellClass =
-    "rounded-xl border border-neutral-300/90 bg-neutral-200/90 p-1.5 shadow-sm dark:border-transparent dark:bg-[#252525] dark:shadow-none";
-
-  const tabButtonSelectedClass =
-    "border border-neutral-200/80 bg-dash-surface font-semibold text-neutral-900 shadow-sm dark:border-transparent dark:text-white dark:shadow-sm";
-  const tabButtonIdleClass =
-    "border border-transparent font-medium text-neutral-600 dark:text-neutral-400";
+  // The one strong-orange action of the board: add an item of the selected type.
+  const addAction =
+    boardViewTab === "tech" && showTasks
+      ? { label: "Agregar tarea", open: () => setOpenTechTask(true) }
+      : boardViewTab === "act" && showActivities
+        ? { label: "Agregar actividad", open: () => setOpenActivity(true) }
+        : boardViewTab === "tasks" && showFollowUpTasks
+          ? { label: "Agregar seguimiento", open: () => setOpenFollowUp(true) }
+          : boardViewTab === "props" && showProposals
+            ? { label: "Agregar propuesta", open: () => setOpenProposal(true) }
+            : null;
 
   return (
     <>
       <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 max-w-full">
           {mainEntityTabOptions.length > 0 ? (
-            <div className="flex min-w-0 flex-wrap items-stretch gap-3 sm:gap-4">
+            <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
               <div
                 role="tablist"
                 aria-label="Qué ver en el tablero"
-                className={`flex min-w-0 max-w-xl flex-1 gap-1 ${tabGroupShellClass}`}
+                className={SEGMENTED_SHELL_CLASS}
               >
                 {mainEntityTabOptions.map((opt) => {
                   const selected = boardViewTab === opt.key;
@@ -411,10 +419,9 @@ export default function WorkspaceCrmBoard({
                       role="tab"
                       aria-selected={selected}
                       onClick={() => setBoardViewTab(opt.key)}
-                      className={`inline-flex min-w-0 flex-1 items-center justify-center rounded-lg px-3 py-2 text-sm outline-none transition-colors focus-visible:ring-2 focus-visible:ring-orange-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-[#1a1a1a] ${
-                        selected ? tabButtonSelectedClass : tabButtonIdleClass
-                      }`}
+                      className={segmentedButtonClass(selected)}
                     >
+                      <span aria-hidden="true" className={itemTypeDotClass(opt.key)} />
                       {opt.title}
                     </button>
                   );
@@ -423,56 +430,41 @@ export default function WorkspaceCrmBoard({
               <div
                 role="tablist"
                 aria-label="Registros ocultos en el workspace"
-                className="flex shrink-0 self-center border-l border-neutral-300/80 pl-3 dark:border-neutral-600 sm:pl-4"
+                className={SEGMENTED_SHELL_CLASS}
               >
-                <div className={`inline-flex ${tabGroupShellClass}`}>
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={boardViewTab === "hidden"}
-                    onClick={() => setBoardViewTab("hidden")}
-                    className={`inline-flex items-center justify-center rounded-lg px-4 py-2 text-sm outline-none transition-colors focus-visible:ring-2 focus-visible:ring-orange-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-[#1a1a1a] ${
-                      boardViewTab === "hidden"
-                        ? tabButtonSelectedClass
-                        : tabButtonIdleClass
-                    }`}
-                  >
-                    Ocultos
-                  </button>
-                </div>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={boardViewTab === "hidden"}
+                  onClick={() => setBoardViewTab("hidden")}
+                  className={segmentedButtonClass(boardViewTab === "hidden")}
+                >
+                  <HugeiconsIcon icon={ViewOffSlashIcon} size={15} strokeWidth={1.8} aria-hidden />
+                  Ocultos
+                </button>
               </div>
             </div>
           ) : null}
         </div>
-        <div className="flex shrink-0 flex-wrap items-center gap-2">
-          {boardViewTab !== "hidden" && boardViewTab === "tech" && showTasks && (
-            <button type="button" onClick={() => setOpenTechTask(true)} className={addBtnClass}>
-              <HugeiconsIcon icon={Add01Icon} size={16} />
-              Agregar tarea
-            </button>
-          )}
-          {boardViewTab !== "hidden" && boardViewTab === "act" && showActivities && (
-            <button type="button" onClick={() => setOpenActivity(true)} className={addBtnClass}>
-              <HugeiconsIcon icon={Add01Icon} size={16} />
-              Agregar actividad
-            </button>
-          )}
-          {boardViewTab !== "hidden" && boardViewTab === "tasks" && showFollowUpTasks && (
-            <button type="button" onClick={() => setOpenFollowUp(true)} className={addBtnClass}>
-              <HugeiconsIcon icon={Add01Icon} size={16} />
-              Agregar seguimiento
-            </button>
-          )}
-          {boardViewTab !== "hidden" && boardViewTab === "props" && showProposals && (
-            <button type="button" onClick={() => setOpenProposal(true)} className={addBtnClass}>
-              <HugeiconsIcon icon={Add01Icon} size={16} />
-              Agregar propuesta
-            </button>
-          )}
-        </div>
+        {addAction ? (
+          <button
+            type="button"
+            onClick={addAction.open}
+            className={`${ACCENT_PILL_CLASS} h-11 self-start pr-1 pl-[18px] text-[0.95rem] sm:self-auto`}
+          >
+            {addAction.label}
+            <span aria-hidden="true" className={ACCENT_PILL_DOT_CLASS}>
+              <HugeiconsIcon icon={Add01Icon} size={17} strokeWidth={2} />
+            </span>
+          </button>
+        ) : null}
       </div>
 
-      <div className="flex gap-3 overflow-x-auto rounded-2xl border border-neutral-200/90 bg-gradient-to-b from-neutral-100 to-neutral-50/90 p-3 pb-3 shadow-inner scroll-smooth [scrollbar-gutter:stable] dark:border-transparent dark:bg-transparent dark:p-0 dark:from-transparent dark:to-transparent dark:shadow-none sm:gap-4">
+      <div
+        role="group"
+        aria-label="Tablero por estado"
+        className="-mx-1 flex items-start gap-3 overflow-x-auto overscroll-x-contain px-1 pb-3 [scrollbar-gutter:stable]"
+      >
         {crmStatuses.map((status) => (
           <WorkspaceCrmStatusColumn
             key={status.id}

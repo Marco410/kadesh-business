@@ -17,14 +17,34 @@ import { AiCompanyInfoTab } from "./AiCompanyInfoTab";
 import { AiDashboardTab } from "./AiDashboardTab";
 import { AiSettingsSection } from "./AiSettingsSection";
 import { cn } from "kadesh/utils/cn";
-import { KADESH_URIM_AI_NAME, type OnboardingContextKey } from "./constants";
-import { useCompanyAiLive } from "./useCompanyAiLive";
 import {
-  AI_MOTION_EASE,
-  aiFadeUpVariants,
-  aiMotionTransition,
-  aiTabSwitchTransition,
-} from "./motion";
+  AI_BILLING_MODE_OPTIONS,
+  KADESH_URIM_AI_NAME,
+  type OnboardingContextKey,
+} from "./constants";
+import { useCompanyAiLive } from "./useCompanyAiLive";
+import { aiMotionTransition, aiTabSwitchTransition } from "./motion";
+import { AiSpinner } from "./AiVisuals";
+import {
+  AI_PAGE_MARK_CLASS,
+  AI_STATUS_TONE,
+  CARD_CLASS,
+  CHIP_DOT_CLASS,
+  META_CLASS,
+  PAGE_TITLE_CLASS,
+  QUIET_LINK_CLASS,
+  SEGMENTED_SHELL_CLASS,
+  aiTabClass,
+  toneChipClass,
+  type AiStatusKey,
+} from "./aiStyles";
+
+/** Same copy as the overview card status. */
+const AI_STATUS_LABEL: Record<AiStatusKey, string> = {
+  live: "Activa",
+  untested: "Falta probar la conexión",
+  off: "Sin activar",
+};
 
 type AiTab = "dashboard" | "info" | "settings";
 
@@ -45,11 +65,11 @@ export function AiSection({
   isCompanyWide,
   navCtx,
 }: AiSectionProps) {
-  const { configured, loading } = useCompanyAiLive(companyId);
+  const { configured, isAiLive, billingMode, loading } =
+    useCompanyAiLive(companyId);
   const [tab, setTab] = useState<AiTab | null>(null);
   const [infoStep, setInfoStep] = useState<OnboardingContextKey | undefined>();
   const reduce = useReducedMotion();
-  const fadeUp = aiFadeUpVariants(reduce);
 
   const openInfo = (step?: OnboardingContextKey) => {
     setInfoStep(step);
@@ -59,22 +79,19 @@ export function AiSection({
   if (!companyId) {
     return (
       <motion.div
-        initial={reduce ? { opacity: 0 } : { opacity: 0, y: 12 }}
-        animate={{ opacity: 1, y: 0 }}
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
         transition={aiMotionTransition(reduce)}
-        className="rounded-3xl border border-dash-line bg-dash-surface p-6 shadow-sm sm:p-8"
+        className={cn(CARD_CLASS, "p-6 sm:p-8")}
       >
-        <h2 className="text-xl font-semibold text-dash-ink">
+        <h2 className="font-k-display text-xl font-bold tracking-[-0.02em] text-dash-ink">
           {KADESH_URIM_AI_NAME}
         </h2>
         <p className="mt-2 text-sm leading-relaxed text-dash-muted">
           No hay una empresa vinculada a tu cuenta. Crea o asocia un negocio en
           tu perfil para usar la IA.
         </p>
-        <Link
-          href={Routes.panelProfile}
-          className="mt-5 inline-flex items-center gap-2 text-sm font-semibold text-orange-600 hover:text-orange-700 dark:text-orange-400 dark:hover:text-orange-300"
-        >
+        <Link href={Routes.panelProfile} className={cn(QUIET_LINK_CLASS, "mt-5")}>
           Ir al perfil
           <HugeiconsIcon icon={ArrowRight01Icon} size={16} />
         </Link>
@@ -109,37 +126,50 @@ export function AiSection({
         ? "Responde 4 preguntas sobre tu negocio. Mientras más completas, más precisos tus pasos y recomendaciones."
         : "Esta modalidad aplica a todo el equipo: los vendedores no ven esta pantalla, pero usarán la IA con lo que guardes aquí.";
 
-  return (
-    <div className="space-y-5">
-      <motion.div
-        className="flex items-start gap-3"
-        variants={fadeUp}
-        initial="hidden"
-        animate="show"
-        transition={aiMotionTransition(reduce)}
-      >
-        <span className="ai-urim-fill mt-0.5 flex size-10 shrink-0 items-center justify-center rounded-xl shadow-[0_6px_14px_rgba(139,92,246,0.28)]">
-          <HugeiconsIcon icon={SparklesIcon} size={22} />
-        </span>
-        <div data-tour="ai-header">
-          <h2 className="text-xl font-semibold text-dash-ink">
-            {KADESH_URIM_AI_NAME}
-          </h2>
-          <p className="mt-1 max-w-2xl text-sm leading-relaxed text-dash-muted">
-            {activeTab ? subtitle : "Cargando tu configuración de IA…"}
-          </p>
-        </div>
-      </motion.div>
+  const status: AiStatusKey | null = loading
+    ? null
+    : isAiLive
+      ? "live"
+      : configured
+        ? "untested"
+        : "off";
+  const billingLabel =
+    AI_BILLING_MODE_OPTIONS.find((option) => option.value === billingMode)
+      ?.label ?? null;
 
-      <motion.div
-        className="flex w-full gap-1 rounded-xl border border-dash-line bg-dash-surface p-1 shadow-sm"
+  return (
+    <div className="min-w-0 space-y-5">
+      <div className="min-w-0" data-tour="ai-header">
+        <div className="flex items-center gap-3 sm:gap-3.5">
+          {/* Kadesh AI keeps its violet→blue mark: the only gradient in the panel. */}
+          <span aria-hidden="true" className={AI_PAGE_MARK_CLASS}>
+            <HugeiconsIcon icon={SparklesIcon} size={22} strokeWidth={1.8} />
+          </span>
+          <h2 className={PAGE_TITLE_CLASS}>{KADESH_URIM_AI_NAME}</h2>
+        </div>
+        <div className="mt-2.5 flex min-h-[22px] flex-wrap items-center gap-x-2.5 gap-y-1.5">
+          {status ? (
+            <span className={toneChipClass(AI_STATUS_TONE[status])}>
+              <span aria-hidden="true" className={CHIP_DOT_CLASS} />
+              {AI_STATUS_LABEL[status]}
+            </span>
+          ) : (
+            <span className="dash-shimmer block h-[22px] w-24 rounded-full" />
+          )}
+          {status && status !== "off" && billingLabel ? (
+            <span className={cn(META_CLASS, "text-[0.7rem]")}>{billingLabel}</span>
+          ) : null}
+        </div>
+        <p className="mt-2.5 max-w-2xl text-sm leading-relaxed text-dash-muted">
+          {activeTab ? subtitle : "Cargando tu configuración de IA…"}
+        </p>
+      </div>
+
+      <div
+        className={cn(SEGMENTED_SHELL_CLASS, "flex w-full sm:inline-flex sm:w-auto")}
         role="tablist"
         data-tour="ai-tabs"
         aria-label={`${KADESH_URIM_AI_NAME} secciones`}
-        variants={fadeUp}
-        initial="hidden"
-        animate="show"
-        transition={aiMotionTransition(reduce, 0.05)}
       >
         {tabs.map((item) => (
           <button
@@ -152,33 +182,17 @@ export function AiSection({
               if (item.key === "info") setInfoStep(undefined);
               setTab(item.key);
             }}
-            className={cn(
-              "relative flex min-w-0 flex-1 items-center justify-center gap-2 rounded-lg px-3 py-2.5 text-sm font-medium",
-              activeTab === item.key
-                ? "text-white"
-                : "text-dash-muted hover:bg-dash-hover",
-            )}
+            className={aiTabClass(activeTab === item.key)}
           >
-            {activeTab === item.key ? (
-              <motion.span
-                layoutId={reduce ? undefined : "ai-tab-active"}
-                className="ai-urim-fill absolute inset-0 rounded-lg shadow-sm"
-                transition={
-                  reduce
-                    ? { duration: 0 }
-                    : { duration: 0.22, ease: AI_MOTION_EASE }
-                }
-              />
-            ) : null}
             <HugeiconsIcon
               icon={item.icon}
               size={16}
-              className="relative z-10 shrink-0"
+              className="hidden shrink-0 sm:block"
             />
-            <span className="relative z-10 truncate">{item.label}</span>
+            <span className="truncate">{item.label}</span>
           </button>
         ))}
-      </motion.div>
+      </div>
 
       <AnimatePresence mode="wait">
         {!activeTab ? (
@@ -188,16 +202,16 @@ export function AiSection({
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={aiTabSwitchTransition(reduce)}
-            className="flex items-center justify-center rounded-3xl border border-dash-line bg-dash-surface py-16"
+            className={cn(CARD_CLASS, "flex items-center justify-center py-16")}
           >
-            <span className="size-8 animate-spin rounded-full border-2 border-orange-500 border-t-transparent" />
+            <AiSpinner />
           </motion.div>
         ) : (
           <motion.div
             key={activeTab}
-            initial={reduce ? { opacity: 0 } : { opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={reduce ? { opacity: 0 } : { opacity: 0, y: -6 }}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
             transition={aiTabSwitchTransition(reduce)}
           >
             {activeTab === "dashboard" ? (

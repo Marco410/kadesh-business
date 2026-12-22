@@ -24,3 +24,7 @@ Siempre enlaza al aviso de privacidad (`/privacidad`). El mismo enlace vive en e
 Las fechas se muestran en es-MX, zona America/Mexico_City. Si `requestedAt` o `completedAt` vienen vacíos, esa fecha no se muestra.
 
 Con `?code=` la página lleva `noindex`. Sin código se puede indexar.
+
+## Diseño
+
+Desde 2026-12-21 la página usa la marca v2 dentro de `LegalDocument` (`kadesh/components/legal`), igual que privacidad y términos. El H1 «Eliminación de datos» lo pone la página; `DataDeletionSection` solo trae el contenido, con `p`, `ol`, `a` y `strong` sin clases porque `LegalDocument` les da la tipografía. El estado de una consulta va en una tarjeta con el código en monoespaciada; los colores de estado (ámbar, verde, rojo) se quedan porque significan algo.

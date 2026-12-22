@@ -11,11 +11,13 @@ import {
   Tablet01Icon,
 } from "@hugeicons/core-free-icons";
 import { Routes } from "kadesh/core/routes";
+import { FOCUS_RING_CLASS, META_CLASS } from "kadesh/components/profile/sales/clientesStyles";
 import { cn } from "kadesh/utils/cn";
 import { describeUserAgent, type DeviceKind } from "kadesh/utils/user-agent";
 import { ACTIVITY_APP_LABELS, ADMIN_TABS, pageLabel } from "../constants";
 import type { AdminActivityItem } from "./activity-queries";
 import { BlockIpButton } from "../security/BlockIpButton";
+import { CODE_BLOCK_CLASS, activityAppTone, toneChip } from "./activityStyles";
 
 /**
  * Desde dónde pasó un evento: app, pantalla, sistema, navegador, dispositivo e IP.
@@ -29,11 +31,8 @@ const DEVICE_ICONS: Record<DeviceKind, typeof ComputerIcon> = {
   unknown: ComputerIcon,
 };
 
-const APP_TONES: Record<string, string> = {
-  "pet-web": "bg-orange-500/15 text-orange-700 dark:text-orange-300",
-  "pet-mobile": "bg-amber-500/15 text-amber-700 dark:text-amber-300",
-  "business-web": "bg-sky-500/15 text-sky-700 dark:text-sky-300",
-};
+/** "Ver todo de esta IP": quiet ink link (no orange). */
+const IP_LINK_CLASS = `cursor-pointer rounded-sm font-semibold text-dash-ink underline-offset-2 hover:underline ${FOCUS_RING_CLASS}`;
 
 export function hasContext(item: AdminActivityItem): boolean {
   return Boolean(item.ip || item.userAgent || item.app || item.page);
@@ -42,12 +41,8 @@ export function hasContext(item: AdminActivityItem): boolean {
 export function AppChip({ app }: { app: string | null }) {
   if (!app) return null;
   return (
-    <span
-      className={cn(
-        "inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold",
-        APP_TONES[app] ?? "bg-dash-surface-2 text-dash-soft",
-      )}
-    >
+    // Color layer: product accent (Negocios orange tint, Kadesh Pet blue, the rest gray).
+    <span className={toneChip(activityAppTone(app))}>
       {ACTIVITY_APP_LABELS[app] ?? app}
     </span>
   );
@@ -72,7 +67,7 @@ export function ContextLine({ item }: { item: AdminActivityItem }) {
       {item.ip ? (
         <>
           {system ? <span aria-hidden>·</span> : null}
-          <span className="inline-flex items-center gap-1 tabular-nums">
+          <span className="inline-flex items-center gap-1 font-k-mono text-[0.7rem] tabular-nums">
             <HugeiconsIcon icon={Globe02Icon} size={13} aria-hidden />
             <span className="sr-only">IP:</span>
             {item.ip}
@@ -129,20 +124,16 @@ export function ContextDetails({
       key: "ip",
       label: "IP",
       value: (
-        <span className="inline-flex flex-wrap items-center gap-x-2">
-          <span className="tabular-nums">{ip}</span>
+        <span className="inline-flex flex-wrap items-center gap-x-3 gap-y-1.5">
+          <span className="font-k-mono tabular-nums">{ip}</span>
           {onFilterIp ? (
-            <button
-              type="button"
-              onClick={() => onFilterIp(ip)}
-              className="cursor-pointer font-medium text-orange-600 hover:underline dark:text-orange-400"
-            >
+            <button type="button" onClick={() => onFilterIp(ip)} className={IP_LINK_CLASS}>
               Ver todo de esta IP
             </button>
           ) : (
             <Link
               href={Routes.panelAdminTab(ADMIN_TABS.ACTIVITY, { ip })}
-              className="font-medium text-orange-600 hover:underline dark:text-orange-400"
+              className={IP_LINK_CLASS}
             >
               Ver todo de esta IP
             </Link>
@@ -154,20 +145,20 @@ export function ContextDetails({
   }
 
   return (
-    <div className="mt-2 rounded-xl border border-dash-line p-3 text-xs">
-      <p className="mb-1.5 font-semibold text-dash-muted">Contexto</p>
-      <dl className="grid grid-cols-2 gap-x-4 gap-y-1 sm:grid-cols-3">
+    <div className="mt-2 rounded-[12px] border border-dash-line p-3 text-xs">
+      <p className={cn(META_CLASS, "mb-2")}>Contexto</p>
+      <dl className="grid grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-3">
         {rows.map((row) => (
-          <div key={row.key} className="min-w-0">
+          <div key={row.key} className={cn("min-w-0", row.key === "ip" && "col-span-2 sm:col-span-3")}>
             <dt className="text-dash-faint">{row.label}</dt>
-            <dd className="break-words text-dash-ink">{row.value}</dd>
+            <dd className="mt-0.5 break-words text-dash-ink">{row.value}</dd>
           </div>
         ))}
       </dl>
       {item.userAgent ? (
-        <div className="mt-2 min-w-0">
-          <p className="text-dash-faint">User agent</p>
-          <p className="break-all font-mono text-[11px] text-dash-soft">{item.userAgent}</p>
+        <div className="mt-3 min-w-0">
+          <p className="mb-1 text-dash-faint">User agent</p>
+          <p className={cn(CODE_BLOCK_CLASS, "break-all")}>{item.userAgent}</p>
         </div>
       ) : null}
     </div>

@@ -11,7 +11,7 @@ export default function Avatar({ author, size = 48, verify = false }: AvatarProp
   return (
     <div className="relative">
       <div 
-        className="relative overflow-hidden rounded-full bg-orange-500 font-bold text-white flex items-center justify-center"
+        className="relative flex items-center justify-center overflow-hidden rounded-full bg-k-ink font-k-display font-bold text-k-on-ink"
         style={{ width: size, height: size }}
       >
         {author?.profileImage?.url ? (
@@ -19,6 +19,7 @@ export default function Avatar({ author, size = 48, verify = false }: AvatarProp
             src={author.profileImage.url}
             alt={author.name}
             fill
+            sizes={`${size}px`}
             className="object-cover"
           />
         ) : (
@@ -26,7 +27,7 @@ export default function Avatar({ author, size = 48, verify = false }: AvatarProp
         )}
       </div>
       {verify && (
-        <div className="absolute  top-0 right-0 bg-white dark:bg-white rounded-full flex items-center justify-center overflow-hidden">
+        <div className="absolute top-0 right-0 bg-white rounded-full flex items-center justify-center overflow-hidden">
           <Image
             src="/icons/firmar.png"
             alt="Verificado"

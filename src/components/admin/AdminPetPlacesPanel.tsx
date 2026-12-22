@@ -6,10 +6,14 @@ import { useMutation, useQuery } from "@apollo/client";
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
   Call02Icon,
+  CheckmarkBadge01Icon,
   Edit02Icon,
   Link01Icon,
   WhatsappIcon,
 } from "@hugeicons/core-free-icons";
+import { DashAvatar } from "kadesh/components/app-shell";
+import { pipelineStatusPillClass } from "kadesh/components/profile/sales/PipelineStatusDot";
+import { cn } from "kadesh/utils/cn";
 import { sileo } from "sileo";
 import { useApplyOnKeyChange } from "kadesh/utils/useApplyOnKeyChange";
 import {
@@ -43,14 +47,26 @@ import {
   AdminPagination,
   AdminSearchInput,
   AdminStatusBadge,
+  AdminButton,
+  adminButtonClass,
+  adminInputClass,
+  adminSelectClass,
+  adminTheadClass,
   formatPersonName,
   surfaceClass,
 } from "./ui";
 import {
   PIPELINE_STATUS,
-  PIPELINE_STATUS_COLORS,
   SUBSCRIPTION_STATUS,
 } from "kadesh/constants/constans";
+import {
+  ICON_BUTTON_CLASS,
+  ICON_BUTTON_SM_CLASS,
+  MONO_META_CLASS,
+  NAME_CLASS,
+  PLACE_CLAIM_TONE,
+  toneDot,
+} from "./pet/petStyles";
 import { adminErrorText } from "./errors";
 import { useConfirm } from "kadesh/components/shared";
 import { formatShortDateMx } from "kadesh/utils/format-date";
@@ -58,11 +74,13 @@ import PetPlaceInvitationModal from "./pet/whatsapp-invitation/PetPlaceInvitatio
 import PetPlaceBulkInvitationModal from "./pet/whatsapp-invitation/PetPlaceBulkInvitationModal";
 import { invitationBlockReason } from "./pet/whatsapp-invitation/helpers";
 
-const fieldClass =
-  "h-11 w-full rounded-xl border border-dash-line bg-dash-surface px-3 text-sm text-dash-ink placeholder:text-dash-faint focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400";
+/** Claim filter with the tone dot of each status (`PLACE_CLAIM_TONE`); «Todas» has none. */
+const CLAIM_FILTER_OPTIONS = PET_PLACE_CLAIM_STATUS_OPTIONS.map((option) => ({
+  ...option,
+  dot: option.value === "all" ? undefined : toneDot(PLACE_CLAIM_TONE[option.value] ?? "gray"),
+}));
 
-const actionIconClass =
-  "inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-dash-line text-dash-soft hover:border-orange-300 dark:hover:border-orange-500 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400";
+const checkboxClass = "size-4 cursor-pointer accent-dash-ink disabled:cursor-not-allowed disabled:opacity-40";
 
 async function copyText(value: string) {
   await navigator.clipboard.writeText(value);
@@ -118,11 +136,15 @@ function PlaceActionButtons({
     }
   }
 
+  const actionIconClass = fullWidthReview ? ICON_BUTTON_CLASS : ICON_BUTTON_SM_CLASS;
+  const iconSize = fullWidthReview ? 18 : 16;
+
   return (
     <div
-      className={`flex flex-wrap items-center gap-2 ${
-        fullWidthReview ? "w-full" : "justify-end"
-      }`}
+      className={cn(
+        "flex items-center",
+        fullWidthReview ? "w-full flex-wrap gap-2" : "flex-nowrap justify-end gap-1.5",
+      )}
     >
       <button
         type="button"
@@ -131,7 +153,7 @@ function PlaceActionButtons({
         aria-label={`Copiar enlace de ${place.name}`}
         title="Copiar enlace"
       >
-        <HugeiconsIcon icon={Link01Icon} size={18} />
+        <HugeiconsIcon icon={Link01Icon} size={iconSize} />
       </button>
       <button
         type="button"
@@ -145,7 +167,7 @@ function PlaceActionButtons({
         }
         title={place.phone?.trim() || "Sin teléfono"}
       >
-        <HugeiconsIcon icon={Call02Icon} size={18} />
+        <HugeiconsIcon icon={Call02Icon} size={iconSize} />
       </button>
       {/* The wrapper carries the tooltip: a disabled button gets no hover events. */}
       <span title={inviteTitle} className="inline-flex">
@@ -156,7 +178,7 @@ function PlaceActionButtons({
           className={actionIconClass}
           aria-label={`${inviteTitle}: ${place.name}`}
         >
-          <HugeiconsIcon icon={WhatsappIcon} size={18} />
+          <HugeiconsIcon icon={WhatsappIcon} size={iconSize} />
         </button>
       </span>
       <button
@@ -166,20 +188,27 @@ function PlaceActionButtons({
         aria-label={`Editar ${place.name}`}
         title="Editar ficha"
       >
-        <HugeiconsIcon icon={Edit02Icon} size={18} />
+        <HugeiconsIcon icon={Edit02Icon} size={iconSize} />
       </button>
       <button
         type="button"
         onClick={onReview}
         className={
           fullWidthReview
-            ? "h-11 flex-1 rounded-full bg-orange-500 text-white text-sm font-semibold cursor-pointer"
-            : "h-11 rounded-full border border-dash-line px-4 text-xs font-semibold hover:border-orange-300 cursor-pointer"
+            ? adminButtonClass({ variant: "dark", className: "flex-1" })
+            : adminButtonClass({ variant: "outline", size: "sm", className: "h-9 px-3.5" })
         }
       >
         Revisar
       </button>
     </div>
+  );
+}
+
+/** Initials of the listing in a 14px-radius frame (the list query brings no cover photo). */
+function PlaceAvatar({ place }: { place: AdminPetPlaceRow }) {
+  return (
+    <DashAvatar name={place.name} tone="person" toneKey={place.id} size="md" className="rounded-[14px]" />
   );
 }
 
@@ -202,7 +231,7 @@ function InviteCheckbox({
         disabled={Boolean(blocked)}
         onChange={onToggle}
         aria-label={`Seleccionar ${place.name} para invitar por WhatsApp`}
-        className="mt-1 size-4 cursor-pointer accent-orange-500 disabled:cursor-not-allowed disabled:opacity-40"
+        className={cn("mt-1", checkboxClass)}
       />
     </span>
   );
@@ -219,7 +248,8 @@ function InvitationStatusLine({ place }: { place: AdminPetPlaceRow }) {
   }
   if (place.whatsappInvitationSentAt) {
     return (
-      <p className="mt-1 text-xs text-dash-muted">
+      <p className={cn(MONO_META_CLASS, "mt-1 flex items-center gap-1.5")}>
+        <span aria-hidden className="size-1.5 shrink-0 rounded-full bg-tint-blue-fg" />
         Invitación WhatsApp: {formatShortDateMx(place.whatsappInvitationSentAt)}
       </p>
     );
@@ -245,9 +275,12 @@ function PipelineSelect({
       value={value}
       disabled={disabled}
       onChange={(e) => onChange(place, e.target.value)}
-      className={`h-11 sm:h-9 rounded-lg border-0 px-2 text-xs font-medium cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400 disabled:opacity-60 ${
-        PIPELINE_STATUS_COLORS[value] ?? ""
-      } ${className}`}
+      className={cn(
+        "h-11 max-w-full cursor-pointer truncate rounded-full border-0 pl-3 pr-8 text-xs font-semibold disabled:opacity-60 sm:h-9",
+        "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#a8561f] dark:focus-visible:outline-[#ffa366]",
+        pipelineStatusPillClass(value),
+        className,
+      )}
     >
       {Object.values(PIPELINE_STATUS).map((option) => (
         <option key={option} value={option}>
@@ -556,7 +589,7 @@ export default function AdminPetPlacesPanel({
                 setPage(1);
               }}
               placeholder="Ciudad o municipio"
-              className={fieldClass}
+              className={adminInputClass}
             />
           </label>
           <label className="block">
@@ -567,7 +600,7 @@ export default function AdminPetPlacesPanel({
                 setPipeline(e.target.value);
                 setPage(1);
               }}
-              className={`${fieldClass} cursor-pointer`}
+              className={adminSelectClass}
             >
               {PET_PLACE_PIPELINE_OPTIONS.map((option) => (
                 <option key={option.value} value={option.value}>
@@ -581,7 +614,7 @@ export default function AdminPetPlacesPanel({
         </div>
         <AdminFilterChips
           label="Estado"
-          options={PET_PLACE_CLAIM_STATUS_OPTIONS}
+          options={CLAIM_FILTER_OPTIONS}
           value={status}
           onChange={(value) => {
             setStatus(value);
@@ -602,26 +635,17 @@ export default function AdminPetPlacesPanel({
       ) : (
         <>
           {checkedPlaces.length > 0 ? (
-            <div className="flex flex-col gap-2 rounded-2xl border border-dash-line bg-dash-surface-2/60 p-3 sm:flex-row sm:items-center sm:justify-between">
-              <p className="text-sm text-dash-soft">
+            <div className="flex flex-col gap-2 rounded-[20px] border-[1.5px] border-dash-ink bg-dash-surface-2 p-3 sm:flex-row sm:items-center sm:justify-between sm:pl-5">
+              <p className="font-k-display text-sm font-semibold text-dash-ink">
                 {checkedPlaces.length} seleccionada{checkedPlaces.length === 1 ? "" : "s"}
               </p>
               <div className="flex flex-col gap-2 sm:flex-row">
-                <button
-                  type="button"
-                  onClick={() => setCheckedIds(new Set())}
-                  className="h-11 rounded-full px-4 text-sm font-semibold text-dash-soft hover:bg-dash-hover cursor-pointer"
-                >
+                <AdminButton variant="ghost" onClick={() => setCheckedIds(new Set())}>
                   Quitar selección
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setBulkPlaces(checkedPlaces)}
-                  className="inline-flex h-11 items-center justify-center gap-2 rounded-full bg-orange-500 px-4 text-sm font-semibold text-white hover:bg-orange-600 cursor-pointer"
-                >
-                  <HugeiconsIcon icon={WhatsappIcon} size={18} />
+                </AdminButton>
+                <AdminButton variant="dark" icon={WhatsappIcon} onClick={() => setBulkPlaces(checkedPlaces)}>
                   Enviar invitación a seleccionadas
-                </button>
+                </AdminButton>
               </div>
             </div>
           ) : null}
@@ -635,8 +659,9 @@ export default function AdminPetPlacesPanel({
                       checked={checkedIds.has(place.id)}
                       onToggle={() => toggleChecked(place.id)}
                     />
+                    <PlaceAvatar place={place} />
                     <div className="min-w-0">
-                      <p className="font-semibold text-dash-ink">
+                      <p className={cn(NAME_CLASS, "text-[15px]")}>
                         {place.name}
                       </p>
                       <p className="text-xs text-dash-muted mt-0.5">
@@ -669,7 +694,7 @@ export default function AdminPetPlacesPanel({
                   className="mt-3 w-full"
                 />
                 {place.phone?.trim() ? (
-                  <p className="mt-2 text-sm text-dash-muted">
+                  <p className={cn(MONO_META_CLASS, "mt-2 text-[0.78rem]")}>
                     Tel. {place.phone}
                   </p>
                 ) : null}
@@ -687,10 +712,10 @@ export default function AdminPetPlacesPanel({
             ))}
           </div>
 
-          <div className={`${surfaceClass} hidden md:block overflow-x-auto`}>
-            <table className="min-w-[1080px] w-full text-sm">
-              <thead>
-                <tr className="text-left text-dash-muted border-b border-dash-line text-[12px] font-semibold uppercase tracking-[0.04em] bg-dash-surface-2/60">
+          <div className={`${surfaceClass} relative hidden md:block overflow-x-auto`}>
+            <table className="min-w-[960px] w-full text-sm">
+              <thead className={adminTheadClass}>
+                <tr className="text-left">
                   <th className="w-12 py-3 pl-4">
                     <input
                       type="checkbox"
@@ -699,42 +724,47 @@ export default function AdminPetPlacesPanel({
                       onChange={toggleAllChecked}
                       aria-label="Seleccionar todas las que se pueden invitar"
                       title="Seleccionar las que se pueden invitar por WhatsApp"
-                      className="size-4 cursor-pointer accent-orange-500 disabled:cursor-not-allowed"
+                      className={checkboxClass}
                     />
                   </th>
-                  <th className="px-4 py-3">Clínica</th>
-                  <th className="px-4 py-3">Solicitante</th>
-                  <th className="px-4 py-3">Estado</th>
-                  <th className="px-4 py-3">Pipeline</th>
-                  <th className="px-4 py-3">Verificada</th>
-                  <th className="px-4 py-3 text-right">Acción</th>
+                  <th className="px-3 py-3 font-medium">Clínica</th>
+                  <th className="px-3 py-3 font-medium">Solicitante</th>
+                  <th className="px-3 py-3 font-medium">Estado</th>
+                  <th className="px-3 py-3 font-medium">Pipeline</th>
+                  <th className="px-3 py-3 font-medium">Verificada</th>
+                  <th className="px-3 py-3 pr-4 text-right font-medium">Acción</th>
                 </tr>
               </thead>
               <tbody>
                 {places.map((place) => (
                   <tr
                     key={place.id}
-                    className="border-b border-dash-line last:border-0"
+                    className="border-b border-dash-line transition-colors last:border-0 hover:bg-dash-hover"
                   >
-                    <td className="w-12 py-3 pl-4 align-top">
+                    <td className="w-12 py-3.5 pl-4 align-top">
                       <InviteCheckbox
                         place={place}
                         checked={checkedIds.has(place.id)}
                         onToggle={() => toggleChecked(place.id)}
                       />
                     </td>
-                    <td className="px-4 py-3 align-top">
-                      <div className="font-semibold text-dash-ink">
-                        {place.name}
+                    <td className="px-3 py-3 align-top">
+                      <div className="flex min-w-0 items-start gap-3">
+                        <PlaceAvatar place={place} />
+                        <div className="min-w-0">
+                          <div className={NAME_CLASS}>
+                            {place.name}
+                          </div>
+                          <div className="text-xs text-dash-muted mt-0.5">
+                            {[place.municipality, place.state]
+                              .filter(Boolean)
+                              .join(", ") || "—"}
+                          </div>
+                          <InvitationStatusLine place={place} />
+                        </div>
                       </div>
-                      <div className="text-xs text-dash-muted mt-0.5">
-                        {[place.municipality, place.state]
-                          .filter(Boolean)
-                          .join(", ") || "—"}
-                      </div>
-                      <InvitationStatusLine place={place} />
                     </td>
-                    <td className="px-4 py-3 align-top">
+                    <td className="px-3 py-3 align-top">
                       {place.user ? (
                         <>
                           <div className="text-dash-ink">
@@ -743,7 +773,7 @@ export default function AdminPetPlacesPanel({
                               place.user.lastName,
                             )}
                           </div>
-                          <div className="text-xs text-dash-muted mt-0.5">
+                          <div className={cn(MONO_META_CLASS, "mt-0.5 break-all")}>
                             {place.user.email ?? "—"}
                           </div>
                         </>
@@ -751,7 +781,7 @@ export default function AdminPetPlacesPanel({
                         <span className="text-dash-faint">Sin solicitante</span>
                       )}
                     </td>
-                    <td className="px-4 py-3 align-top">
+                    <td className="px-3 py-3 align-top">
                       <AdminStatusBadge
                         label={
                           PET_PLACE_CLAIM_STATUS_LABELS[place.claimStatus ?? ""] ??
@@ -762,17 +792,24 @@ export default function AdminPetPlacesPanel({
                         }
                       />
                     </td>
-                    <td className="px-4 py-3 align-top">
+                    <td className="px-3 py-3 align-top">
                       <PipelineSelect
                         place={place}
                         disabled={busyId === place.id}
                         onChange={changePipeline}
                       />
                     </td>
-                    <td className="px-4 py-3 align-top text-sm text-dash-ink">
-                      {place.verified ? "Sí" : "No"}
+                    <td className="px-3 py-3 align-top text-sm">
+                      {place.verified ? (
+                        <span className="inline-flex items-center gap-1 font-semibold text-tint-green-fg">
+                          <HugeiconsIcon icon={CheckmarkBadge01Icon} size={16} aria-hidden />
+                          Sí
+                        </span>
+                      ) : (
+                        <span className="text-dash-faint">No</span>
+                      )}
                     </td>
-                    <td className="px-4 py-3 align-top text-right">
+                    <td className="px-3 py-3 pr-4 align-top text-right">
                       <PlaceActionButtons
                         place={place}
                         onReview={() => setSelectedId(place.id)}

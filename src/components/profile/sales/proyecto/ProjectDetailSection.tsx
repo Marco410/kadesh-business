@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useApplyOnKeyChange } from "kadesh/utils/useApplyOnKeyChange";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
+import { motion, useReducedMotion } from "framer-motion";
 import { useQuery, useMutation } from "@apollo/client";
 import {
   SAAS_PROJECT_QUERY,
@@ -13,56 +14,77 @@ import {
   type UpdateSaasProjectVariables,
   type UpdateSaasProjectMutation,
 } from "kadesh/components/profile/sales/proyecto/queries";
-import {
-  PROJECT_STATUS_CLASSES,
-  PROJECT_STATUS_OPTIONS,
-} from "kadesh/constants/constans";
+import { PROJECT_STATUS_OPTIONS } from "kadesh/constants/constans";
 import { Routes } from "kadesh/core/routes";
 import { formatDateShort } from "kadesh/utils/format-date";
-import { HugeiconsIcon } from "@hugeicons/react";
-import { ArrowLeft01Icon } from "@hugeicons/core-free-icons";
+import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react";
+import {
+  ArrowLeft01Icon,
+  ArrowRight01Icon,
+  Building03Icon,
+  Edit01Icon,
+  FileIcon,
+  FolderIcon,
+  Tick02Icon,
+} from "@hugeicons/core-free-icons";
 import { getCategoryLabel } from "../helpers/category";
 import { sileo } from "sileo";
 import { useUser } from "kadesh/utils/UserContext";
 import { can } from "kadesh/components/profile/usuarios/can";
 import { PERMISSION_KEYS } from "kadesh/components/profile/usuarios/permissions";
 import { friendlyErrorText } from "kadesh/utils/errorText";
+import { DashAvatar, ToneIcon, type AppTone } from "kadesh/components/app-shell";
+import { cn } from "kadesh/utils/cn";
+import {
+  ACCENT_PILL_CLASS,
+  ACCENT_PILL_DOT_CLASS,
+  FOCUS_RING_CLASS,
+  GHOST_PILL_CLASS,
+  META_CLASS,
+} from "../clientesStyles";
+import {
+  ACCENT_LINK_CLASS,
+  CARD_CLASS,
+  CARD_TITLE_CLASS,
+  FORM_LABEL_CLASS,
+  INPUT_CLASS,
+  REQUIRED_MARK_CLASS,
+} from "../detail_lead/detailLeadStyles";
+import { Field } from "../detail_lead/LeadDetailCard";
+import {
+  quotationFadeUp,
+  quotationMotionTransition,
+  quotationStagger,
+} from "../quotations/motion";
+import { ProjectStatusPill } from "./ProjectStatusPill";
 
-function Field({
-  label,
-  value,
-  children,
-}: {
-  label: string;
-  value?: React.ReactNode;
-  children?: React.ReactNode;
-}) {
-  return (
-    <div className="grid grid-cols-[120px_1fr] gap-2 py-2 text-sm border-b border-dash-line last:border-0">
-      <dt className="font-medium text-dash-muted shrink-0">
-        {label}
-      </dt>
-      <dd className="text-dash-ink min-w-0 break-words">
-        {children ?? (value != null && value !== "" ? String(value) : "—")}
-      </dd>
-    </div>
-  );
-}
-
+/** Card of the detail: surface, 20px radius, mono title with a 22px tone tile (color layer). */
 function SectionCard({
   title,
+  icon,
+  tone,
+  action,
+  className,
   children,
 }: {
   title: string;
+  icon: IconSvgElement;
+  tone: AppTone;
+  action?: React.ReactNode;
+  className?: string;
   children: React.ReactNode;
 }) {
   return (
-    <div className="rounded-xl border border-dash-line bg-dash-surface overflow-hidden shadow-sm">
-      <h2 className="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-dash-muted bg-dash-surface-2 border-b border-dash-line">
-        {title}
-      </h2>
-      <div className="px-4 py-3">{children}</div>
-    </div>
+    <section className={cn("@container", CARD_CLASS, className)}>
+      <div className="flex min-h-[54px] flex-wrap items-center justify-between gap-3 px-4 pt-4 sm:px-5">
+        <h2 className={cn(CARD_TITLE_CLASS, "flex items-center gap-2")}>
+          <ToneIcon icon={icon} tone={tone} size="card" />
+          {title}
+        </h2>
+        {action}
+      </div>
+      <div className="px-4 pt-2 pb-4 sm:px-5">{children}</div>
+    </section>
   );
 }
 
@@ -80,10 +102,27 @@ function toDateInputValue(value: string | null | undefined): string {
   return value.slice(0, 10);
 }
 
-const inputClassName =
-  "w-full rounded-lg border border-dash-line bg-white dark:bg-[#2a2a2a] px-3 py-2 text-dash-ink text-sm placeholder-[#9ca3af] focus:ring-2 focus:ring-orange-500 focus:border-orange-500";
-const labelClassName =
-  "block text-sm font-medium text-dash-muted mb-1.5";
+const inputClassName = `${INPUT_CLASS} min-h-11 sm:min-h-10`;
+const labelClassName = FORM_LABEL_CLASS;
+/** Small ghost pill for a card action ("Editar", "Ver ficha del lead"). */
+const cardActionClass = cn(GHOST_PILL_CLASS, "h-9 px-3.5 text-[0.8rem]");
+
+/** Centered message for the invalid, error and not-found states. */
+function DetailMessage({
+  children,
+  action,
+}: {
+  children: React.ReactNode;
+  action?: React.ReactNode;
+}) {
+  return (
+    <main className="mx-auto flex w-full max-w-lg flex-col items-center px-4 py-16 text-center">
+      <ToneIcon icon={FolderIcon} tone="violet" size="page" />
+      <p className="mt-4 text-sm leading-relaxed text-dash-muted">{children}</p>
+      {action}
+    </main>
+  );
+}
 
 export default function ProjectDetailSection() {
   const params = useParams();
@@ -92,6 +131,8 @@ export default function ProjectDetailSection() {
   const canEditProject = can(user, PERMISSION_KEYS.PROYECTOS_EDITAR, () => true);
   const id = typeof params?.id === "string" ? params.id : "";
 
+  const reduce = useReducedMotion();
+  const fadeUp = quotationFadeUp(reduce);
   const [isEditing, setIsEditing] = useState(false);
   const [name, setName] = useState("");
   const [serviceType, setServiceType] = useState("");
@@ -194,20 +235,22 @@ export default function ProjectDetailSection() {
   }
 
   if (!id) {
-    return (
-      <main className="max-w-4xl mx-auto px-4 py-8">
-        <p className="text-dash-muted">
-          ID de proyecto no válido.
-        </p>
-      </main>
-    );
+    return <DetailMessage>ID de proyecto no válido.</DetailMessage>;
   }
 
   if (loading) {
     return (
-      <main className="max-w-4xl mx-auto px-4 py-8">
-        <div className="flex items-center justify-center py-16">
-          <span className="animate-spin size-10 border-2 border-orange-500 border-t-transparent rounded-full" />
+      <main className="mx-auto w-full max-w-5xl space-y-5 pb-8" aria-busy="true">
+        <span className="sr-only">Cargando proyecto</span>
+        <div className="dash-shimmer h-4 w-48 rounded-full" />
+        <div className="flex items-center gap-3">
+          <div className="dash-shimmer size-12 rounded-[15px]" />
+          <div className="dash-shimmer h-10 w-64 max-w-[60vw] rounded-xl" />
+        </div>
+        <div className="h-24 rounded-[20px] border border-dash-line bg-dash-surface" />
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+          <div className="h-72 rounded-[20px] border border-dash-line bg-dash-surface" />
+          <div className="h-72 rounded-[20px] border border-dash-line bg-dash-surface" />
         </div>
       </main>
     );
@@ -215,105 +258,186 @@ export default function ProjectDetailSection() {
 
   if (error || !project) {
     return (
-      <main className="max-w-4xl mx-auto px-4 py-8">
-        <div className="rounded-xl border border-dash-line bg-dash-surface p-6 text-center">
-          <p className="text-dash-muted mb-4">
-            {friendlyErrorText(error, "No se encontró el proyecto.")}
-          </p>
+      <DetailMessage
+        action={
           <button
             type="button"
             onClick={() => router.back()}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-full dash-grad-accent text-white text-sm font-medium hover:shadow-dash-accent-lift shadow-dash-accent"
+            className={cn(GHOST_PILL_CLASS, "mt-5 h-10 px-4 text-sm")}
           >
-            <HugeiconsIcon icon={ArrowLeft01Icon} size={18} />
+            <HugeiconsIcon icon={ArrowLeft01Icon} size={16} />
             Volver
           </button>
-        </div>
-      </main>
+        }
+      >
+        {friendlyErrorText(error, "No se encontró el proyecto.")}
+      </DetailMessage>
     );
   }
 
-  const statusClass =
-    PROJECT_STATUS_CLASSES[project.status ?? ""] ??
-    "bg-dash-surface-2 text-dash-muted";
+  const headerStatus = isEditing ? status : project.status;
+  const headerMeta = [
+    isEditing ? serviceType : project.serviceType,
+    (isEditing ? startDate : project.startDate)
+      ? formatDateShort(
+          isEditing
+            ? startDate
+              ? `${startDate}T12:00:00`
+              : ""
+            : (project.startDate ?? ""),
+          false,
+        )
+      : null,
+  ].filter(Boolean);
+  const responsibleName = project.responsible?.name ?? null;
+
+  // Key dates strip (and the source proposal amount when there is one): mono labels,
+  // Inter Tight numerals, like the Cotizaciones totals strip.
+  const strip: { label: string; value: string; tone?: AppTone }[] = [
+    {
+      label: "Inicio",
+      value: project.startDate ? formatDateShort(project.startDate, false) : "—",
+    },
+    {
+      label: "Fin estimado",
+      value: project.estimatedEndDate
+        ? formatDateShort(project.estimatedEndDate, false)
+        : "—",
+    },
+    ...(project.proposal
+      ? [
+          {
+            label: "Monto",
+            value: formatCurrency(project.proposal.amount),
+            tone: "amber" as const,
+          },
+        ]
+      : []),
+  ];
 
   return (
-    <main className="max-w-4xl mx-auto pb-8">
-      <div className="mb-6">
+    <motion.main
+      className="mx-auto w-full max-w-5xl space-y-5 pb-8"
+      variants={quotationStagger(reduce)}
+      initial="hidden"
+      animate="show"
+    >
+      <motion.div variants={fadeUp} transition={quotationMotionTransition(reduce)}>
         <Link
           href={
             project.businessLead?.id
               ? Routes.panelLead(project.businessLead.id)
               : "/panel"
           }
-          className="inline-flex items-center gap-2 text-sm font-medium text-dash-muted hover:text-orange-500 dark:hover:text-orange-400 transition-colors"
+          className={`inline-flex min-h-11 max-w-full items-center gap-1 rounded-sm text-sm text-dash-muted transition-colors hover:text-dash-ink sm:min-h-0 ${FOCUS_RING_CLASS}`}
         >
-          <HugeiconsIcon icon={ArrowLeft01Icon} size={18} />
-          {project.businessLead?.businessName
-            ? `Volver al lead: ${project.businessLead.businessName}`
-            : "Volver al panel"}
+          <HugeiconsIcon icon={ArrowLeft01Icon} size={16} aria-hidden="true" className="shrink-0" />
+          <span className="truncate">
+            {project.businessLead?.businessName
+              ? `Volver al lead: ${project.businessLead.businessName}`
+              : "Volver al panel"}
+          </span>
         </Link>
-      </div>
+      </motion.div>
 
-      <header className="mb-8">
-        <div className="flex flex-wrap items-start gap-3">
-          <h1 className="text-2xl sm:text-3xl font-bold text-dash-ink">
+      <motion.header
+        variants={fadeUp}
+        transition={quotationMotionTransition(reduce)}
+        className="min-w-0"
+      >
+        <div className="flex items-center gap-3 sm:gap-3.5">
+          {/* Color layer: section tone and icon = the sidebar's (Proyectos = violet). */}
+          <ToneIcon icon={FolderIcon} tone="violet" size="page" />
+          <h1 className="min-w-0 font-k-display text-[clamp(1.85rem,3.4vw,2.75rem)] leading-[1.05] font-extrabold tracking-[-0.028em] break-words text-dash-ink">
             {isEditing ? name || "Proyecto" : project.name}
           </h1>
-          {!isEditing && project.status && (
-            <span
-              className={`inline-flex px-3 py-1 rounded-full text-xs font-medium ${statusClass}`}
-            >
-              {project.status}
-            </span>
-          )}
-          {isEditing && (
-            <span
-              className={`inline-flex px-3 py-1 rounded-full text-xs font-medium ${
-                PROJECT_STATUS_CLASSES[status] ??
-                "bg-dash-surface-2 text-dash-muted"
-              }`}
-            >
-              {status || "—"}
-            </span>
-          )}
         </div>
-        {(project.serviceType ||
-          project.startDate ||
-          (isEditing && (serviceType || startDate))) && (
-          <p className="mt-2 text-dash-muted text-sm">
-            {[
-              isEditing ? serviceType : project.serviceType,
-              (isEditing ? startDate : project.startDate)
-                ? formatDateShort(
-                    isEditing
-                      ? startDate
-                        ? `${startDate}T12:00:00`
-                        : ""
-                      : (project.startDate ?? ""),
-                    false,
-                  )
-                : null,
-            ]
-              .filter(Boolean)
-              .join(" · ")}
+        <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2">
+          {headerStatus || isEditing ? (
+            <ProjectStatusPill status={headerStatus} />
+          ) : null}
+          {headerMeta.length ? (
+            <p className={cn(META_CLASS, "text-[0.7rem]")}>{headerMeta.join(" · ")}</p>
+          ) : null}
+        </div>
+        {responsibleName ? (
+          <p className="mt-3 inline-flex items-center gap-2 text-sm text-dash-soft">
+            <DashAvatar
+              name={responsibleName}
+              tone="person"
+              toneKey={project.responsible?.id}
+              size="sm"
+            />
+            <span>
+              <span className="text-dash-muted">Responsable · </span>
+              {responsibleName}
+            </span>
           </p>
-        )}
-      </header>
+        ) : null}
+      </motion.header>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <SectionCard title="Información general">
+      <motion.dl
+        variants={fadeUp}
+        transition={quotationMotionTransition(reduce)}
+        className={cn(
+          "overflow-hidden rounded-[20px] border border-dash-line bg-dash-surface sm:grid",
+          strip.length === 3 ? "sm:grid-cols-3" : "sm:grid-cols-2",
+        )}
+      >
+        {/* Phones: one row per value (label left, value right). From sm: stacked cells. */}
+        {strip.map((cell, index) => (
+          <div
+            key={cell.label}
+            className={cn(
+              "flex min-w-0 items-baseline justify-between gap-3 px-4 py-3 sm:block sm:px-[18px] sm:py-4",
+              index < strip.length - 1 && "border-b border-dash-line sm:border-r sm:border-b-0",
+              cell.tone === "amber" && "bg-tint-amber",
+            )}
+          >
+            <dt
+              className={cn(
+                "font-k-mono text-[0.64rem] font-medium uppercase tracking-[0.07em]",
+                cell.tone === "amber" ? "text-tint-amber-fg" : "text-dash-muted",
+              )}
+            >
+              {cell.label}
+            </dt>
+            <dd className="truncate font-k-display text-[1.15rem] leading-none font-bold tracking-[-0.03em] tabular-nums text-dash-ink sm:mt-2 sm:text-[1.4rem]">
+              {cell.value}
+            </dd>
+          </div>
+        ))}
+      </motion.dl>
+
+      <motion.div
+        variants={fadeUp}
+        transition={quotationMotionTransition(reduce)}
+        className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2"
+      >
+        <SectionCard
+          title="Información general"
+          icon={FolderIcon}
+          tone="violet"
+          action={
+            !isEditing && canEditProject ? (
+              <button type="button" onClick={handleStartEdit} className={cardActionClass}>
+                <HugeiconsIcon icon={Edit01Icon} size={15} />
+                Editar
+              </button>
+            ) : null
+          }
+        >
           {isEditing ? (
             <form
               onSubmit={(e) => {
                 e.preventDefault();
                 handleSave();
               }}
-              className="space-y-4"
+              className="space-y-4 pt-2"
             >
               <div>
                 <label htmlFor="project-edit-name" className={labelClassName}>
-                  Nombre <span className="text-red-500">*</span>
+                  Nombre <span className={REQUIRED_MARK_CLASS}>*</span>
                 </label>
                 <input
                   id="project-edit-name"
@@ -370,7 +494,7 @@ export default function ProjectDetailSection() {
                   rows={3}
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
-                  className={inputClassName}
+                  className={INPUT_CLASS}
                   placeholder="Descripción o alcance"
                 />
               </div>
@@ -390,7 +514,7 @@ export default function ProjectDetailSection() {
                   placeholder="https://drive.google.com/... o link a Dropbox, OneDrive, etc."
                 />
               </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 gap-4 @[26rem]:grid-cols-2">
                 <div>
                   <label
                     htmlFor="project-edit-startDate"
@@ -422,151 +546,148 @@ export default function ProjectDetailSection() {
                   />
                 </div>
               </div>
-              <div className="flex gap-2 pt-2">
+              {/* The one strong-orange action of this screen is «Guardar» (split pill, ink circle). */}
+              <div className="flex flex-col-reverse gap-3 border-t border-dash-line pt-4 sm:flex-row sm:items-center sm:justify-end">
                 <button
                   type="button"
                   onClick={handleCancelEdit}
-                  className="px-4 py-2 rounded-lg border border-dash-line text-dash-ink text-sm font-medium hover:bg-dash-hover"
+                  className={cn(GHOST_PILL_CLASS, "h-11 px-4 text-sm")}
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
                   disabled={saving || !name.trim()}
-                  className="px-4 py-2 rounded-full dash-grad-accent text-white text-sm font-medium hover:shadow-dash-accent-lift disabled:opacity-50 disabled:pointer-events-none shadow-dash-accent"
+                  className={cn(ACCENT_PILL_CLASS, "h-11 justify-between pr-1 pl-[18px] text-[0.95rem]")}
                 >
                   {saving ? "Guardando…" : "Guardar"}
+                  <span aria-hidden="true" className={ACCENT_PILL_DOT_CLASS}>
+                    <HugeiconsIcon icon={Tick02Icon} size={17} strokeWidth={2} />
+                  </span>
                 </button>
               </div>
             </form>
           ) : (
-            <>
-              <dl className="space-y-0">
-                <Field label="Nombre" value={project.name} />
-                <Field label="Tipo de servicio" value={project.serviceType} />
-                <Field label="Estado" value={project.status} />
-                <Field label="Descripción" value={project.description} />
-                {project.urlData ? (
-                  <Field label="Carpeta en la nube">
-                    <a
-                      href={project.urlData}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-orange-500 hover:text-orange-600 dark:text-orange-400 dark:hover:text-orange-300 font-medium text-sm break-all"
-                    >
-                      Abrir carpeta →
-                    </a>
-                  </Field>
-                ) : (
-                  <Field label="Carpeta en la nube" value={null} />
-                )}
-                <Field
-                  label="Inicio"
-                  value={
-                    project.startDate
-                      ? formatDateShort(project.startDate, false)
-                      : null
-                  }
-                />
-                <Field
-                  label="Fin estimado"
-                  value={
-                    project.estimatedEndDate
-                      ? formatDateShort(project.estimatedEndDate, false)
-                      : null
-                  }
-                />
-                <Field
-                  label="Responsable"
-                  value={project.responsible?.name ?? null}
-                />
-              </dl>
-              {canEditProject ? (
-                <button
-                  type="button"
-                  onClick={handleStartEdit}
-                  className="mt-3 px-4 py-2 rounded-lg border border-orange-500 text-orange-500 text-sm font-medium hover:bg-orange-50 dark:hover:bg-orange-950/30"
-                >
-                  Editar
-                </button>
-              ) : null}
-            </>
+            <dl>
+              <Field label="Nombre" value={project.name} />
+              <Field label="Tipo de servicio" value={project.serviceType} />
+              <Field label="Estado">
+                {project.status ? <ProjectStatusPill status={project.status} size="sm" /> : "—"}
+              </Field>
+              <Field label="Descripción" value={project.description} />
+              {project.urlData ? (
+                <Field label="Carpeta en la nube">
+                  <a
+                    href={project.urlData}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={cn(ACCENT_LINK_CLASS, "font-medium break-all")}
+                  >
+                    Abrir carpeta →
+                  </a>
+                </Field>
+              ) : (
+                <Field label="Carpeta en la nube" value={null} />
+              )}
+              {/* Inicio and Fin estimado live in the strip above; Responsable in the header. */}
+            </dl>
           )}
         </SectionCard>
 
-        {project.businessLead && (
-          <SectionCard title="Cliente / Lead">
-            <dl className="space-y-0">
-              <Field
-                label="Negocio"
-                value={project.businessLead.businessName}
-              />
-              <Field
-                label="Categoría"
-                value={getCategoryLabel(project.businessLead.category)}
-              />
-              <Field label="Ciudad" value={project.businessLead.city} />
-              <Field label="País" value={project.businessLead.country} />
-            </dl>
-            {project.businessLead.id && (
-              <Link
-                href={Routes.panelLead(project.businessLead.id)}
-                className="inline-flex items-center gap-1.5 mt-3 text-orange-500 hover:text-orange-600 dark:text-orange-400 dark:hover:text-orange-300 font-medium text-sm"
-              >
-                Ver ficha del lead →
-              </Link>
-            )}
-          </SectionCard>
-        )}
-
-        {project.proposal && (
-          <SectionCard title="Propuesta origen">
-            <dl className="space-y-0">
-              <Field
-                label="Monto"
-                value={formatCurrency(project.proposal.amount)}
-              />
-              <Field label="Estado" value={project.proposal.status} />
-              <Field label="Producto" value={project.proposal.product} />
-              <Field
-                label="Fecha envío"
-                value={
-                  project.proposal.sentDate
-                    ? formatDateShort(project.proposal.sentDate, false)
-                    : null
-                }
-              />
-              <Field
-                label="Vendedor"
-                value={project.proposal.assignedSeller?.name}
-              />
-              {project.proposal.fileOrUrl && (
-                <Field label="Archivo / enlace">
-                  <a
-                    href={project.proposal.fileOrUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-orange-500 hover:text-orange-600 dark:text-orange-400 dark:hover:text-orange-300 font-medium text-sm break-all"
+        <div className="grid min-w-0 grid-cols-1 gap-4">
+          {project.businessLead && (
+            <SectionCard
+              title="Cliente / Lead"
+              icon={Building03Icon}
+              tone="blue"
+              action={
+                project.businessLead.id ? (
+                  <Link
+                    href={Routes.panelLead(project.businessLead.id)}
+                    className={cardActionClass}
                   >
-                    {project.proposal.fileOrUrl}
-                  </a>
-                </Field>
-              )}
-              {project.proposal.notes && (
-                <Field label="Notas" value={project.proposal.notes} />
-              )}
-            </dl>
-          </SectionCard>
-        )}
-      </div>
+                    Ver ficha del lead
+                    <HugeiconsIcon icon={ArrowRight01Icon} size={15} />
+                  </Link>
+                ) : null
+              }
+            >
+              <dl>
+                <Field
+                  label="Negocio"
+                  value={project.businessLead.businessName}
+                />
+                <Field
+                  label="Categoría"
+                  value={getCategoryLabel(project.businessLead.category)}
+                />
+                <Field label="Ciudad" value={project.businessLead.city} />
+                <Field label="País" value={project.businessLead.country} />
+              </dl>
+            </SectionCard>
+          )}
 
-      <div className="mt-6 text-xs text-dash-faint dark:text-[#666]">
+          {project.proposal && (
+            <SectionCard title="Propuesta origen" icon={FileIcon} tone="amber">
+              <dl>
+                {/* Monto lives in the strip above (amber cell). */}
+                <Field label="Estado" value={project.proposal.status} />
+                <Field label="Producto" value={project.proposal.product} />
+                <Field
+                  label="Fecha envío"
+                  value={
+                    project.proposal.sentDate
+                      ? formatDateShort(project.proposal.sentDate, false)
+                      : null
+                  }
+                />
+                <Field label="Vendedor">
+                  {project.proposal.assignedSeller?.name ? (
+                    <span className="inline-flex items-center gap-2">
+                      <DashAvatar
+                        name={project.proposal.assignedSeller.name}
+                        tone="person"
+                        toneKey={project.proposal.assignedSeller.id}
+                        size="sm"
+                      />
+                      {project.proposal.assignedSeller.name}
+                    </span>
+                  ) : (
+                    "—"
+                  )}
+                </Field>
+                {project.proposal.fileOrUrl && (
+                  <Field label="Archivo / enlace">
+                    <a
+                      href={project.proposal.fileOrUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className={cn(ACCENT_LINK_CLASS, "font-medium break-all")}
+                    >
+                      {project.proposal.fileOrUrl}
+                    </a>
+                  </Field>
+                )}
+                {project.proposal.notes && (
+                  <Field label="Notas" value={project.proposal.notes} />
+                )}
+              </dl>
+            </SectionCard>
+          )}
+        </div>
+      </motion.div>
+
+      <motion.p
+        variants={fadeUp}
+        transition={quotationMotionTransition(reduce)}
+        className="font-k-mono text-[0.7rem] text-dash-faint"
+      >
         Creado:{" "}
         {project.createdAt ? formatDateShort(project.createdAt, true) : "—"}
         {project.updatedAt && (
           <> · Actualizado: {formatDateShort(project.updatedAt, true)}</>
         )}
-      </div>
-    </main>
+      </motion.p>
+    </motion.main>
   );
 }

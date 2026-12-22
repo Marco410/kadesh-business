@@ -32,6 +32,19 @@ import AddCompanyUserForm from "kadesh/components/profile/sales/workspaces/membe
 import { Routes } from "kadesh/core/routes";
 import { useApplyOnKeyChange } from "kadesh/utils/useApplyOnKeyChange";
 import { friendlyErrorText } from "kadesh/utils/errorText";
+import { TONE_TILE_CLASS, personTone } from "kadesh/components/app-shell";
+import {
+  FOCUS_RING_CLASS,
+  META_CLASS,
+  MODAL_CLOSE_CLASS,
+  MODAL_PRIMARY_CLASS,
+  MODAL_SECONDARY_CLASS,
+  SEGMENTED_SHELL_CLASS,
+  WS_BACKDROP_CLASS,
+  WS_MODAL_POSITION_CLASS,
+  WS_MODAL_TITLE_CLASS,
+  segmentedButtonClass,
+} from "kadesh/components/profile/sales/workspaces/workspaceStyles";
 
 export interface WorkspaceMembersModalProps {
   isOpen: boolean;
@@ -248,7 +261,7 @@ export default function WorkspaceMembersModal({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-[120] bg-black/50"
+            className={`${WS_BACKDROP_CLASS} z-[120]`}
             onClick={onClose}
             aria-hidden
           />
@@ -261,10 +274,10 @@ export default function WorkspaceMembersModal({
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 16 }}
             transition={{ duration: 0.28, ease: [0.2, 0, 0, 1] }}
-            className="fixed inset-0 z-[125] flex items-end justify-center p-0 sm:items-center sm:p-4 pointer-events-none"
+            className={`${WS_MODAL_POSITION_CLASS} z-[125]`}
           >
             <div
-              className="pointer-events-auto flex h-[min(100dvh,100%)] w-full max-w-2xl flex-col overflow-hidden rounded-t-2xl border border-dash-line bg-dash-surface shadow-2xl sm:h-auto sm:max-h-[90vh] sm:rounded-2xl"
+              className="pointer-events-auto flex h-[92dvh] w-full flex-col overflow-hidden rounded-t-[24px] border border-b-0 border-dash-line bg-dash-surface pb-[env(safe-area-inset-bottom)] shadow-[0_24px_64px_-24px_rgba(0,0,0,0.35)] sm:h-auto sm:max-h-[90dvh] sm:max-w-2xl sm:rounded-[24px] sm:border-b sm:pb-0"
               onClick={(e) => e.stopPropagation()}
             >
               {/* Header */}
@@ -273,18 +286,18 @@ export default function WorkspaceMembersModal({
                   <div className="min-w-0 flex-1">
                     <h2
                       id="ws-members-title"
-                      className="text-lg font-bold text-dash-ink"
+                      className={WS_MODAL_TITLE_CLASS}
                     >
                       Miembros del espacio
                     </h2>
-                    <p className="mt-0.5 truncate text-sm text-dash-muted">
+                    <p className={`${META_CLASS} mt-1 truncate`}>
                       {wsData?.saasWorkspace?.name ?? "Espacio"}
                     </p>
                   </div>
                   <button
                     type="button"
                     onClick={onClose}
-                    className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-dash-muted transition-colors hover:bg-dash-hover hover:text-dash-ink"
+                    className={`${MODAL_CLOSE_CLASS} size-11`}
                     aria-label="Cerrar"
                   >
                     <HugeiconsIcon icon={Cancel01Icon} size={22} />
@@ -294,7 +307,7 @@ export default function WorkspaceMembersModal({
                 <div
                   role="tablist"
                   aria-label="Secciones de miembros"
-                  className="flex gap-1 overflow-x-auto px-3 pb-2 sm:px-4 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+                  className={`mx-4 mb-3 sm:mx-5 ${SEGMENTED_SHELL_CLASS}`}
                 >
                   {tabs.map((tab) => {
                     const selectedTab = activeTab === tab.id;
@@ -311,19 +324,15 @@ export default function WorkspaceMembersModal({
                             setActiveTab(tab.id);
                           }
                         }}
-                        className={`inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl px-3 text-sm font-medium transition-[transform,background-color,color] duration-150 ease-[cubic-bezier(0.2,0,0,1)] active:scale-[0.97] ${
-                          selectedTab
-                            ? "bg-orange-500 text-white shadow-sm shadow-orange-500/25"
-                            : "text-dash-muted hover:bg-dash-hover"
-                        }`}
+                        className={segmentedButtonClass(selectedTab)}
                       >
                         {tab.label}
                         {tab.count != null && (
                           <span
                             className={`tabular-nums text-xs ${
                               selectedTab
-                                ? "text-white/90"
-                                : "text-dash-faint dark:text-[#777]"
+                                ? "text-dash-on-ink/80"
+                                : "text-dash-faint"
                             }`}
                           >
                             {tab.count}
@@ -341,13 +350,13 @@ export default function WorkspaceMembersModal({
                   <div className="space-y-5">
                     <section className="space-y-2">
                       <div className="flex items-center justify-between gap-2">
-                        <h3 className="text-xs font-semibold uppercase tracking-wide text-dash-faint dark:text-[#888]">
+                        <h3 className={META_CLASS}>
                           En este espacio
                         </h3>
                         <button
                           type="button"
                           onClick={startCreate}
-                          className="inline-flex min-h-9 items-center gap-1.5 rounded-lg px-2 text-xs font-medium text-orange-600 dark:text-orange-400"
+                          className={`inline-flex min-h-9 items-center gap-1.5 rounded-full px-2.5 text-xs font-semibold text-dash-ink hover:bg-dash-hover ${FOCUS_RING_CLASS}`}
                         >
                           <HugeiconsIcon icon={UserAdd01Icon} size={14} />
                           Crear usuario
@@ -364,7 +373,7 @@ export default function WorkspaceMembersModal({
                           ))}
                         </div>
                       ) : selectedMembers.length === 0 ? (
-                        <div className="rounded-xl border border-dashed border-dash-line px-4 py-8 text-center">
+                        <div className="rounded-2xl border border-dashed border-dash-line-strong px-4 py-8 text-center">
                           <p className="text-sm font-medium text-dash-ink">
                             Nadie en el espacio aún
                           </p>
@@ -382,10 +391,13 @@ export default function WorkspaceMembersModal({
                             return (
                               <li
                                 key={u.id}
-                                className="flex flex-col gap-2 rounded-xl border border-dash-line p-3 sm:flex-row sm:items-center"
+                                className="flex flex-col gap-2 rounded-2xl border border-dash-line p-3 sm:flex-row sm:items-center"
                               >
                                 <div className="flex min-w-0 flex-1 items-start gap-3">
-                                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-orange-500/10 text-xs font-semibold text-orange-600 dark:bg-orange-500/20 dark:text-orange-300">
+                                  <span
+                                    aria-hidden="true"
+                                    className={`grid size-10 shrink-0 place-items-center rounded-full font-k-display text-sm font-bold tracking-[-0.02em] ${TONE_TILE_CLASS[personTone(u.id)]}`}
+                                  >
                                     {initials(u.name, u.lastName)}
                                   </span>
                                   <div className="min-w-0">
@@ -401,7 +413,7 @@ export default function WorkspaceMembersModal({
                                   <button
                                     type="button"
                                     onClick={() => startEdit(u.id)}
-                                    className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-xl border border-dash-line px-3 text-sm font-medium text-orange-600 transition-colors hover:bg-orange-500/10 dark:text-orange-400 sm:flex-initial"
+                                    className={`${MODAL_SECONDARY_CLASS} min-h-11 flex-1 px-4 sm:flex-initial`}
                                   >
                                     <HugeiconsIcon icon={Edit02Icon} size={16} />
                                     Editar
@@ -409,7 +421,7 @@ export default function WorkspaceMembersModal({
                                   <button
                                     type="button"
                                     onClick={() => toggle(u.id)}
-                                    className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-xl border border-dash-line px-3 text-sm font-medium text-dash-muted transition-colors hover:border-red-300 hover:bg-red-50 hover:text-red-600 dark:hover:border-red-500/40 dark:hover:bg-red-500/10 dark:hover:text-red-400 sm:flex-initial"
+                                    className={`inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-full border-[1.5px] border-dash-line-strong px-4 text-sm font-semibold text-dash-muted transition-colors hover:border-tint-red-fg hover:bg-tint-red hover:text-tint-red-fg sm:flex-initial ${FOCUS_RING_CLASS}`}
                                   >
                                     <HugeiconsIcon icon={Delete02Icon} size={16} />
                                     Quitar
@@ -424,7 +436,7 @@ export default function WorkspaceMembersModal({
 
                     <section className="space-y-2">
                       <div>
-                        <h3 className="text-xs font-semibold uppercase tracking-wide text-dash-faint dark:text-[#888]">
+                        <h3 className={META_CLASS}>
                           Personas de la empresa
                         </h3>
                         <p className="mt-0.5 text-xs text-dash-muted">
@@ -444,7 +456,7 @@ export default function WorkspaceMembersModal({
                           onChange={(e) => setSearch(e.target.value)}
                           placeholder="Buscar por nombre o correo…"
                           aria-label="Buscar usuarios de la empresa"
-                          className="w-full min-h-11 rounded-xl border border-dash-line bg-white py-2.5 pl-9 pr-3 text-sm text-dash-ink placeholder:text-[#9ca3af] focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-500 dark:bg-[#2a2a2a]"
+                          className={`h-11 w-full rounded-full border border-dash-line-strong bg-dash-surface py-2.5 pr-4 pl-9 text-sm text-dash-ink placeholder:text-dash-faint ${FOCUS_RING_CLASS}`}
                         />
                       </div>
 
@@ -458,7 +470,7 @@ export default function WorkspaceMembersModal({
                           ))}
                         </div>
                       ) : filteredDirectory.length === 0 ? (
-                        <p className="rounded-xl border border-dashed border-dash-line px-4 py-6 text-center text-sm text-dash-muted">
+                        <p className="rounded-2xl border border-dashed border-dash-line-strong px-4 py-6 text-center text-sm text-dash-muted">
                           {sortedUsers.length === 0
                             ? "No hay usuarios en la empresa. Crea uno en la otra pestaña."
                             : `Nadie coincide con “${search.trim()}”.`}
@@ -473,13 +485,16 @@ export default function WorkspaceMembersModal({
                             return (
                               <li
                                 key={u.id}
-                                className={`flex items-center gap-3 rounded-xl border px-3 py-2.5 ${
+                                className={`flex items-center gap-3 rounded-2xl border px-3 py-2.5 ${
                                   inSpace
-                                    ? "border-orange-500/40 bg-orange-500/[0.06] dark:bg-orange-500/10"
+                                    ? "border-dash-ink bg-dash-surface-2"
                                     : "border-dash-line"
                                 }`}
                               >
-                                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-dash-surface-2 text-[11px] font-semibold text-dash-muted">
+                                <span
+                                  aria-hidden="true"
+                                  className={`grid size-9 shrink-0 place-items-center rounded-full font-k-display text-[0.8rem] font-bold tracking-[-0.02em] ${TONE_TILE_CLASS[personTone(u.id)]}`}
+                                >
                                   {initials(u.name, u.lastName)}
                                 </span>
                                 <div className="min-w-0 flex-1">
@@ -495,10 +510,10 @@ export default function WorkspaceMembersModal({
                                 <button
                                   type="button"
                                   onClick={() => toggle(u.id)}
-                                  className={`inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl px-3 text-sm font-medium transition-colors ${
+                                  className={`inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full px-4 text-sm font-semibold transition-colors ${FOCUS_RING_CLASS} ${
                                     inSpace
-                                      ? "dash-grad-accent text-white hover:shadow-dash-accent-lift shadow-dash-accent"
-                                      : "border border-dash-line text-dash-ink hover:border-orange-500/40 hover:bg-orange-500/[0.04]"
+                                      ? "bg-dash-ink text-dash-on-ink hover:opacity-90"
+                                      : "border-[1.5px] border-dash-line-strong text-dash-ink hover:border-dash-ink"
                                   }`}
                                 >
                                   {inSpace ? (
@@ -522,7 +537,7 @@ export default function WorkspaceMembersModal({
 
                     <Link
                       href={Routes.panelAddCompanyUser}
-                      className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-dash-line text-sm font-medium text-dash-muted transition-colors hover:bg-dash-hover"
+                      className={`${MODAL_SECONDARY_CLASS} min-h-11 w-full text-dash-muted`}
                     >
                       <HugeiconsIcon icon={LinkSquare02Icon} size={16} />
                       Abrir página completa de usuarios
@@ -558,7 +573,7 @@ export default function WorkspaceMembersModal({
               {/* Footer */}
               <div className="shrink-0 border-t border-dash-line px-4 py-3 sm:px-5">
                 <div className="flex flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-between">
-                  <p className="text-center text-xs text-dash-faint sm:text-left">
+                  <p className={`${META_CLASS} text-center sm:text-left`}>
                     {selected.size}{" "}
                     {selected.size === 1 ? "miembro" : "miembros"} seleccionados
                   </p>
@@ -566,7 +581,7 @@ export default function WorkspaceMembersModal({
                     <button
                       type="button"
                       onClick={onClose}
-                      className="inline-flex min-h-11 items-center justify-center rounded-xl px-4 text-sm font-medium text-dash-muted transition-colors hover:bg-dash-hover"
+                      className={`${MODAL_SECONDARY_CLASS} min-h-11`}
                     >
                       Cancelar
                     </button>
@@ -574,7 +589,7 @@ export default function WorkspaceMembersModal({
                       type="button"
                       onClick={() => void handleSave()}
                       disabled={saving || wsLoading}
-                      className="inline-flex min-h-11 items-center justify-center rounded-full dash-grad-accent px-5 text-sm font-semibold text-white shadow-sm shadow-orange-500/25 transition-[transform,background-color] duration-150 ease-[cubic-bezier(0.2,0,0,1)] hover:shadow-dash-accent-lift active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60 shadow-dash-accent"
+                      className={`${MODAL_PRIMARY_CLASS} min-h-11`}
                     >
                       {saving ? "Guardando…" : "Guardar miembros"}
                     </button>

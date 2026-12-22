@@ -5,22 +5,16 @@ import { FileSearchIcon } from '@hugeicons/core-free-icons';
 
 export default function EmptyBlogState() {
   return (
-    <div className="flex flex-col justify-center items-center py-20 px-4">
-      <div className="w-24 h-24 rounded-full bg-[#f5f5f5] dark:bg-[#1e1e1e] flex items-center justify-center mb-6">
-        <HugeiconsIcon 
-          icon={FileSearchIcon} 
-          size={48} 
-          className="text-[#616161] dark:text-[#b0b0b0]"
-          strokeWidth={1.5}
-        />
-      </div>
-      <h3 className="text-xl font-semibold text-[#212121] dark:text-[#ffffff] mb-2">
+    <div className="flex flex-col items-start gap-4 rounded-k-card border border-k-line bg-k-surface px-6 py-10 sm:px-10 sm:py-14">
+      <span className="grid size-12 place-items-center rounded-full bg-k-tile text-k-ink">
+        <HugeiconsIcon icon={FileSearchIcon} size={22} strokeWidth={1.8} aria-hidden="true" />
+      </span>
+      <h2 className="font-k-display text-[1.5rem] font-bold leading-[1.15] tracking-[-0.025em] text-k-ink">
         No hay posts disponibles
-      </h3>
-      <p className="text-[#616161] dark:text-[#b0b0b0] text-center max-w-md">
+      </h2>
+      <p className="max-w-[52ch] leading-relaxed text-k-ink-body">
         Por el momento no hay publicaciones para mostrar. Vuelve pronto para ver nuevo contenido.
       </p>
     </div>
   );
 }
-

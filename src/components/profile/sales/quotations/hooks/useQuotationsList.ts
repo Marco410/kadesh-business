@@ -43,6 +43,7 @@ export function useQuotationsList({ userId }: UseQuotationsListOptions) {
   });
 
   const companyId = userData?.user?.company?.id ?? null;
+  const companyName = userData?.user?.company?.name ?? null;
 
   useApplyOnKeyChange(
     [companyId, canSeeCompanyQuotations, userId].join("\0"),
@@ -87,6 +88,7 @@ export function useQuotationsList({ userId }: UseQuotationsListOptions) {
 
   return {
     companyId,
+    companyName,
     isAdminCompany: canSeeCompanyQuotations,
     page,
     setPage,

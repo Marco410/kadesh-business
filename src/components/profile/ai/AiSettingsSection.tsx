@@ -8,9 +8,11 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import {
   ArrowRight01Icon,
   CheckmarkCircle02Icon,
+  Coins01Icon,
   Delete02Icon,
   EyeIcon,
   FlashIcon,
+  UserEdit01Icon,
   ViewOffIcon,
 } from "@hugeicons/core-free-icons";
 import { sileo } from "sileo";
@@ -48,15 +50,31 @@ import {
   type UpdateCompanyAiSettingsResponse,
   type UpdateCompanyAiSettingsVariables,
 } from "./queries";
+import { aiMotionTransition } from "./motion";
+import { ToneIcon } from "kadesh/components/app-shell";
+import { TONE_TILE_CLASS } from "kadesh/components/app-shell/tones";
+import { cn } from "kadesh/utils/cn";
+import { AiCardHeader, AiSpinner } from "./AiVisuals";
 import {
-  aiFadeUpVariants,
-  aiMotionTransition,
-  aiStaggerContainer,
-} from "./motion";
+  AI_TONE,
+  CARD_CLASS,
+  CHIP_DOT_CLASS,
+  FIELD_HINT_CLASS,
+  FIELD_LABEL_CLASS,
+  FOCUS_RING_CLASS,
+  GHOST_BUTTON_LG_CLASS,
+  INPUT_CLASS,
+  INSET_CLASS,
+  META_CLASS,
+  PANEL_CLASS,
+  QUIET_LINK_CLASS,
+  SAVE_PILL_CLASS,
+  SMALL_GHOST_BUTTON_CLASS,
+  choiceCardClass,
+  noticeClass,
+  toneChipClass,
+} from "./aiStyles";
 import { friendlyErrorText } from "kadesh/utils/errorText";
-
-const INPUT_CLASS =
-  "w-full px-4 py-3 rounded-lg border border-dash-line bg-dash-surface text-dash-ink placeholder:text-[#616161] dark:placeholder:text-[#b0b0b0] focus:outline-none focus:ring-2 focus:ring-orange-500 dark:focus:ring-orange-400 focus:border-transparent transition-all disabled:opacity-60 disabled:cursor-not-allowed";
 
 function formatCreditPeriod(year: number | null, month: number | null): string {
   if (!year || !month) return "";
@@ -190,7 +208,6 @@ export function AiSettingsSection({
   const creditPeriod = formatCreditPeriod(year, month);
   const busy = saving || testing;
   const reduce = useReducedMotion();
-  const fadeUp = aiFadeUpVariants(reduce);
 
   const persistSettings = async (overrides?: {
     apiKey?: string;
@@ -304,11 +321,11 @@ export function AiSettingsSection({
           type="button"
           onClick={() => void handleSave()}
           disabled={busy || !isDirty}
-          className="inline-flex items-center justify-center gap-2 rounded-full dash-grad-accent px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:shadow-dash-accent-lift disabled:cursor-not-allowed disabled:opacity-60 shadow-dash-accent"
+          className={SAVE_PILL_CLASS}
         >
           {saving ? (
             <>
-              <span className="size-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
+              <span className="size-4 animate-spin rounded-full border-2 border-current border-t-transparent motion-reduce:animate-none" />
               Guardando...
             </>
           ) : (
@@ -319,11 +336,11 @@ export function AiSettingsSection({
           type="button"
           onClick={() => void handleTestConnection()}
           disabled={busy || isDirty}
-          className="inline-flex items-center justify-center gap-2 rounded-lg border border-dash-line px-5 py-2.5 text-sm font-semibold text-dash-ink transition-colors hover:bg-dash-hover disabled:cursor-not-allowed disabled:opacity-60 dark:text-[#e0e0e0]"
+          className={GHOST_BUTTON_LG_CLASS}
         >
           {testing ? (
             <>
-              <span className="size-4 animate-spin rounded-full border-2 border-orange-500 border-t-transparent" />
+              <span className="size-4 animate-spin rounded-full border-2 border-current border-t-transparent motion-reduce:animate-none" />
               Probando...
             </>
           ) : (
@@ -335,23 +352,19 @@ export function AiSettingsSection({
         </button>
       </div>
       {isDirty && (
-        <p className="mt-2 text-xs text-dash-muted">
+        <p className={FIELD_HINT_CLASS}>
           Guarda los cambios para poder probar la conexión con la configuración
           nueva.
         </p>
       )}
       {testResult ? (
         <motion.div
-          initial={reduce ? { opacity: 0 } : { opacity: 0, y: 8 }}
-          animate={{ opacity: 1, y: 0 }}
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
           transition={aiMotionTransition(reduce)}
-          className={`mt-5 rounded-xl border p-4 text-sm ${
-            testResult.success
-              ? "border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300"
-              : "border-red-200 bg-red-50 text-red-700 dark:border-red-800 dark:bg-red-900/30 dark:text-red-300"
-          }`}
+          className={cn(noticeClass(testResult.success ? "green" : "red"), "mt-5")}
         >
-          <p className="flex items-start gap-2 font-medium">
+          <p className="flex items-start gap-2">
             <HugeiconsIcon
               icon={testResult.success ? CheckmarkCircle02Icon : FlashIcon}
               size={18}
@@ -370,10 +383,10 @@ export function AiSettingsSection({
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         transition={{ duration: 0.2 }}
-        className="flex items-center justify-center rounded-3xl border border-dash-line bg-dash-surface py-16"
+        className={cn(CARD_CLASS, "flex items-center justify-center py-16")}
       >
         <div className="text-center">
-          <span className="mx-auto block size-8 animate-spin rounded-full border-2 border-orange-500 border-t-transparent" />
+          <AiSpinner className="mx-auto block" />
           <p className="mt-3 text-sm text-dash-muted">
             Cargando {KADESH_URIM_AI_NAME}...
           </p>
@@ -382,34 +395,36 @@ export function AiSettingsSection({
     );
   }
 
+  /** Key status: saved green, missing amber; a failed test shows the red notice below. */
+  const keyStatus = hasSavedKey
+    ? { tone: "green" as const, label: "Guardada" }
+    : { tone: "amber" as const, label: "Sin API key" };
+
   return (
-    <motion.div
-      className="space-y-6"
-      variants={aiStaggerContainer(reduce, 0.04)}
-      initial="hidden"
-      animate="show"
-    >
-      <motion.div
-        variants={fadeUp}
-        transition={aiMotionTransition(reduce)}
-        className={`rounded-2xl border p-5 sm:p-6 ${
-          contextComplete
-            ? "border-dash-line bg-dash-surface"
-            : "border-amber-200 bg-amber-50 dark:border-amber-900/50 dark:bg-amber-950/30"
-        }`}
-      >
-        <h3 className="text-sm font-semibold text-dash-ink">
-          Contexto de tu negocio
-        </h3>
-        <p className="mt-1 text-sm leading-relaxed text-dash-muted">
+    <div className="min-w-0 space-y-4">
+      <section className={PANEL_CLASS}>
+        <AiCardHeader
+          icon={UserEdit01Icon}
+          tone={AI_TONE}
+          title="Contexto de tu negocio"
+          action={
+            <span className={toneChipClass(contextComplete ? "green" : "amber")}>
+              <span aria-hidden="true" className={CHIP_DOT_CLASS} />
+              {contextComplete ? "Completo" : "Falta afinar"}
+            </span>
+          }
+        />
+        <p className="mt-2.5 text-sm leading-relaxed text-dash-muted">
           {contextComplete
             ? `${KADESH_URIM_AI_NAME} ya tiene el perfil de tu empresa: oferta, cliente ideal, ticket y cómo vendes.`
             : `Cuéntale a ${KADESH_URIM_AI_NAME} qué vendes, a quién y cómo cierras. Lo que agregues aquí y lo que uses en Kadesh es lo que ya sabe de tu negocio.`}
         </p>
         {!contextComplete && (
-          <ul className="mt-3 list-disc space-y-1 pl-5 text-sm text-dash-muted">
+          <ul className="mt-3 flex flex-wrap gap-1.5">
             {missingContext.map((label) => (
-              <li key={label}>{label}</li>
+              <li key={label} className={toneChipClass("amber")}>
+                {label}
+              </li>
             ))}
           </ul>
         )}
@@ -417,35 +432,28 @@ export function AiSettingsSection({
           <button
             type="button"
             onClick={onOpenCompanyInfo}
-            className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-orange-600 hover:text-orange-700 dark:text-orange-400 dark:hover:text-orange-300"
+            className={cn(QUIET_LINK_CLASS, "mt-4")}
           >
             {contextComplete ? "Editar información" : "Completar información"}
             <HugeiconsIcon icon={ArrowRight01Icon} size={16} />
           </button>
         ) : (
-          <Link
-            href={Routes.panelProfile}
-            className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-orange-600 hover:text-orange-700 dark:text-orange-400 dark:hover:text-orange-300"
-          >
+          <Link href={Routes.panelProfile} className={cn(QUIET_LINK_CLASS, "mt-4")}>
             {contextComplete ? "Editar en el perfil" : "Completar en el perfil"}
             <HugeiconsIcon icon={ArrowRight01Icon} size={16} />
           </Link>
         )}
-      </motion.div>
+      </section>
 
-      <motion.div
-        variants={fadeUp}
-        transition={aiMotionTransition(reduce, 0.04)}
-        className="h-full min-h-0 rounded-3xl border border-dash-line bg-dash-surface p-6 shadow-sm sm:p-8"
-      >
+      <section className={cn(CARD_CLASS, "h-full min-h-0 p-4 sm:p-6")}>
         <AnimatePresence>
           {formError ? (
             <motion.div
-              initial={reduce ? { opacity: 0 } : { opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               transition={aiMotionTransition(reduce)}
-              className="mb-6 rounded-xl border border-red-200 bg-red-50 p-4 text-sm font-medium text-red-700 dark:border-red-800 dark:bg-red-900/30 dark:text-red-300"
+              className={cn(noticeClass("red"), "mb-6")}
             >
               {formError}
             </motion.div>
@@ -453,13 +461,13 @@ export function AiSettingsSection({
         </AnimatePresence>
 
         <fieldset className="min-w-0">
-          <legend className="text-sm font-semibold text-dash-ink">
+          <legend className="font-k-display text-[1.05rem] font-bold tracking-[-0.015em] text-dash-ink">
             Cómo paga tu empresa la IA
           </legend>
           <div
             role="radiogroup"
             aria-label="Modalidad de pago de IA"
-            className="mt-3 grid grid-cols-1 items-stretch gap-3 sm:grid-cols-2"
+            className="mt-3 grid grid-cols-1 items-stretch gap-2.5 sm:grid-cols-2"
           >
             {AI_BILLING_MODE_OPTIONS.map((option) => {
               const selected = billingMode === option.value;
@@ -471,17 +479,30 @@ export function AiSettingsSection({
                   aria-checked={selected}
                   disabled={busy}
                   onClick={() => setBillingMode(option.value)}
-                  className={`h-full min-h-0 rounded-xl border p-4 text-left transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-[#1e1e1e] ${
-                    selected
-                      ? "border-orange-500 bg-orange-500/10 dark:bg-orange-500/15"
-                      : "border-dash-line bg-white hover:border-orange-300 dark:bg-[#161616] dark:hover:border-orange-500/50"
-                  }`}
+                  className={cn(
+                    choiceCardClass(selected),
+                    "flex h-full min-h-0 items-start gap-3 p-4",
+                    FOCUS_RING_CLASS,
+                  )}
                 >
-                  <span className="block text-sm font-semibold text-dash-ink">
-                    {option.label}
+                  <span
+                    aria-hidden="true"
+                    className={cn(
+                      "mt-0.5 grid size-[18px] shrink-0 place-items-center rounded-full border-[1.5px]",
+                      selected ? "border-dash-ink" : "border-dash-line-strong",
+                    )}
+                  >
+                    {selected ? (
+                      <span className="size-2 rounded-full bg-dash-ink" />
+                    ) : null}
                   </span>
-                  <span className="mt-1 block text-xs leading-relaxed text-dash-muted">
-                    {option.description}
+                  <span className="min-w-0">
+                    <span className="block font-k-display text-[0.95rem] font-semibold tracking-[-0.01em] text-dash-ink">
+                      {option.label}
+                    </span>
+                    <span className="mt-1 block text-xs leading-relaxed text-dash-muted">
+                      {option.description}
+                    </span>
                   </span>
                 </button>
               );
@@ -491,47 +512,46 @@ export function AiSettingsSection({
 
         {isManaged ? (
           <>
-            <div className="mt-8 rounded-xl border border-dash-line bg-dash-surface-2 p-5">
-              <p className="text-sm font-semibold text-dash-ink">
-                Saldo de créditos
-              </p>
-              <p className="mt-1 text-sm leading-relaxed text-dash-muted">
+            <div className={cn(INSET_CLASS, "mt-6 p-4 sm:p-5")}>
+              <div className="flex items-center gap-2">
+                <ToneIcon icon={Coins01Icon} tone="orange" size="card" />
+                <p className={cn(META_CLASS, "text-dash-ink")}>
+                  Saldo de créditos
+                </p>
+              </div>
+              <p className="mt-2 text-sm leading-relaxed text-dash-muted">
                 Es la misma bolsa que usas para extraer leads. Probar la
                 conexión no cobra.
               </p>
-              <p className="mt-4 text-3xl font-bold tabular-nums text-dash-ink">
-                {creditsLoading ? "…" : (remainingQuota ?? "—")}
-                <span className="ml-2 text-sm font-medium text-dash-muted">
+              <p className="mt-4 flex flex-wrap items-baseline gap-x-2">
+                <span className="font-k-display text-[2.2rem] font-extrabold leading-none tracking-[-0.04em] tabular-nums text-dash-ink">
+                  {creditsLoading ? "…" : (remainingQuota ?? "—")}
+                </span>
+                <span className="text-sm font-medium text-dash-muted">
                   créditos disponibles
                 </span>
               </p>
-              <dl className="mt-3 grid grid-cols-1 gap-2 text-sm sm:grid-cols-2">
+              <dl className="mt-4 grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
                 {planLeadLimit != null && (
                   <div>
-                    <dt className="text-xs font-medium uppercase tracking-wide text-dash-faint dark:text-[#888]">
-                      Incluidos en el plan
-                    </dt>
-                    <dd className="font-semibold tabular-nums text-dash-ink">
+                    <dt className={META_CLASS}>Incluidos en el plan</dt>
+                    <dd className="mt-0.5 font-semibold tabular-nums text-dash-ink">
                       {planLeadLimit}
                     </dd>
                   </div>
                 )}
                 {extraCredits != null && (
                   <div>
-                    <dt className="text-xs font-medium uppercase tracking-wide text-dash-faint dark:text-[#888]">
-                      Recargas extra
-                    </dt>
-                    <dd className="font-semibold tabular-nums text-dash-ink">
+                    <dt className={META_CLASS}>Recargas extra</dt>
+                    <dd className="mt-0.5 font-semibold tabular-nums text-dash-ink">
                       {extraCredits}
                     </dd>
                   </div>
                 )}
                 {creditPeriod && (
                   <div className="sm:col-span-2">
-                    <dt className="text-xs font-medium uppercase tracking-wide text-dash-faint dark:text-[#888]">
-                      Periodo
-                    </dt>
-                    <dd className="capitalize text-dash-ink">
+                    <dt className={META_CLASS}>Periodo</dt>
+                    <dd className="mt-0.5 capitalize text-dash-ink">
                       {creditPeriod}
                     </dd>
                   </div>
@@ -539,9 +559,7 @@ export function AiSettingsSection({
               </dl>
               <div className="mt-4 space-y-3 border-t border-dash-line pt-4">
                 <div>
-                  <p className="text-xs font-medium uppercase tracking-wide text-dash-faint dark:text-[#888]">
-                    Cómo se cobra
-                  </p>
+                  <p className={META_CLASS}>Cómo se cobra</p>
                   <p className="mt-1 text-sm leading-relaxed text-dash-muted">
                     1 crédito cubre{" "}
                     {AI_TOKENS_PER_CREDIT.toLocaleString("es-MX")} tokens. Los
@@ -549,9 +567,7 @@ export function AiSettingsSection({
                   </p>
                 </div>
                 <div>
-                  <p className="text-xs font-medium uppercase tracking-wide text-dash-faint dark:text-[#888]">
-                    Tope de uso
-                  </p>
+                  <p className={META_CLASS}>Tope de uso</p>
                   <p className="mt-1 text-sm leading-relaxed text-dash-muted">
                     Hasta {AI_MANAGED_MAX_PER_MINUTE} consultas por minuto y{" "}
                     {AI_MANAGED_MAX_PER_DAY} al día. Si se llena, espera un
@@ -562,7 +578,7 @@ export function AiSettingsSection({
               </div>
               <Link
                 href={Routes.panelCredits}
-                className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-orange-600 hover:text-orange-700 dark:text-orange-400 dark:hover:text-orange-300"
+                className={cn(QUIET_LINK_CLASS, "mt-4")}
               >
                 Comprar créditos
                 <HugeiconsIcon icon={ArrowRight01Icon} size={16} />
@@ -571,13 +587,10 @@ export function AiSettingsSection({
             {saveAndTest}
           </>
         ) : (
-          <div className="mt-8 grid grid-cols-1 items-start gap-8 lg:grid-cols-2">
+          <div className="mt-6 grid grid-cols-1 items-start gap-6 lg:grid-cols-2 lg:gap-8">
             <div className="min-w-0 space-y-5">
               <div>
-                <label
-                  htmlFor="ai-provider"
-                  className="mb-2 block text-sm font-semibold text-dash-muted"
-                >
+                <label htmlFor="ai-provider" className={FIELD_LABEL_CLASS}>
                   Proveedor
                 </label>
                 <select
@@ -597,12 +610,18 @@ export function AiSettingsSection({
               </div>
 
               <div>
-                <label
-                  htmlFor="ai-api-key"
-                  className="mb-2 block text-sm font-semibold text-dash-muted"
-                >
-                  API key
-                </label>
+                <div className="mb-2 flex items-center justify-between gap-2">
+                  <label
+                    htmlFor="ai-api-key"
+                    className={cn(META_CLASS, "block")}
+                  >
+                    API key
+                  </label>
+                  <span className={toneChipClass(keyStatus.tone)}>
+                    <span aria-hidden="true" className={CHIP_DOT_CLASS} />
+                    {keyStatus.label}
+                  </span>
+                </div>
                 <div className="relative">
                   <input
                     id="ai-api-key"
@@ -620,28 +639,31 @@ export function AiSettingsSection({
                         ? `Key guardada: ${saved?.aiApiKeyPreview}`
                         : "Pega tu API key"
                     }
-                    className={`${INPUT_CLASS} pr-12`}
+                    className={cn(INPUT_CLASS, "pr-12 font-k-mono text-[0.85rem]")}
                   />
                   <button
                     type="button"
                     onClick={() => setShowApiKey((prev) => !prev)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 rounded-md p-1 text-dash-muted transition-colors hover:bg-[#f0f0f0] hover:text-dash-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 dark:hover:bg-[#2a2a2a]"
+                    className={cn(
+                      "absolute right-1.5 top-1/2 grid size-9 -translate-y-1/2 place-items-center rounded-full text-dash-muted transition-colors hover:bg-dash-hover hover:text-dash-ink",
+                      FOCUS_RING_CLASS,
+                    )}
                     aria-label={
                       showApiKey ? "Ocultar API key" : "Mostrar API key"
                     }
                   >
                     <HugeiconsIcon
                       icon={showApiKey ? ViewOffIcon : EyeIcon}
-                      className="size-5"
+                      size={18}
                     />
                   </button>
                 </div>
-                <p className="mt-1.5 text-xs text-dash-muted">
+                <p className={FIELD_HINT_CLASS}>
                   La key nunca se muestra completa. Déjala vacía para conservar
                   la actual; escríbela solo si quieres reemplazarla.
                 </p>
                 {hasSavedKey && saved?.aiKeyUpdatedAt && (
-                  <p className="mt-1 text-xs text-dash-faint dark:text-[#888]">
+                  <p className="mt-1 font-k-mono text-[0.7rem] text-dash-muted">
                     Actualizada {formatDateShort(saved.aiKeyUpdatedAt)}.
                   </p>
                 )}
@@ -656,7 +678,11 @@ export function AiSettingsSection({
                           type="button"
                           onClick={() => void handleClearKey()}
                           disabled={busy}
-                          className="rounded-lg bg-red-600 px-3 py-1.5 text-sm font-semibold text-white transition-colors hover:bg-red-700 disabled:opacity-60"
+                          className={cn(
+                            "inline-flex h-9 items-center rounded-full px-3.5 text-sm font-semibold transition-opacity hover:opacity-90 disabled:opacity-60",
+                            TONE_TILE_CLASS.red,
+                            FOCUS_RING_CLASS,
+                          )}
                         >
                           Sí, quitar
                         </button>
@@ -664,7 +690,7 @@ export function AiSettingsSection({
                           type="button"
                           onClick={() => setConfirmClearKey(false)}
                           disabled={busy}
-                          className="rounded-lg border border-dash-line px-3 py-1.5 text-sm font-medium text-dash-ink transition-colors hover:bg-dash-hover dark:text-[#e0e0e0]"
+                          className={SMALL_GHOST_BUTTON_CLASS}
                         >
                           Cancelar
                         </button>
@@ -674,7 +700,10 @@ export function AiSettingsSection({
                         type="button"
                         onClick={() => setConfirmClearKey(true)}
                         disabled={busy}
-                        className="inline-flex items-center gap-1.5 text-sm font-medium text-red-600 hover:text-red-700 disabled:opacity-60 dark:text-red-400 dark:hover:text-red-300"
+                        className={cn(
+                          "inline-flex items-center gap-1.5 rounded-sm text-sm font-semibold text-tint-red-fg underline-offset-2 hover:underline disabled:opacity-60",
+                          FOCUS_RING_CLASS,
+                        )}
                       >
                         <HugeiconsIcon icon={Delete02Icon} size={16} />
                         Quitar API key guardada
@@ -685,10 +714,7 @@ export function AiSettingsSection({
               </div>
 
               <div>
-                <label
-                  htmlFor="ai-model"
-                  className="mb-2 block text-sm font-semibold text-dash-muted"
-                >
+                <label htmlFor="ai-model" className={FIELD_LABEL_CLASS}>
                   Modelo (opcional)
                 </label>
                 <input
@@ -698,9 +724,9 @@ export function AiSettingsSection({
                   onChange={(e) => setModel(e.target.value)}
                   disabled={busy}
                   placeholder={modelPlaceholder}
-                  className={INPUT_CLASS}
+                  className={cn(INPUT_CLASS, "font-k-mono text-[0.85rem]")}
                 />
-                <p className="mt-1.5 text-xs text-dash-muted">
+                <p className={FIELD_HINT_CLASS}>
                   Vacío usa el default del proveedor
                   {isAiProviderKey(provider)
                     ? ` (${DEFAULT_AI_MODELS[provider as AiProviderKey]})`
@@ -718,7 +744,7 @@ export function AiSettingsSection({
             />
           </div>
         )}
-      </motion.div>
-    </motion.div>
+      </section>
+    </div>
   );
 }

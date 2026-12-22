@@ -2,7 +2,11 @@
 
 import { useMemo, type ReactNode } from "react";
 import { useQuery } from "@apollo/client";
-import { cn } from "kadesh/utils/cn";
+import type { IconSvgElement } from "@hugeicons/react";
+import { Calendar03Icon, CheckListIcon, Invoice01Icon, Task01Icon } from "@hugeicons/core-free-icons";
+import { EVENT_TONES } from "kadesh/constants/constans";
+import { ToneIcon, type AppTone } from "kadesh/components/app-shell";
+import { HAIRLINE_LIST_CLASS, tonePill } from "../../../clientsStyles";
 import { formatDateShort } from "kadesh/utils/format-date";
 import {
   AdminErrorState,
@@ -26,16 +30,36 @@ function todayYmd() {
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
 }
 
-function Row({ title, meta, aside }: { title: ReactNode; meta: ReactNode; aside?: ReactNode }) {
+function Row({
+  title,
+  meta,
+  aside,
+  icon,
+  tone,
+}: {
+  title: ReactNode;
+  meta: ReactNode;
+  aside?: ReactNode;
+  icon: IconSvgElement;
+  tone: AppTone;
+}) {
   return (
-    <li className="flex items-start justify-between gap-3 py-2">
-      <div className="min-w-0">
+    <li className="flex items-start gap-3 py-2.5">
+      <ToneIcon icon={icon} tone={tone} className="mt-0.5" />
+      <div className="min-w-0 flex-1">
         <p className="text-sm font-medium text-dash-ink">{title}</p>
         <p className="text-xs text-dash-muted">{meta}</p>
       </div>
       {aside ? <div className="shrink-0">{aside}</div> : null}
     </li>
   );
+}
+
+/** Proposal pill: paid/approved green, rejected red, the rest gray (the status is free text). */
+function proposalTone(p: { status: string | null; paid: boolean | null; approved: boolean | null }): AppTone {
+  if (p.paid || p.approved || /acept|compr/i.test(p.status ?? "")) return "green";
+  if (/rechaz/i.test(p.status ?? "")) return "red";
+  return "gray";
 }
 
 function Empty({ text }: { text: string }) {
@@ -63,14 +87,18 @@ export default function FollowUpView({ companyId }: { companyId: string }) {
       <AdminSectionCard
         title={`Actividades (${data.techSalesActivitiesCount})`}
         description="Llamadas, WhatsApp, correos y reuniones registradas."
+        icon={Calendar03Icon}
+        tone={EVENT_TONES.activity}
       >
         {data.techSalesActivities.length === 0 ? (
           <Empty text="Sin actividades registradas." />
         ) : (
-          <ul className="divide-y divide-dash-line">
+          <ul className={HAIRLINE_LIST_CLASS}>
             {data.techSalesActivities.map((a) => (
               <Row
                 key={a.id}
+                icon={Calendar03Icon}
+                tone={EVENT_TONES.activity}
                 title={`${a.type ?? "Actividad"} · ${a.businessLead?.businessName ?? "Sin lead"}`}
                 meta={[
                   formatDateShort(a.activityDate ?? a.createdAt, true),
@@ -88,11 +116,13 @@ export default function FollowUpView({ companyId }: { companyId: string }) {
       <AdminSectionCard
         title={`Seguimientos (${data.techFollowUpTasksCount})`}
         description="Los vencidos y sin completar se marcan en rojo."
+        icon={CheckListIcon}
+        tone={EVENT_TONES.followup}
       >
         {data.techFollowUpTasks.length === 0 ? (
           <Empty text="Sin seguimientos." />
         ) : (
-          <ul className="divide-y divide-dash-line">
+          <ul className={HAIRLINE_LIST_CLASS}>
             {data.techFollowUpTasks.map((f) => {
               const overdue =
                 f.status === FOLLOW_UP_PENDING &&
@@ -101,6 +131,8 @@ export default function FollowUpView({ companyId }: { companyId: string }) {
               return (
                 <Row
                   key={f.id}
+                  icon={CheckListIcon}
+                  tone={overdue ? "red" : EVENT_TONES.followup}
                   title={f.businessLead?.businessName ?? "Sin lead"}
                   meta={[
                     formatDateShort(f.scheduledDate, false),
@@ -112,11 +144,7 @@ export default function FollowUpView({ companyId }: { companyId: string }) {
                   aside={
                     <AdminStatusBadge
                       label={overdue ? "Vencido" : f.status ?? "—"}
-                      className={cn(
-                        overdue
-                          ? "bg-red-500/15 text-red-700 dark:text-red-300"
-                          : "bg-dash-surface-2 text-dash-soft",
-                      )}
+                      className={tonePill(overdue ? "red" : "gray")}
                     />
                   }
                 />
@@ -126,14 +154,16 @@ export default function FollowUpView({ companyId }: { companyId: string }) {
         )}
       </AdminSectionCard>
 
-      <AdminSectionCard title={`Tareas (${data.techTasksCount})`}>
+      <AdminSectionCard title={`Tareas (${data.techTasksCount})`} icon={Task01Icon} tone={EVENT_TONES.task}>
         {data.techTasks.length === 0 ? (
           <Empty text="Sin tareas." />
         ) : (
-          <ul className="divide-y divide-dash-line">
+          <ul className={HAIRLINE_LIST_CLASS}>
             {data.techTasks.map((t) => (
               <Row
                 key={t.id}
+                icon={Task01Icon}
+                tone={EVENT_TONES.task}
                 title={t.title || "Tarea"}
                 meta={[
                   t.dueDate ? `Vence ${formatDateShort(t.dueDate, false)}` : null,
@@ -144,10 +174,7 @@ export default function FollowUpView({ companyId }: { companyId: string }) {
                   .join(" · ")}
                 aside={
                   t.priority ? (
-                    <AdminStatusBadge
-                      label={t.priority}
-                      className="bg-dash-surface-2 text-dash-soft"
-                    />
+                    <AdminStatusBadge label={t.priority} className={tonePill("gray")} />
                   ) : null
                 }
               />
@@ -156,14 +183,20 @@ export default function FollowUpView({ companyId }: { companyId: string }) {
         )}
       </AdminSectionCard>
 
-      <AdminSectionCard title={`Propuestas (${data.techProposalsCount})`}>
+      <AdminSectionCard
+        title={`Propuestas (${data.techProposalsCount})`}
+        icon={Invoice01Icon}
+        tone={EVENT_TONES.proposal}
+      >
         {data.techProposals.length === 0 ? (
           <Empty text="Sin propuestas." />
         ) : (
-          <ul className="divide-y divide-dash-line">
+          <ul className={HAIRLINE_LIST_CLASS}>
             {data.techProposals.map((p) => (
               <Row
                 key={p.id}
+                icon={Invoice01Icon}
+                tone={EVENT_TONES.proposal}
                 title={`${formatMoney(p.amount, "MXN")} · ${p.businessLead?.businessName ?? "Sin lead"}`}
                 meta={[
                   formatDateShort(p.sentDate, false),
@@ -174,10 +207,7 @@ export default function FollowUpView({ companyId }: { companyId: string }) {
                   .filter(Boolean)
                   .join(" · ")}
                 aside={
-                  <AdminStatusBadge
-                    label={p.status ?? "—"}
-                    className="bg-dash-surface-2 text-dash-soft"
-                  />
+                  <AdminStatusBadge label={p.status ?? "—"} className={tonePill(proposalTone(p))} />
                 }
               />
             ))}

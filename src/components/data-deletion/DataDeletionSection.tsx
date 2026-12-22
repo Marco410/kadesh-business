@@ -26,22 +26,19 @@ function contactHref(code?: string): string {
 
 function HowToRequest() {
   return (
-    <div className="flex flex-col gap-4 text-base text-[#5c4033] dark:text-[#d4c4b8]">
+    <div>
       <p>Puedes pedir la eliminación de tus datos de dos formas:</p>
-      <ol className="list-decimal space-y-3 pl-6">
+      <ol>
         <li>
           Desde Facebook: entra a{" "}
-          <span className="font-semibold">Configuración</span>, luego a{" "}
-          <span className="font-semibold">Apps y sitios web</span>, elige{" "}
-          <span className="font-semibold">Kadesh</span> y pulsa{" "}
-          <span className="font-semibold">Eliminar</span>.
+          <strong>Configuración</strong>, luego a{" "}
+          <strong>Apps y sitios web</strong>, elige{" "}
+          <strong>Kadesh</strong> y pulsa{" "}
+          <strong>Eliminar</strong>.
         </li>
         <li>
           Por correo: escribe a{" "}
-          <a
-            href={contactHref()}
-            className="text-orange-600 underline dark:text-orange-400"
-          >
+          <a href={contactHref()}>
             {DATA_DELETION_CONTACT_EMAIL}
           </a>{" "}
           con el asunto &quot;Eliminación de datos&quot;.
@@ -49,10 +46,7 @@ function HowToRequest() {
       </ol>
       <p>
         El detalle de qué datos conservamos y por cuánto tiempo está en el{" "}
-        <Link
-          href={Routes.privacy}
-          className="text-orange-600 underline dark:text-orange-400"
-        >
+        <Link href={Routes.privacy}>
           aviso de privacidad
         </Link>
         .
@@ -81,18 +75,18 @@ function StatusDetails({
   const completedAt = formatMexicoCityDate(record.completedAt);
 
   return (
-    <div className="flex flex-col gap-6">
-      <dl className="flex flex-col gap-4 text-base text-[#5c4033] dark:text-[#d4c4b8]">
-        <div className="flex flex-col gap-1">
-          <dt className="text-sm font-semibold text-[#5c4033]/70 dark:text-[#d4c4b8]/70">
+    <div>
+      <dl className="divide-y divide-k-line overflow-hidden rounded-k-card border border-k-line bg-k-surface">
+        <div className="flex flex-col gap-1 px-5 py-4">
+          <dt className="text-sm text-k-ink-muted">
             Código de confirmación
           </dt>
-          <dd className="break-all font-mono text-lg text-[#212121] dark:text-white">
+          <dd className="break-all font-k-mono text-[1.05rem] text-k-ink">
             {record.code}
           </dd>
         </div>
-        <div className="flex flex-col gap-2">
-          <dt className="text-sm font-semibold text-[#5c4033]/70 dark:text-[#d4c4b8]/70">
+        <div className="flex flex-col gap-2 px-5 py-4">
+          <dt className="text-sm text-k-ink-muted">
             Estado
           </dt>
           <dd>
@@ -100,29 +94,26 @@ function StatusDetails({
           </dd>
         </div>
         {requestedAt ? (
-          <div className="flex flex-col gap-1">
-            <dt className="text-sm font-semibold text-[#5c4033]/70 dark:text-[#d4c4b8]/70">
+          <div className="flex flex-col gap-1 px-5 py-4">
+            <dt className="text-sm text-k-ink-muted">
               Fecha de solicitud
             </dt>
-            <dd>{requestedAt}</dd>
+            <dd className="text-k-ink">{requestedAt}</dd>
           </div>
         ) : null}
         {completedAt ? (
-          <div className="flex flex-col gap-1">
-            <dt className="text-sm font-semibold text-[#5c4033]/70 dark:text-[#d4c4b8]/70">
+          <div className="flex flex-col gap-1 px-5 py-4">
+            <dt className="text-sm text-k-ink-muted">
               Fecha de conclusión
             </dt>
-            <dd>{completedAt}</dd>
+            <dd className="text-k-ink">{completedAt}</dd>
           </div>
         ) : null}
       </dl>
       {record.status === "failed" ? (
-        <p className="text-base text-[#5c4033] dark:text-[#d4c4b8]">
+        <p>
           La eliminación no se completó. Escribe a{" "}
-          <a
-            href={contactHref(record.code)}
-            className="text-orange-600 underline dark:text-orange-400"
-          >
+          <a href={contactHref(record.code)}>
             {DATA_DELETION_CONTACT_EMAIL}
           </a>{" "}
           y menciona el código de confirmación.
@@ -136,43 +127,33 @@ type DataDeletionSectionProps = {
   lookup: DataDeletionLookup | null;
 };
 
+/**
+ * Body of /eliminacion-de-datos. The page renders it inside `LegalDocument` (brand v2), which
+ * owns the H1 and styles plain `p`, `ol`, `a` and `strong` children, so they carry no classes.
+ */
 export default function DataDeletionSection({ lookup }: DataDeletionSectionProps) {
   return (
-    <div className="mx-auto max-w-4xl px-4 pb-16 pt-24 sm:px-6 sm:pt-28 lg:px-8">
-      <div className="rounded-3xl border border-[#e0e0e0] bg-white p-6 shadow-md dark:border-[#3a3a3a] dark:bg-[#1e1e1e] sm:p-8">
-        <div className="flex flex-col gap-6">
-          <h1 className="text-center text-3xl font-extrabold text-orange-500">
-            Eliminación de datos
-          </h1>
+    <>
+      {lookup === null ? <HowToRequest /> : null}
 
-          {lookup === null ? <HowToRequest /> : null}
+      {lookup?.kind === "ok" ? <StatusDetails lookup={lookup} /> : null}
 
-          {lookup?.kind === "ok" ? <StatusDetails lookup={lookup} /> : null}
-
-          {lookup?.kind === "not_found" ? (
-            <div className="flex flex-col gap-6">
-              <p className="text-base font-semibold text-[#212121] dark:text-white">
-                No encontramos una solicitud con ese código.
-              </p>
-              <HowToRequest />
-            </div>
-          ) : null}
-
-          {lookup?.kind === "error" ? (
-            <p className="text-base text-[#5c4033] dark:text-[#d4c4b8]">
-              No pudimos consultar el estado de la solicitud. Intenta de nuevo
-              más tarde o escribe a{" "}
-              <a
-                href={contactHref()}
-                className="text-orange-600 underline dark:text-orange-400"
-              >
-                {DATA_DELETION_CONTACT_EMAIL}
-              </a>
-              .
-            </p>
-          ) : null}
+      {lookup?.kind === "not_found" ? (
+        <div>
+          <p>
+            <strong>No encontramos una solicitud con ese código.</strong>
+          </p>
+          <HowToRequest />
         </div>
-      </div>
-    </div>
+      ) : null}
+
+      {lookup?.kind === "error" ? (
+        <p>
+          No pudimos consultar el estado de la solicitud. Intenta de nuevo
+          más tarde o escribe a{" "}
+          <a href={contactHref()}>{DATA_DELETION_CONTACT_EMAIL}</a>.
+        </p>
+      ) : null}
+    </>
   );
 }

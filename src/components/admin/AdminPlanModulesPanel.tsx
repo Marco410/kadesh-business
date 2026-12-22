@@ -4,7 +4,8 @@ import { useMemo, useState } from "react";
 import { useMutation, useQuery } from "@apollo/client";
 import { sileo } from "sileo";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { ArrowLeft01Icon } from "@hugeicons/core-free-icons";
+import { ArrowLeft01Icon, PackageIcon, Tick02Icon } from "@hugeicons/core-free-icons";
+import { ToneIcon } from "kadesh/components/app-shell";
 import { cn } from "kadesh/utils/cn";
 import {
   ADMIN_PLANS_QUERY,
@@ -16,23 +17,28 @@ import type { AdminPlanRow } from "./types";
 import {
   deriveSharedFeatureCatalog,
   planNamesIncludingFeature,
+  readPlanFeatures,
   type PlanFeatureEntry,
 } from "./planFeatures";
 import {
+  AdminButton,
   AdminEmptyState,
   AdminErrorState,
   AdminLoadingRows,
   AdminSearchInput,
   AdminStatusBadge,
+  adminButtonClass,
+  adminInputClass,
+  adminLabelClass,
+  adminTextareaClass,
   surfaceClass,
 } from "./ui";
+import { tonePill } from "./clients/clientsStyles";
+import { FIELD_ERROR_CLASS } from "./contentStyles";
+import { TONE_FILL_CLASS } from "kadesh/components/app-shell/tones";
+import { META_CLASS } from "kadesh/components/profile/sales/clientesStyles";
 import { adminErrorText } from "./errors";
-
-const fieldClass =
-  "h-11 w-full rounded-xl border border-dash-line bg-dash-surface px-3 text-sm text-dash-ink placeholder:text-dash-faint focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400";
-
-const labelClass =
-  "block text-xs font-medium text-dash-muted mb-1";
+import { ROW_CLASS, TABLE_WRAP_CLASS, TD_CLASS, TH_CLASS } from "./analytics/analyticsStyles";
 
 /**
  * Nombre y descripción globales: lista + editor (no una tarjeta por módulo).
@@ -222,7 +228,7 @@ function AdminPlanModulesForm({
               onChange={setSearch}
               placeholder="Buscar módulo"
             />
-            <p className="mt-2 text-xs text-dash-muted">
+            <p className="mt-2 font-k-mono text-[0.72rem] text-dash-muted">
               {filtered.length} de {draft.length}
               {dirtyKeys.size > 0
                 ? ` · ${dirtyKeys.size} sin guardar`
@@ -250,21 +256,16 @@ function AdminPlanModulesForm({
                       aria-selected={active}
                       onClick={() => selectModule(f.key)}
                       className={cn(
-                        "w-full text-left px-4 py-3 cursor-pointer transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-orange-400",
+                        "w-full cursor-pointer px-4 py-3 text-left transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#a8561f] dark:focus-visible:outline-[#ffa366]",
                         active
-                          ? "bg-orange-500/10"
-                          : "hover:bg-black/[0.03] dark:hover:bg-white/[0.03]",
+                          ? "bg-dash-surface-2 shadow-[inset_3px_0_0_var(--dash-ink)]"
+                          : "hover:bg-dash-hover",
                       )}
                     >
                       <span className="flex items-start justify-between gap-2">
                         <span className="min-w-0">
                           <span
-                            className={cn(
-                              "block text-sm font-semibold truncate",
-                              active
-                                ? "text-orange-700 dark:text-orange-300"
-                                : "text-dash-ink",
-                            )}
+                            className="block truncate font-k-display text-sm font-semibold tracking-[-0.01em] text-dash-ink"
                           >
                             {f.name || "Sin nombre"}
                           </span>
@@ -274,7 +275,7 @@ function AdminPlanModulesForm({
                         </span>
                         {dirty ? (
                           <span
-                            className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-orange-500"
+                            className={cn("mt-1.5 size-2 shrink-0 rounded-full", TONE_FILL_CLASS.amber)}
                             title="Cambios sin guardar"
                             aria-label="Cambios sin guardar"
                           />
@@ -301,30 +302,30 @@ function AdminPlanModulesForm({
                 <button
                   type="button"
                   onClick={() => setMobileEditing(false)}
-                  className="lg:hidden h-11 w-11 shrink-0 rounded-xl border border-dash-line inline-flex items-center justify-center cursor-pointer"
+                  className={adminButtonClass({ variant: "outline", size: "icon", className: "shrink-0 lg:hidden" })}
                   aria-label="Volver a la lista"
                 >
                   <HugeiconsIcon icon={ArrowLeft01Icon} size={18} />
                 </button>
                 <div className="min-w-0 flex-1">
-                  <h2 className="text-lg font-bold text-dash-ink truncate">
+                  <h2 className="truncate font-k-display text-lg font-bold tracking-[-0.02em] text-dash-ink">
                     {selected.name || "Sin nombre"}
                   </h2>
                   {includedIn.length > 0 ? (
                     <div className="mt-2 flex flex-wrap gap-1.5">
-                      <span className="text-xs text-dash-muted self-center mr-0.5">
+                      <span className={cn(META_CLASS, "mr-0.5 self-center")}>
                         Incluido en
                       </span>
                       {includedIn.map((name) => (
                         <AdminStatusBadge
                           key={name}
                           label={name}
-                          className="bg-dash-surface-2 text-dash-muted"
+                          className={tonePill("gray")}
                         />
                       ))}
                     </div>
                   ) : (
-                    <p className="mt-1 text-xs text-dash-faint">
+                    <p className="mt-1 text-xs text-dash-muted">
                       Ningún plan lo tiene incluido todavía
                     </p>
                   )}
@@ -332,14 +333,14 @@ function AdminPlanModulesForm({
                 {dirtyKeys.has(selected.key) ? (
                   <AdminStatusBadge
                     label="Editado"
-                    className="bg-orange-500/15 text-orange-700 dark:text-orange-300 shrink-0"
+                    className={tonePill("amber")}
                   />
                 ) : null}
               </div>
 
               <div className="flex-1 px-4 sm:px-5 py-5 flex flex-col gap-4">
                 <label className="block">
-                  <span className={labelClass}>Nombre</span>
+                  <span className={adminLabelClass}>Nombre</span>
                   <input
                     type="text"
                     value={selected.name}
@@ -347,17 +348,17 @@ function AdminPlanModulesForm({
                       patch(selected.key, { name: e.target.value })
                     }
                     disabled={saving}
-                    className={fieldClass}
+                    className={adminInputClass}
                     autoFocus
                   />
                   {selectedEmptyName ? (
-                    <p className="text-xs text-red-600 dark:text-red-400 mt-1">
+                    <p className={FIELD_ERROR_CLASS}>
                       El nombre no puede quedar vacío.
                     </p>
                   ) : null}
                 </label>
                 <label className="block flex-1">
-                  <span className={labelClass}>Descripción</span>
+                  <span className={adminLabelClass}>Descripción</span>
                   <textarea
                     value={selected.description}
                     onChange={(e) =>
@@ -365,7 +366,7 @@ function AdminPlanModulesForm({
                     }
                     disabled={saving}
                     rows={5}
-                    className="w-full rounded-xl border border-dash-line bg-dash-surface px-3 py-2.5 text-sm text-dash-ink placeholder:text-dash-faint focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400 resize-y min-h-[8rem]"
+                    className={cn(adminTextareaClass, "min-h-[8rem] resize-y")}
                   />
                   <p className="mt-1.5 text-xs text-dash-faint">
                     Este texto se ve igual en Free, Starter, Pro y Agencia.
@@ -381,38 +382,127 @@ function AdminPlanModulesForm({
         </div>
       </div>
 
+      <PlanModuleMatrix modules={draft} plans={plans} />
+
       {/* Barra de acciones siempre visible */}
       <div
         className={cn(
           surfaceClass,
-          "sticky bottom-3 z-10 px-4 py-3 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between shadow-lg",
-          isDirty && "border-orange-300 dark:border-orange-600",
+          "sticky bottom-3 z-10 flex flex-col gap-3 px-4 py-3 shadow-dash-lift sm:flex-row sm:items-center sm:justify-between",
+          isDirty && "border-dash-ink",
         )}
       >
-        <p className="text-sm text-dash-muted">
+        <p className="flex items-center gap-2 text-sm text-dash-muted">
+          {isDirty ? (
+            <span className={cn("size-2 shrink-0 rounded-full", TONE_FILL_CLASS.amber)} aria-hidden />
+          ) : null}
           {isDirty
             ? `${dirtyKeys.size} módulo${dirtyKeys.size === 1 ? "" : "s"} con cambios. Se aplican a todos los planes.`
             : "Sin cambios pendientes."}
         </p>
         <div className="flex flex-col-reverse sm:flex-row gap-2">
-          <button
-            type="button"
-            onClick={discard}
-            disabled={saving || !isDirty}
-            className="h-11 rounded-full px-4 text-sm font-semibold border border-dash-line cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
-          >
+          <AdminButton variant="outline" onClick={discard} disabled={saving || !isDirty}>
             Descartar
-          </button>
-          <button
-            type="button"
+          </AdminButton>
+          {/* Ink, not orange: the top bar «Nuevo» is the screen's one orange action. */}
+          <AdminButton
+            variant="dark"
             disabled={saving || !isDirty || anyEmptyName}
             onClick={() => void handleSave()}
-            className="h-11 rounded-full dash-grad-accent hover:shadow-dash-accent-lift text-white px-5 text-sm font-semibold disabled:opacity-60 cursor-pointer shadow-dash-accent"
           >
             {saving ? "Guardando..." : "Guardar en todos los planes"}
-          </button>
+          </AdminButton>
         </div>
       </div>
     </div>
+  );
+}
+
+/**
+ * Read-only matrix: which plan includes each module (same data as «Incluido en»). Plans with the
+ * same name (monthly and annual) share a column, like `planNamesIncludingFeature`. Ink check =
+ * included, violet «Beta» = included in beta, faint dash = not included.
+ */
+function PlanModuleMatrix({
+  modules,
+  plans,
+}: {
+  modules: PlanFeatureEntry[];
+  plans: AdminPlanRow[];
+}) {
+  const columns = useMemo(() => {
+    const byName = new Map<string, { name: string; active: boolean; features: Map<string, PlanFeatureEntry> }>();
+    for (const plan of plans) {
+      const name = (plan.name ?? "").trim() || "Sin nombre";
+      const column = byName.get(name) ?? { name, active: false, features: new Map() };
+      column.active = column.active || Boolean(plan.active);
+      for (const feature of readPlanFeatures(plan.planFeatures)) {
+        if (feature.included && !column.features.get(feature.key)?.included) {
+          column.features.set(feature.key, feature);
+        }
+      }
+      byName.set(name, column);
+    }
+    return [...byName.values()];
+  }, [plans]);
+
+  if (columns.length === 0) return null;
+
+  return (
+    <section className={cn(surfaceClass, "min-w-0 p-4 sm:p-5")} aria-label="Módulos por plan">
+      <h3 className={cn(META_CLASS, "mb-3 flex items-center gap-2")}>
+        <ToneIcon icon={PackageIcon} tone="amber" size="card" />
+        Módulos por plan
+      </h3>
+      <div className={TABLE_WRAP_CLASS}>
+        <table className="w-full min-w-[560px] text-sm">
+          <thead>
+            <tr>
+              <th className={cn(TH_CLASS, "sticky left-0 z-[1]")}>Módulo</th>
+              {columns.map((column) => (
+                <th key={column.name} className={cn(TH_CLASS, "text-center")}>
+                  <span className={column.active ? undefined : "text-dash-faint"}>{column.name}</span>
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {modules.map((module) => (
+              <tr key={module.key} className={ROW_CLASS}>
+                <td className={cn(TD_CLASS, "sticky left-0 z-[1] bg-dash-surface font-medium text-dash-ink")}>
+                  {module.name || "Sin nombre"}
+                </td>
+                {columns.map((column) => {
+                  const hit = column.features.get(module.key);
+                  return (
+                    <td key={column.name} className={cn(TD_CLASS, "text-center")}>
+                      {hit ? (
+                        hit.beta ? (
+                          <span className={cn(tonePill("violet"), "rounded-full px-2 py-0.5 text-[11px] font-semibold")}>
+                            Beta
+                          </span>
+                        ) : (
+                          <HugeiconsIcon
+                            icon={Tick02Icon}
+                            size={18}
+                            strokeWidth={2.2}
+                            className="mx-auto text-dash-ink"
+                            aria-label="Incluido"
+                          />
+                        )
+                      ) : (
+                        <span className="text-dash-faint" aria-label="No incluido">
+                          —
+                        </span>
+                      )}
+                    </td>
+                  );
+                })}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
   );
 }

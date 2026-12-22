@@ -9,9 +9,9 @@ import { formatDateShort } from "kadesh/utils/format-date";
 import { ADMIN_TABS } from "../constants";
 import {
   AdminButton,
-  AdminDefinitionList,
   AdminDrawer,
-  AdminStatusBadge,
+  AdminStatStrip,
+  AdminStatTile,
   adminButtonClass,
   adminInputClass,
   adminLabelClass,
@@ -25,6 +25,10 @@ import {
 import { ZONE_WHATSAPP, formatPoint, mapsUrl, parseLatLng } from "./constants";
 import { adminErrorText } from "../errors";
 import { useConfirm } from "kadesh/components/shared";
+import { ToneIcon } from "kadesh/components/app-shell";
+import { MapsLocation01Icon } from "@hugeicons/core-free-icons";
+import { CHANNEL_STYLE, statusPill } from "./notificationStyles";
+import { LABEL_CLASS, QUIET_LINK_CLASS } from "../clients/clientsStyles";
 
 /**
  * Administrar las alertas de zona de una persona: encenderlas o apagarlas, mover el centro de su
@@ -98,21 +102,40 @@ function ZoneAlertForm({ row, name, onSaved }: { row: AdminZoneAlertRow; name: s
   return (
     <>
     <div className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-center gap-2">
-        <AdminStatusBadge label={row.enabled ? "Alertas activas" : "Alertas apagadas"} tone={row.enabled ? "ok" : "neutral"} />
-        <AdminStatusBadge label={row.pushDevices ? `App: ${row.pushDevices} disp.` : "Sin app"} tone={row.pushDevices ? "ok" : "neutral"} />
-        <AdminStatusBadge label={whatsapp.label} tone={whatsapp.tone} />
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <span className={statusPill(row.enabled ? "green" : "gray")}>
+          {row.enabled ? "Alertas activas" : "Alertas apagadas"}
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <ToneIcon icon={CHANNEL_STYLE.push.icon} tone={CHANNEL_STYLE.push.tone} size="card" />
+          <span className={statusPill(row.pushDevices ? "green" : "gray")}>
+            {row.pushDevices ? `App: ${row.pushDevices} disp.` : "Sin app"}
+          </span>
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <ToneIcon icon={CHANNEL_STYLE.whatsapp.icon} tone={CHANNEL_STYLE.whatsapp.tone} size="card" />
+          <span className={statusPill(whatsapp.tone)}>{whatsapp.label}</span>
+        </span>
       </div>
 
-      <AdminDefinitionList
-        columns={2}
-        items={[
-          { label: "Alertas recibidas (30 días)", value: row.alerts30d.toLocaleString("es-MX") },
-          { label: "Última alerta", value: row.lastAlertAt ? formatDateShort(row.lastAlertAt) : "Ninguna" },
-        ]}
-      />
+      <AdminStatStrip inset columns="grid-cols-2">
+        <AdminStatTile bare label="Alertas recibidas (30 días)" value={row.alerts30d.toLocaleString("es-MX")} />
+        <AdminStatTile
+          bare
+          label="Última alerta"
+          value={
+            <span className="block truncate font-k-mono text-sm font-medium tracking-normal text-dash-ink">
+              {row.lastAlertAt ? formatDateShort(row.lastAlertAt) : "Ninguna"}
+            </span>
+          }
+        />
+      </AdminStatStrip>
 
       <div className="flex flex-col gap-4">
+        <p className={`${LABEL_CLASS} flex items-center gap-2`}>
+          <ToneIcon icon={MapsLocation01Icon} tone="red" size="card" />
+          Zona
+        </p>
         <div>
           <label htmlFor="zone-point" className={adminLabelClass}>
             Centro de la zona
@@ -122,13 +145,13 @@ function ZoneAlertForm({ row, name, onSaved }: { row: AdminZoneAlertRow; name: s
             value={point}
             onChange={(e) => setPoint(e.target.value)}
             placeholder="19.7027, -101.1923 o un enlace de Google Maps"
-            className={adminInputClass}
+            className={`${adminInputClass} font-k-mono`}
           />
           <p className="mt-1.5 text-xs text-dash-muted">
             {point && !parsed ? (
-              <span className="text-red-700 dark:text-red-400">No reconocemos ese punto. Usa «latitud, longitud».</span>
+              <span className="font-medium text-tint-red-fg">No reconocemos ese punto. Usa «latitud, longitud».</span>
             ) : parsed ? (
-              <a href={mapsUrl(parsed.lat, parsed.lng)} target="_blank" rel="noopener noreferrer" className="underline">
+              <a href={mapsUrl(parsed.lat, parsed.lng)} target="_blank" rel="noopener noreferrer" className={`${QUIET_LINK_CLASS} text-xs`}>
                 Ver en Google Maps
               </a>
             ) : (
@@ -138,7 +161,7 @@ function ZoneAlertForm({ row, name, onSaved }: { row: AdminZoneAlertRow; name: s
         </div>
         <div>
           <label htmlFor="zone-radius" className={adminLabelClass}>
-            Radio: {radius} km
+            Radio: <span className="font-k-mono text-dash-ink">{radius} km</span>
           </label>
           <input
             id="zone-radius"
@@ -147,10 +170,11 @@ function ZoneAlertForm({ row, name, onSaved }: { row: AdminZoneAlertRow; name: s
             max={50}
             value={radius}
             onChange={(e) => setRadius(Number(e.target.value))}
-            className="w-full accent-orange-500"
+            className="h-11 w-full cursor-pointer accent-[var(--dash-ink)]"
           />
         </div>
         <AdminButton
+          variant="dark"
           onClick={() => void save()}
           disabled={loading || (!pointChanged && !radiusChanged) || (Boolean(point) && !parsed)}
         >
@@ -160,7 +184,7 @@ function ZoneAlertForm({ row, name, onSaved }: { row: AdminZoneAlertRow; name: s
 
       <div className="flex flex-col gap-2 border-t border-dash-line pt-5">
         <AdminButton
-          variant={row.enabled ? "danger-ghost" : "outline"}
+          variant={row.enabled ? "danger-outline" : "outline"}
           onClick={() => void save({ enabled: !row.enabled })}
           disabled={loading || (!row.enabled && !parsed)}
         >
@@ -168,7 +192,7 @@ function ZoneAlertForm({ row, name, onSaved }: { row: AdminZoneAlertRow; name: s
         </AdminButton>
         {row.whatsapp !== "off" ? (
           <AdminButton
-            variant="danger-ghost"
+            variant="danger-outline"
             onClick={async () => {
               const confirmed = await confirm({
                 title: "Apagar WhatsApp",

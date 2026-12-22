@@ -1,8 +1,10 @@
 import {
   PIPELINE_STATUS,
-  QUOTATION_STATUS_COLORS,
   QUOTATION_STATUS_OPTIONS,
+  QUOTATION_STATUS_TONE,
+  type QuotationStatus,
 } from "kadesh/constants/constans";
+import { TONE_TILE_CLASS } from "kadesh/components/app-shell/tones";
 
 const PIPELINE_ORDER: string[] = Object.values(PIPELINE_STATUS);
 
@@ -25,11 +27,10 @@ export function quotationStatusLabel(status: string | null | undefined): string 
   return QUOTATION_STATUS_OPTIONS.find((o) => o.value === status)?.label ?? status ?? "—";
 }
 
+/** Color layer: same tint as the customer panel (`QUOTATION_STATUS_TONE`); unknown → gray. */
 export function quotationStatusClass(status: string | null | undefined): string {
-  return (
-    (status && (QUOTATION_STATUS_COLORS as Record<string, string>)[status]) ??
-    "bg-dash-surface-3 text-dash-muted"
-  );
+  const tone = status ? QUOTATION_STATUS_TONE[status as QuotationStatus] : undefined;
+  return TONE_TILE_CLASS[tone ?? "gray"];
 }
 
 const MONTHS = [

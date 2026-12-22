@@ -4,7 +4,8 @@ import { useState } from "react";
 import { useMutation } from "@apollo/client";
 import { sileo } from "sileo";
 import { formatDateShort } from "kadesh/utils/format-date";
-import { AdminDrawer } from "../../../ui";
+import { AdminButton, AdminDrawer, adminInputClass, adminLabelClass } from "../../../ui";
+import { cn } from "kadesh/utils/cn";
 import { ADMIN_EXTEND_TRIAL_MUTATION, type AdminOpsActionResult } from "../../ops-queries";
 import { adminErrorText } from "kadesh/components/admin/errors";
 
@@ -68,18 +69,18 @@ export default function ExtendTrialDialog({
         </p>
 
         <div>
-          <p className="text-xs font-medium text-dash-muted">Sumar días</p>
-          <div className="mt-2 grid grid-cols-3 gap-2">
+          <p className={adminLabelClass}>Sumar días</p>
+          <div className="grid grid-cols-3 gap-2">
             {QUICK_DAYS.map((days) => (
-              <button
+              <AdminButton
                 key={days}
-                type="button"
+                variant="outline"
                 disabled={loading}
                 onClick={() => run({ days })}
-                className="h-11 rounded-full border border-dash-line text-sm font-semibold text-dash-ink hover:border-orange-300 disabled:opacity-60 cursor-pointer"
+                className="w-full px-2"
               >
                 +{days} días
-              </button>
+              </AdminButton>
             ))}
           </div>
         </div>
@@ -91,7 +92,7 @@ export default function ExtendTrialDialog({
           }}
           className="flex flex-col gap-2"
         >
-          <label htmlFor="extend-trial-until" className="text-xs font-medium text-dash-muted">
+          <label htmlFor="extend-trial-until" className={adminLabelClass}>
             O hasta una fecha
           </label>
           <div className="flex flex-col gap-2 sm:flex-row">
@@ -100,15 +101,11 @@ export default function ExtendTrialDialog({
               type="date"
               value={until}
               onChange={(e) => setUntil(e.target.value)}
-              className="h-11 flex-1 rounded-xl border border-dash-line bg-dash-surface px-3 text-sm text-dash-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400"
+              className={cn(adminInputClass, "sm:flex-1")}
             />
-            <button
-              type="submit"
-              disabled={loading || !until}
-              className="h-11 rounded-full dash-grad-accent px-5 text-sm font-semibold text-white hover:shadow-dash-accent-lift disabled:cursor-not-allowed disabled:opacity-60 cursor-pointer shadow-dash-accent"
-            >
+            <AdminButton type="submit" variant="dark" disabled={loading || !until}>
               Extender
-            </button>
+            </AdminButton>
           </div>
         </form>
       </div>

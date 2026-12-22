@@ -18,6 +18,7 @@ import { useLogout } from "kadesh/utils/useLogout";
 import { useUser } from "kadesh/utils/UserContext";
 import { indicatorTransition } from "./motion";
 import { DashAvatar } from "./DashAvatar";
+import { TONE_TEXT_CLASS, type AppTone } from "./tones";
 
 export type AppNavItem = {
   id: string;
@@ -33,6 +34,8 @@ export type AppNavItem = {
   variant?: "default" | "ai";
   /** Etiqueta junto al nombre (p. ej. Beta). Colapsado se vuelve un punto. */
   extra?: ReactNode;
+  /** Color de la sección: el icono va en un cuadro de ese tono (capa de color v2). Activa, el cuadro va en naranja. */
+  tone?: AppTone;
 };
 
 export type AppNavGroup = {
@@ -42,9 +45,11 @@ export type AppNavGroup = {
 };
 
 /**
- * Menú lateral de los paneles. En escritorio vive sobre el fondo (sin tarjeta propia) y solo la
- * opción activa es una píldora blanca que se desliza al cambiar; colapsado deja solo iconos. En
- * móvil es un cajón que abre la barra superior (siempre completo).
+ * Menú lateral de los paneles (brand v2). En escritorio es una columna sobre el lienzo con una
+ * línea a la derecha; la opción activa es una píldora de tinta que se desliza al cambiar (la
+ * misma regla que el menú del sitio: tinta = lo seleccionado). Colapsado deja solo iconos. En
+ * móvil es un cajón que abre la barra superior (siempre completo). `footer` reemplaza la tarjeta
+ * de usuario (el panel de clientes pone ahí los créditos; la cuenta vive en el menú del avatar).
  */
 export default function AppSidebar({
   brandTitle,
@@ -56,6 +61,7 @@ export default function AppSidebar({
   collapsed = false,
   onToggleCollapsed,
   navDataTour,
+  footer,
 }: {
   brandTitle: string;
   brandSubtitle: string;
@@ -69,6 +75,8 @@ export default function AppSidebar({
   onToggleCollapsed?: () => void;
   /** Ancla de tutorial para todo el menú. */
   navDataTour?: string;
+  /** Pie del menú. Sin él se muestra la tarjeta de usuario (Ir al sitio, Salir). */
+  footer?: (state: { collapsed: boolean }) => ReactNode;
 }) {
   const { user } = useUser();
   const logout = useLogout();
@@ -89,7 +97,7 @@ export default function AppSidebar({
         "invisible transition-[transform,visibility] duration-[350ms] ease-[cubic-bezier(0.16,0.84,0.44,1)]",
         "data-[open=true]:visible data-[open=true]:translate-x-0",
         // Escritorio: columna fija del grid, sobre el fondo.
-        "lg:visible lg:sticky lg:top-0 lg:z-auto lg:h-dvh lg:w-auto lg:translate-x-0 lg:bg-transparent lg:pl-4 lg:pr-3.5 lg:pt-5 lg:shadow-none",
+        "lg:visible lg:sticky lg:top-0 lg:z-auto lg:h-dvh lg:w-auto lg:translate-x-0 lg:border-r lg:border-dash-line lg:bg-dash-canvas lg:px-3 lg:pt-4 lg:shadow-none",
         slim("lg:px-3"),
       )}
     >
@@ -105,15 +113,15 @@ export default function AppSidebar({
       ) : null}
 
       <div className={cn("flex items-center gap-3 px-1.5", slim("lg:justify-center lg:px-0"))}>
-        {/* La K es blanca y ocupa todo su lienzo: va sobre el degradado de marca, con aire alrededor. */}
-        <span className="dash-grad-accent flex size-10 shrink-0 items-center justify-center rounded-[13px] shadow-dash-accent">
-          <Logo size={20} className="rounded-none" />
+        {/* La K es blanca: sobre tinta negra en claro; en oscuro la tinta es clara y la K se invierte. */}
+        <span className="flex size-10 shrink-0 items-center justify-center rounded-[13px] bg-dash-ink">
+          <Logo size={20} className="rounded-none dark:invert" />
         </span>
         <span className={cn("min-w-0 flex-1 leading-tight", slim("lg:hidden"))}>
-          <strong className="block truncate text-[15px] font-semibold tracking-[-0.01em] text-dash-ink">
+          <strong className="block truncate font-k-display text-[1.1rem] font-extrabold tracking-[-0.03em] text-dash-ink">
             {brandTitle}
           </strong>
-          <span className="block truncate text-[13px] text-dash-muted">{brandSubtitle}</span>
+          <span className="mt-0.5 block truncate text-[13px] text-dash-muted">{brandSubtitle}</span>
         </span>
         <button
           type="button"
@@ -152,7 +160,7 @@ export default function AppSidebar({
           <div key={group.id} className="mb-4 last:mb-0">
             <p
               className={cn(
-                "px-3 text-[11px] font-bold uppercase tracking-[0.12em] text-dash-faint",
+                "px-3 font-k-mono text-[0.66rem] uppercase tracking-[0.08em] text-dash-muted",
                 slim("lg:sr-only"),
               )}
             >
@@ -173,11 +181,11 @@ export default function AppSidebar({
                       title={collapsed ? item.label : undefined}
                       aria-current={item.active ? "page" : undefined}
                       className={cn(
-                        "group relative flex h-11 items-center gap-3 rounded-[14px] px-3 text-[15px] transition-colors duration-200 lg:h-10",
-                        "focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400",
+                        "group relative flex h-11 items-center gap-3 rounded-full px-3.5 text-[15px] transition-colors duration-200 lg:h-10",
+                        "focus:outline-none focus-visible:ring-2 focus-visible:ring-[#a8561f]",
                         slim("lg:size-11 lg:justify-center lg:px-0 lg:mx-auto"),
                         item.active
-                          ? cn("font-semibold", isAi ? "text-white" : "text-dash-ink")
+                          ? cn("font-semibold", isAi ? "text-white" : "text-dash-on-ink")
                           : "font-medium text-dash-soft hover:bg-dash-hover hover:text-dash-ink",
                       )}
                     >
@@ -186,10 +194,8 @@ export default function AppSidebar({
                           layoutId={`${layoutGroupId}-active`}
                           transition={indicatorTransition}
                           className={cn(
-                            "absolute inset-0 rounded-[14px]",
-                            isAi
-                              ? "ai-urim-fill shadow-[0_6px_14px_rgba(139,92,246,0.28)]"
-                              : "bg-dash-surface-2 shadow-[0_1px_2px_rgba(20,20,20,0.06),0_6px_16px_-10px_rgba(20,20,20,0.25)] lg:bg-dash-surface",
+                            "absolute inset-0 rounded-full",
+                            isAi ? "ai-urim-fill" : "bg-dash-ink",
                           )}
                           aria-hidden
                         />
@@ -199,12 +205,19 @@ export default function AppSidebar({
                           "relative flex shrink-0",
                           isAi && !item.active && "ai-urim-icon",
                           !isAi &&
-                            (item.active
-                              ? "text-orange-600 dark:text-orange-400"
-                              : "text-dash-muted transition-colors group-hover:text-dash-soft"),
+                            item.tone &&
+                            cn(
+                              "-ml-1.5 size-7 items-center justify-center rounded-[9px]",
+                              item.active
+                                ? "bg-[#f7945e] text-[#141414]"
+                                : cn("border border-dash-line bg-white dark:bg-black", TONE_TEXT_CLASS[item.tone]),
+                            ),
+                          !isAi &&
+                            !item.tone &&
+                            (item.active ? "text-dash-on-ink" : "text-dash-muted transition-colors group-hover:text-dash-soft"),
                         )}
                       >
-                        <HugeiconsIcon icon={item.icon} size={20} strokeWidth={1.8} />
+                        <HugeiconsIcon icon={item.icon} size={item.tone ? 16 : 20} strokeWidth={1.8} />
                       </span>
                       <span className={cn("relative flex min-w-0 flex-1 items-center gap-2", slim("lg:sr-only"))}>
                         <span className="truncate">{item.label}</span>
@@ -213,7 +226,7 @@ export default function AppSidebar({
                       {item.badge ? (
                         <span
                           className={cn(
-                            "relative flex h-5 min-w-5 items-center justify-center rounded-full bg-red-600 px-1.5 text-[11px] font-bold tabular-nums text-white",
+                            "relative flex h-5 min-w-5 items-center justify-center rounded-full bg-[#f7945e] px-1.5 text-[11px] font-bold tabular-nums text-[#141414]",
                             slim("lg:absolute lg:-right-0.5 lg:-top-0.5 lg:h-4 lg:min-w-4 lg:px-1 lg:text-[10px]"),
                           )}
                         >
@@ -231,45 +244,49 @@ export default function AppSidebar({
         ))}
       </nav>
 
-      <div
-        className={cn(
-          "mt-3 rounded-3xl border border-dash-line bg-dash-surface p-2.5 shadow-dash",
-          slim("lg:flex lg:flex-col lg:items-center lg:gap-2 lg:rounded-[22px] lg:p-1.5"),
-        )}
-      >
-        <div className={cn("flex items-center gap-2.5 px-0.5", slim("lg:px-0"))}>
-          <DashAvatar name={fullName || user?.email || "Kadesh"} imageUrl={user?.profileImage?.url} size="md" />
-          <span className={cn("min-w-0 flex-1 leading-tight", slim("lg:hidden"))}>
-            <strong className="block truncate text-sm font-semibold text-dash-ink">{fullName || "Mi cuenta"}</strong>
-            <span className="block truncate text-xs text-dash-muted">{user?.email}</span>
-          </span>
+      {footer ? (
+        <div className="mt-3">{footer({ collapsed })}</div>
+      ) : (
+        <div
+          className={cn(
+            "mt-3 rounded-3xl border border-dash-line bg-dash-surface p-2.5",
+            slim("lg:flex lg:flex-col lg:items-center lg:gap-2 lg:rounded-[22px] lg:p-1.5"),
+          )}
+        >
+          <div className={cn("flex items-center gap-2.5 px-0.5", slim("lg:px-0"))}>
+            <DashAvatar name={fullName || user?.email || "Kadesh"} imageUrl={user?.profileImage?.url} size="md" />
+            <span className={cn("min-w-0 flex-1 leading-tight", slim("lg:hidden"))}>
+              <strong className="block truncate text-sm font-semibold text-dash-ink">{fullName || "Mi cuenta"}</strong>
+              <span className="block truncate text-xs text-dash-muted">{user?.email}</span>
+            </span>
+          </div>
+          <div className={cn("mt-2 grid grid-cols-2 gap-1.5", slim("lg:mt-0 lg:grid-cols-1"))}>
+            <Link
+              href={Routes.home}
+              title="Ir al sitio"
+              className={cn(
+                "inline-flex h-10 items-center justify-center gap-1.5 rounded-full border border-dash-line-strong text-[13px] font-semibold text-dash-ink transition-colors hover:border-dash-ink",
+                slim("lg:size-10 lg:border-transparent lg:hover:bg-dash-hover"),
+              )}
+            >
+              <HugeiconsIcon icon={Globe02Icon} size={16} />
+              <span className={cn(slim("lg:sr-only"))}>Ir al sitio</span>
+            </Link>
+            <button
+              type="button"
+              onClick={logout}
+              title="Cerrar sesión"
+              className={cn(
+                "inline-flex h-10 items-center justify-center gap-1.5 rounded-full text-[13px] font-medium text-dash-soft transition-colors hover:bg-dash-hover hover:text-dash-ink",
+                slim("lg:size-10"),
+              )}
+            >
+              <HugeiconsIcon icon={Logout01Icon} size={16} />
+              <span className={cn(slim("lg:sr-only"))}>Salir</span>
+            </button>
+          </div>
         </div>
-        <div className={cn("mt-2 grid grid-cols-2 gap-1.5", slim("lg:mt-0 lg:grid-cols-1"))}>
-          <Link
-            href={Routes.home}
-            title="Ir al sitio"
-            className={cn(
-              "inline-flex h-10 items-center justify-center gap-1.5 rounded-full border border-dash-line-strong text-[13px] font-semibold text-dash-ink transition-colors hover:border-orange-400",
-              slim("lg:size-10 lg:border-transparent lg:hover:bg-dash-hover"),
-            )}
-          >
-            <HugeiconsIcon icon={Globe02Icon} size={16} />
-            <span className={cn(slim("lg:sr-only"))}>Ir al sitio</span>
-          </Link>
-          <button
-            type="button"
-            onClick={logout}
-            title="Cerrar sesión"
-            className={cn(
-              "inline-flex h-10 items-center justify-center gap-1.5 rounded-full text-[13px] font-medium text-dash-soft transition-colors hover:bg-dash-hover hover:text-dash-ink",
-              slim("lg:size-10"),
-            )}
-          >
-            <HugeiconsIcon icon={Logout01Icon} size={16} />
-            <span className={cn(slim("lg:sr-only"))}>Salir</span>
-          </button>
-        </div>
-      </div>
+      )}
     </aside>
   );
 }

@@ -1,7 +1,6 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { motion, useReducedMotion } from "framer-motion";
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
   ArrowRight01Icon,
@@ -19,12 +18,16 @@ import {
 import { useCompanyKnowledge } from "./useCompanyKnowledge";
 import { useAiPipelineSignals } from "./useAiPipelineSignals";
 import { useDailyDigest } from "./useDailyDigest";
-import { AiMeter } from "./AiVisuals";
+import { ToneIcon } from "kadesh/components/app-shell";
+import { AiCard, AiCardHeader, AiMeter } from "./AiVisuals";
 import {
-  aiFadeUpVariants,
-  aiMotionTransition,
-  aiStaggerContainer,
-} from "./motion";
+  AI_PILL_CLASS,
+  AI_TONE,
+  INSET_CLASS,
+  META_CLASS,
+  QUIET_LINK_CLASS,
+  toneChipClass,
+} from "./aiStyles";
 
 type AiOverviewCardProps = {
   companyId: string;
@@ -35,15 +38,6 @@ type AiOverviewCardProps = {
 };
 
 type AiStatus = "loading" | "live" | "untested" | "off";
-
-const STATUS_META: Record<
-  Exclude<AiStatus, "loading">,
-  { label: string; dot: string }
-> = {
-  live: { label: "Activa", dot: "bg-emerald-500" },
-  untested: { label: "Falta probar la conexión", dot: "bg-amber-500" },
-  off: { label: "Sin activar", dot: "bg-[#9e9e9e]" },
-};
 
 /**
  * Qué hace Kadesh AI y en qué va cada parte: conoce el negocio → revisa el
@@ -56,7 +50,6 @@ export function AiOverviewCard({
   onOpenSettings,
   onOpenCompanyInfo,
 }: AiOverviewCardProps) {
-  const reduce = useReducedMotion();
   const knowledge = useCompanyKnowledge(companyId);
   const pipeline = useAiPipelineSignals(companyId, isCompanyWide);
   const digest = useDailyDigest({ companyId });
@@ -76,10 +69,11 @@ export function AiOverviewCard({
   let cta: ReactNode = null;
   if (status === "off" || status === "untested") {
     cta = canManageAi ? (
+      // The one Kadesh AI gradient action of this screen while the AI is not live.
       <button
         type="button"
         onClick={onOpenSettings}
-        className="ai-urim-fill inline-flex shrink-0 items-center justify-center gap-1.5 rounded-lg px-4 py-2 text-sm font-semibold shadow-sm"
+        className={cn(AI_PILL_CLASS, "w-full sm:w-auto")}
       >
         {status === "off"
           ? `Activar ${KADESH_URIM_AI_NAME}`
@@ -94,28 +88,14 @@ export function AiOverviewCard({
   }
 
   return (
-    <section className="relative overflow-hidden rounded-3xl border border-dash-line bg-dash-surface p-4 shadow-sm sm:p-5">
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-violet-500/[0.07] to-transparent dark:from-violet-500/[0.12]"
-      />
-
-      <div className="relative flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+    <AiCard>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0">
-          {status === "loading" ? (
-            <span className="block h-6 w-24 dash-shimmer rounded-full" />
-          ) : (
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-dash-line bg-dash-surface px-2.5 py-0.5 text-xs font-medium text-dash-ink">
-              <span
-                className={cn("size-2 rounded-full", STATUS_META[status].dot)}
-              />
-              {STATUS_META[status].label}
-            </span>
-          )}
-          <h3 className="mt-2 text-lg font-semibold text-dash-ink">
-            Así te ayuda {KADESH_URIM_AI_NAME}
-          </h3>
-          <p className="mt-0.5 max-w-xl text-sm text-dash-muted">
+          <AiCardHeader
+            icon={SparklesIcon}
+            title={`Así te ayuda ${KADESH_URIM_AI_NAME}`}
+          />
+          <p className="mt-2 max-w-xl text-sm leading-relaxed text-dash-muted">
             Aprende de tu negocio, revisa tu pipeline cada día y te dice qué
             hacer primero para cerrar más ventas.
           </p>
@@ -123,12 +103,7 @@ export function AiOverviewCard({
         {cta}
       </div>
 
-      <motion.ol
-        className="relative mt-4 grid grid-cols-1 gap-2 sm:grid-cols-3"
-        variants={aiStaggerContainer(reduce, 0.04)}
-        initial="hidden"
-        animate="show"
-      >
+      <ol className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-3">
         <FlowStep
           index={1}
           icon={UserEdit01Icon}
@@ -136,15 +111,15 @@ export function AiOverviewCard({
           description="Qué vendes, a quién, a qué precio y cómo cierras."
         >
           {knowledge.loading ? (
-            <span className="block h-2 w-full dash-shimmer rounded-full" />
+            <span className="dash-shimmer block h-2 w-full rounded-full" />
           ) : (
             <>
               <AiMeter
                 value={knowledge.percent}
                 label="Qué tanto conoce tu negocio"
               />
-              <p className="mt-1.5 text-xs text-dash-muted">
-                <span className="font-semibold text-dash-ink">
+              <p className="mt-2 text-xs text-dash-muted">
+                <span className="font-k-display text-sm font-bold tabular-nums text-dash-ink">
                   {knowledge.percent}%
                 </span>{" "}
                 · {knowledge.answered} de {totalQuestions} respuestas
@@ -155,7 +130,7 @@ export function AiOverviewCard({
                   onClick={() =>
                     onOpenCompanyInfo(knowledge.firstIncompleteKey ?? undefined)
                   }
-                  className="mt-1.5 inline-flex items-center gap-1 text-xs font-semibold text-orange-600 hover:underline dark:text-orange-400"
+                  className={cn(QUIET_LINK_CLASS, "mt-2 text-xs")}
                 >
                   Completar perfil
                   <HugeiconsIcon icon={ArrowRight01Icon} size={12} />
@@ -172,10 +147,10 @@ export function AiOverviewCard({
           description="Seguimientos, cotizaciones, primeros contactos y leads fríos."
         >
           {pipeline.loading ? (
-            <span className="block h-7 w-16 dash-shimmer rounded-md" />
+            <span className="dash-shimmer block h-7 w-16 rounded-md" />
           ) : pipeline.error ? null : (
             <p className="text-xs text-dash-muted">
-              <span className="text-xl font-semibold text-dash-ink">
+              <span className="font-k-display text-[1.45rem] font-bold leading-none tracking-[-0.03em] tabular-nums text-dash-ink">
                 {pipeline.total.toLocaleString("es-MX")}
               </span>{" "}
               pendientes hoy
@@ -188,27 +163,26 @@ export function AiOverviewCard({
           icon={SparklesIcon}
           title="Te dice qué hacer"
           description="3 pasos para hoy y consejos para tu industria."
-          isLast
         >
           {status === "live" ? (
             digest.insight ? (
-              <p className="inline-flex items-center gap-1 text-xs font-medium text-emerald-700 dark:text-emerald-400">
-                <HugeiconsIcon icon={CheckmarkCircle02Icon} size={14} />
+              <span className={toneChipClass("green")}>
+                <HugeiconsIcon icon={CheckmarkCircle02Icon} size={13} />
                 Pasos de hoy listos
-              </p>
+              </span>
             ) : (
-              <p className="text-xs font-medium text-dash-muted">
+              <span className={toneChipClass("gray")}>
                 Pasos de hoy por generar
-              </p>
+              </span>
             )
           ) : status === "loading" ? null : (
-            <p className="text-xs font-medium text-dash-faint dark:text-[#7a7a7a]">
+            <p className="text-xs font-medium text-dash-faint">
               Se desbloquea al activarla
             </p>
           )}
         </FlowStep>
-      </motion.ol>
-    </section>
+      </ol>
+    </AiCard>
   );
 }
 
@@ -217,49 +191,27 @@ function FlowStep({
   icon,
   title,
   description,
-  isLast = false,
   children,
 }: {
   index: number;
   icon: typeof SparklesIcon;
   title: string;
   description: string;
-  isLast?: boolean;
   children: ReactNode;
 }) {
-  const reduce = useReducedMotion();
-
   return (
-    <motion.li
-      className="relative"
-      variants={aiFadeUpVariants(reduce)}
-      transition={aiMotionTransition(reduce)}
-    >
-      <div className="flex h-full flex-col rounded-xl border border-dash-line bg-[#fafafa]/90 p-3 dark:border-[#2e2e2e] dark:bg-[#252525]/90">
-        <div className="flex items-center gap-2">
-          <span className="ai-urim-fill flex size-7 shrink-0 items-center justify-center rounded-lg">
-            <HugeiconsIcon icon={icon} size={15} />
-          </span>
-          <span className="text-[11px] font-semibold text-violet-700 dark:text-violet-300">
-            Paso {index}
-          </span>
-        </div>
-        <p className="mt-2 text-sm font-semibold text-dash-ink">
-          {title}
-        </p>
-        <p className="mt-0.5 text-xs leading-snug text-dash-muted">
-          {description}
-        </p>
-        <div className="mt-auto pt-3">{children}</div>
+    <li className={cn(INSET_CLASS, "flex h-full flex-col p-3.5")}>
+      <div className="flex items-center gap-2">
+        <ToneIcon icon={icon} tone={AI_TONE} size="card" />
+        <span className={META_CLASS}>Paso {index}</span>
       </div>
-      {!isLast ? (
-        <span
-          aria-hidden
-          className="absolute -right-[13px] top-1/2 z-[1] hidden size-6 -translate-y-1/2 items-center justify-center rounded-full border border-dash-line bg-dash-surface text-dash-faint dark:text-[#7a7a7a] sm:flex"
-        >
-          <HugeiconsIcon icon={ArrowRight01Icon} size={12} />
-        </span>
-      ) : null}
-    </motion.li>
+      <p className="mt-2.5 font-k-display text-[0.98rem] font-semibold tracking-[-0.01em] text-dash-ink">
+        {title}
+      </p>
+      <p className="mt-0.5 text-xs leading-snug text-dash-muted">
+        {description}
+      </p>
+      <div className="mt-auto pt-3">{children}</div>
+    </li>
   );
 }

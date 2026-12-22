@@ -4,6 +4,8 @@ import { useMemo, useState } from "react";
 import { useQuery } from "@apollo/client";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Calendar03Icon, FavouriteIcon, Notification03Icon, UserMultipleIcon } from "@hugeicons/core-free-icons";
+import { TONE_FILL_CLASS, TONE_TILE_CLASS } from "kadesh/components/app-shell/tones";
+import { cn } from "kadesh/utils/cn";
 import { useAdminNavigation } from "../hooks/useAdminNavigation";
 import { useDebouncedValue } from "../hooks/useDebouncedValue";
 import {
@@ -16,8 +18,18 @@ import {
   AdminSearchInput,
   AdminStatusBadge,
   formatPersonName,
-  surfaceClass,
 } from "../ui";
+import {
+  EVENT_STATUS_TONE,
+  LIST_CLASS,
+  MONO_META_CLASS,
+  NAME_CLASS,
+  STAT_INLINE_CLASS,
+  THUMB_CLASS,
+  THUMB_EMPTY_CLASS,
+  eventTimingTone,
+  toneDot,
+} from "../pet/petStyles";
 import { ADMIN_PET_EVENTS_QUERY, type AdminPetEventRow, type AdminPetEventsResponse } from "./queries";
 import {
   ADMIN_EVENTS_PAGE_SIZE,
@@ -147,7 +159,11 @@ export default function AdminPetEventsPanel() {
         />
         <AdminFilterChips
           label="Estado"
-          options={PET_EVENT_STATUS_FILTERS.map((option) => ({ ...option, count: counts[option.value] }))}
+          options={PET_EVENT_STATUS_FILTERS.map((option) => ({
+            ...option,
+            count: counts[option.value],
+            dot: toneDot(EVENT_STATUS_TONE[option.value] ?? "gray"),
+          }))}
           value={status}
           onChange={(value) => {
             setStatus(value);
@@ -163,41 +179,44 @@ export default function AdminPetEventsPanel() {
       ) : rows.length === 0 ? (
         <AdminEmptyState icon={Calendar03Icon} title={empty.title} description={empty.description} />
       ) : (
-        <ul className={`${surfaceClass} divide-y divide-dash-line`}>
+        <ul className={LIST_CLASS}>
           {rows.map((row) => {
             const rowStatus = row.status ?? "";
             const cover = row.multimedia?.[0]?.image?.url ?? null;
             const isPending = rowStatus === PET_EVENT_STATUS.PENDING;
             const isApproved = rowStatus === PET_EVENT_STATUS.APPROVED;
             return (
-              <li key={row.id} className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center">
+              <li
+                key={row.id}
+                className="flex flex-col gap-3 p-4 transition-colors hover:bg-dash-hover sm:flex-row sm:items-center sm:px-5"
+              >
                 <button
                   type="button"
                   onClick={() => setSelected(row.id)}
-                  className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 text-left"
+                  className="flex min-w-0 flex-1 cursor-pointer items-center gap-3.5 rounded-[14px] text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#a8561f] dark:focus-visible:outline-[#ffa366]"
                 >
                   {cover ? (
                     // eslint-disable-next-line @next/next/no-img-element
-                    <img src={cover} alt="" className="size-14 shrink-0 rounded-xl object-cover" loading="lazy" />
+                    <img src={cover} alt="" className={cn(THUMB_CLASS, "size-14")} loading="lazy" />
                   ) : (
-                    <span className="flex size-14 shrink-0 items-center justify-center rounded-xl bg-dash-surface-2 text-dash-faint">
+                    <span className={cn(THUMB_EMPTY_CLASS, "size-14", TONE_TILE_CLASS.gray)}>
                       <HugeiconsIcon icon={Calendar03Icon} size={22} />
                     </span>
                   )}
                   <span className="min-w-0">
-                    <span className="flex flex-wrap items-center gap-2">
-                      <span className="truncate font-semibold text-dash-ink">{row.title ?? "Evento"}</span>
+                    <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                      <span className={cn(NAME_CLASS, "truncate text-[15px]")}>{row.title ?? "Evento"}</span>
                       <AdminStatusBadge
                         label={PET_EVENT_STATUS_LABELS[rowStatus] ?? "Sin estado"}
                         tone={PET_EVENT_STATUS_TONE[rowStatus] ?? "neutral"}
                       />
                       {isPending && row.pendingChangeNotice ? (
-                        <AdminStatusBadge label="Cambió fechas o lugar" tone="accent" />
+                        <AdminStatusBadge label="Cambió fechas o lugar" className={TONE_TILE_CLASS.blue} />
                       ) : isPending && row.approvedAt ? (
-                        <AdminStatusBadge label="Editado" tone="accent" />
+                        <AdminStatusBadge label="Editado" className={TONE_TILE_CLASS.blue} />
                       ) : null}
                     </span>
-                    <span className="mt-0.5 block truncate text-xs text-dash-muted">
+                    <span className="mt-0.5 block truncate text-[13px] text-dash-soft">
                       {[
                         PET_EVENT_CATEGORY_LABELS[row.category ?? ""] ?? row.category,
                         [row.city, row.state].filter(Boolean).join(", "),
@@ -205,22 +224,28 @@ export default function AdminPetEventsPanel() {
                         .filter(Boolean)
                         .join(" · ")}
                     </span>
-                    <span className="mt-0.5 block truncate text-xs text-dash-faint">
-                      {nextDateText(row)} · {organizerText(row)}
+                    <span className={cn(MONO_META_CLASS, "mt-1 flex min-w-0 items-center gap-1.5")}>
+                      <span
+                        aria-hidden
+                        className={cn("size-1.5 shrink-0 rounded-full", TONE_FILL_CLASS[eventTimingTone(row)])}
+                      />
+                      <span className="truncate">
+                        {nextDateText(row)} · {organizerText(row)}
+                      </span>
                     </span>
                   </span>
                 </button>
 
                 {isApproved ? (
-                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-dash-muted">
-                    <span className="inline-flex items-center gap-1" title="Me interesa">
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1 pl-[70px] sm:pl-0">
+                    <span className={STAT_INLINE_CLASS} title="Me interesa">
                       <HugeiconsIcon icon={FavouriteIcon} size={14} /> {row.interestedCount ?? 0}
                     </span>
-                    <span className="inline-flex items-center gap-1" title="Asistirán">
+                    <span className={STAT_INLINE_CLASS} title="Asistirán">
                       <HugeiconsIcon icon={UserMultipleIcon} size={14} /> {row.goingCount ?? 0}
                     </span>
                     {row.zoneAlertsSentAt ? (
-                      <span className="inline-flex items-center gap-1" title="Avisos a la gente de la zona">
+                      <span className={STAT_INLINE_CLASS} title="Avisos a la gente de la zona">
                         <HugeiconsIcon icon={Notification03Icon} size={14} /> Avisó a{" "}
                         {(row.zoneAlertsCount ?? 0).toLocaleString("es-MX")}
                       </span>

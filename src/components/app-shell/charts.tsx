@@ -83,12 +83,24 @@ export function ColumnBars({
   unitLabel,
   heightClass = "h-48",
   formatValue = fmt,
+  flat = false,
+  barClass,
+  peakClass,
 }: {
   points: ColumnPoint[];
   ariaLabel: string;
   unitLabel: string;
   heightClass?: string;
   formatValue?: (value: number) => string;
+  /**
+   * Brand v2 (opt-in): solid accent on the peak, neutral hatch for the current period and no
+   * grow animation. Off by default so Operaciones keeps its look until it migrates.
+   */
+  flat?: boolean;
+  /** Color layer (opt-in, only with `flat`): fill of the regular bars. Default: neutral tile. */
+  barClass?: string;
+  /** Color layer (opt-in, only with `flat`): fill of the peak bar. Default: solid accent. */
+  peakClass?: string;
 }) {
   if (points.length === 0) return null;
   const max = Math.max(1, ...points.map((point) => point.value));
@@ -136,19 +148,26 @@ export function ColumnBars({
                 <div
                   title={title}
                   className={cn(
-                    "dashboard-bar-grow-y flex w-full flex-col-reverse overflow-hidden transition-[filter] hover:brightness-95 dark:hover:brightness-110",
+                    !flat && "dashboard-bar-grow-y",
+                    "flex w-full flex-col-reverse overflow-hidden transition-[filter] hover:brightness-95 dark:hover:brightness-110",
                     labeled ? "rounded-[10px]" : "rounded-t-[3px]",
                     segments.length === 0 &&
                       (point.value === 0
                         ? "bg-dash-surface-2"
                         : point.current
-                          ? "dash-hatch border border-orange-300 bg-orange-50 text-orange-300 dark:border-orange-500/40 dark:bg-orange-500/10 dark:text-orange-500/40"
+                          ? flat
+                            ? "dash-hatch border border-dash-line-strong bg-dash-surface-2 text-dash-line-strong"
+                            : "dash-hatch border border-orange-300 bg-orange-50 text-orange-300 dark:border-orange-500/40 dark:bg-orange-500/10 dark:text-orange-500/40"
                           : isPeak
-                            ? "dash-grad-accent"
-                            : "bg-dash-surface-3"),
+                            ? flat
+                              ? (peakClass ?? "bg-[#f7945e]")
+                              : "dash-grad-accent"
+                            : flat && barClass
+                              ? barClass
+                              : "bg-dash-surface-3"),
                     segments.length > 0 && point.current && "opacity-60",
                   )}
-                  style={{ height: `${pct}%`, animationDelay: cssStaggerDelay(index) }}
+                  style={{ height: `${pct}%`, animationDelay: flat ? undefined : cssStaggerDelay(index) }}
                 >
                   {segments.map((segment) => (
                     <div
@@ -202,10 +221,13 @@ export function HBarList({
   items,
   emptyLabel,
   formatValue = fmt,
+  flat = false,
 }: {
   items: HBarItem[];
   emptyLabel: string;
   formatValue?: (value: number) => string;
+  /** Brand v2 (opt-in): no grow animation; pass `barClass` per item for the colors. */
+  flat?: boolean;
 }) {
   if (items.length === 0) return <p className="text-sm text-dash-muted">{emptyLabel}</p>;
   const max = Math.max(1, ...items.map((item) => item.count));
@@ -219,10 +241,10 @@ export function HBarList({
           </div>
           <div className="h-2 overflow-hidden rounded-full bg-dash-surface-2">
             <div
-              className={cn("dashboard-bar-grow h-full rounded-full", item.barClass ?? "dash-grad-accent")}
+              className={cn(!flat && "dashboard-bar-grow", "h-full rounded-full", item.barClass ?? "dash-grad-accent")}
               style={{
                 width: `${Math.max((item.count / max) * 100, 3)}%`,
-                animationDelay: cssStaggerDelay(index),
+                animationDelay: flat ? undefined : cssStaggerDelay(index),
               }}
             />
           </div>

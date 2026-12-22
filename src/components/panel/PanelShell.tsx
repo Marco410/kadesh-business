@@ -3,8 +3,6 @@
 import { createElement, useMemo, type ReactNode } from "react";
 import Link from "next/link";
 import { useStableQuery } from "kadesh/providers/useStableQuery";
-import { HugeiconsIcon } from "@hugeicons/react";
-import { Add01Icon } from "@hugeicons/core-free-icons";
 import { AppShell, type AppCrumb, type AppNavGroup } from "kadesh/components/app-shell";
 import { useRemainingCredits } from "kadesh/components/panel/hooks";
 import { TourHelpButton } from "kadesh/components/onboarding";
@@ -20,7 +18,6 @@ import {
   type UserCompanyCategoriesResponse,
   type UserCompanyCategoriesVariables,
 } from "kadesh/components/profile/sales/queries";
-import { canAccessNavTab } from "kadesh/components/profile/usuarios/can";
 import { Role } from "kadesh/constants/constans";
 import { Routes } from "kadesh/core/routes";
 import { cn } from "kadesh/utils/cn";
@@ -38,22 +35,65 @@ import {
 /** Punto de color según cuántos créditos quedan: rojo < 5, ámbar < 20, verde el resto. */
 function creditsTone(remaining: number | null) {
   if (remaining == null) return "bg-dash-faint";
-  if (remaining < 5) return "bg-red-500 animate-pulse";
+  if (remaining < 5) return "bg-red-500 motion-safe:animate-pulse";
   if (remaining < 20) return "bg-amber-500";
   return "bg-green-500";
 }
 
+function formatCredits(remaining: number | null, loading: boolean) {
+  if (loading) return "…";
+  return remaining == null ? "—" : remaining.toLocaleString("es-MX");
+}
+
+/**
+ * Créditos en el pie del menú lateral (escritorio). Lleva el ancla `panel-credits`; en teléfono
+ * el menú es un cajón cerrado y el tour usa la píldora de la barra (`CreditsPill`).
+ */
+function CreditsCard({ remaining, loading, collapsed }: { remaining: number | null; loading: boolean; collapsed: boolean }) {
+  const value = formatCredits(remaining, loading);
+  if (collapsed) {
+    return (
+      <Link
+        href={Routes.panelCredits}
+        data-tour="panel-credits"
+        title={`Créditos disponibles: ${value}`}
+        className="mx-auto hidden size-11 flex-col items-center justify-center rounded-full border border-dash-line bg-dash-surface text-[11px] font-semibold tabular-nums text-dash-ink transition-colors hover:border-dash-ink lg:flex"
+      >
+        <span className={cn("mb-0.5 size-1.5 rounded-full", creditsTone(remaining))} aria-hidden />
+        {value}
+      </Link>
+    );
+  }
+  return (
+    <Link
+      href={Routes.panelCredits}
+      data-tour="panel-credits"
+      className="block rounded-[18px] border border-transparent bg-tint-orange px-3.5 py-3 transition-colors hover:border-tint-orange-fg focus:outline-none focus-visible:ring-2 focus-visible:ring-[#a8561f]"
+    >
+      <span className="flex items-center justify-between gap-2">
+        <span className="font-k-mono text-[0.66rem] uppercase tracking-[0.08em] text-tint-orange-fg">Créditos</span>
+        <span className={cn("size-2 rounded-full", creditsTone(remaining))} aria-hidden />
+      </span>
+      <span className="mt-1.5 block font-k-display text-[1.6rem] font-bold leading-none tracking-[-0.04em] tabular-nums text-dash-ink">
+        {value}
+      </span>
+      <span className="mt-1.5 block text-xs text-dash-muted">disponibles · comprar más</span>
+    </Link>
+  );
+}
+
+/** Píldora de créditos en la barra superior, solo en teléfono y tableta (sin menú lateral fijo). */
 function CreditsPill({ remaining, loading }: { remaining: number | null; loading: boolean }) {
   return (
     <Link
       href={Routes.panelCredits}
       data-tour="panel-credits"
       title="Créditos disponibles"
-      className="inline-flex h-10 items-center gap-2 rounded-full border border-dash-line bg-dash-surface px-3.5 text-sm font-semibold text-dash-ink transition-colors hover:border-orange-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400"
+      className="inline-flex h-10 items-center gap-2 rounded-full border border-dash-line bg-dash-surface px-3.5 text-sm font-semibold text-dash-ink transition-colors hover:border-dash-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-[#a8561f] lg:hidden"
     >
       <span className={cn("size-2 shrink-0 rounded-full", creditsTone(remaining))} aria-hidden />
       <span className="hidden font-medium text-dash-muted sm:inline">Créditos</span>
-      <span className="tabular-nums">{loading ? "…" : (remaining ?? "—")}</span>
+      <span className="tabular-nums">{formatCredits(remaining, loading)}</span>
     </Link>
   );
 }
@@ -70,8 +110,10 @@ function AiLiveDot() {
 
 /**
  * Shell del panel de control de clientes sobre `AppShell`: menú con Extracción B2B y las
- * secciones del CRM según permisos y plan (con Beta y Kadesh AI en vivo), migas, tutorial,
- * créditos y "Nuevo cliente". `selectedTab = null` es Extracción B2B (`/panel` sin `tab`).
+ * secciones del CRM según permisos y plan (con Beta y Kadesh AI en vivo), migas, tutorial y
+ * créditos (pie del menú en escritorio, barra en teléfono). `selectedTab = null` es Extracción
+ * B2B (`/panel` sin `tab`). Brand v2: «Nuevo cliente» salió de la barra; la acción principal
+ * vive en el encabezado de Clientes («Agregar cliente»), una sola por pantalla.
  */
 export default function PanelShell({
   selectedTab,
@@ -109,7 +151,6 @@ export default function PanelShell({
   const hasVendedorRole = user?.roles?.some((r) => r.name === Role.VENDEDOR) ?? false;
   const isAdminCompany = user?.roles?.some((r) => r.name === Role.ADMIN_COMPANY) ?? false;
   const canManageAi = canManageCompanyAi(user);
-  const canAddClient = canAccessNavTab(user, "clientes", { hasVendedorRole, isAdminCompany, canManageAi });
 
   // El registro exitoso (píxel de Meta) viaja en la URL: los enlaces del menú lo conservan.
   const registerSuccess =
@@ -163,20 +204,14 @@ export default function PanelShell({
       crumbs={crumbs}
       collapsibleStorageKey={PANEL_NAV_COLLAPSED_KEY}
       navDataTour="main-tab-control"
+      sidebarFooter={({ collapsed }) => (
+        <CreditsCard remaining={remainingQuota} loading={creditsLoading} collapsed={collapsed} />
+      )}
       showNotifications={Boolean(user?.id && isPlatformAdminUser(user))}
       actions={
         <>
           <TourHelpButton />
           <CreditsPill remaining={remainingQuota} loading={creditsLoading} />
-          {canAddClient ? (
-            <Link
-              href={Routes.panelAddLead}
-              className="dash-grad-accent inline-flex size-10 items-center justify-center gap-2 rounded-full text-sm font-semibold text-white shadow-dash-accent transition-[transform,box-shadow] duration-200 hover:-translate-y-px hover:shadow-dash-accent-lift focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400 focus-visible:ring-offset-2 md:w-auto md:px-4"
-            >
-              <HugeiconsIcon icon={Add01Icon} size={18} />
-              <span className="sr-only md:not-sr-only">Nuevo cliente</span>
-            </Link>
-          ) : null}
         </>
       }
     >

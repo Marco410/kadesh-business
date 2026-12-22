@@ -3,6 +3,7 @@
 import { HugeiconsIcon } from "@hugeicons/react";
 import { KanbanIcon, LeftToRightListDashIcon } from "@hugeicons/core-free-icons";
 import { cn } from "kadesh/utils/cn";
+import { FOCUS_RING_CLASS } from "./clientesStyles";
 
 export type LeadsView = "list" | "board";
 
@@ -18,7 +19,7 @@ export default function LeadsViewToggle({
       role="group"
       aria-label="Forma de ver los clientes"
       data-tour="clientes-vista"
-      className="inline-flex w-full rounded-xl border border-dash-line bg-dash-surface-2 p-1 dark:bg-[#161616] sm:w-auto"
+      className="inline-flex rounded-full bg-dash-surface-2 p-1"
     >
       <ViewButton
         active={view === "list"}
@@ -53,13 +54,14 @@ function ViewButton({
       aria-pressed={active}
       onClick={onClick}
       className={cn(
-        "inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-lg px-3 text-sm font-medium transition-colors sm:flex-none sm:px-4",
+        "inline-flex h-[34px] items-center justify-center gap-1.5 rounded-full px-3.5 text-sm font-medium transition-colors",
         active
-          ? "bg-white text-dash-ink shadow-sm dark:bg-[#2a2a2a]"
-          : "text-dash-muted hover:text-dash-ink",
+          ? "bg-dash-surface text-dash-ink shadow-dash"
+          : "text-dash-soft hover:text-dash-ink",
+        FOCUS_RING_CLASS,
       )}
     >
-      <HugeiconsIcon icon={icon} size={18} />
+      <HugeiconsIcon icon={icon} size={15} aria-hidden="true" />
       {label}
     </button>
   );

@@ -29,3 +29,17 @@ Empieza con **Cómo leer esta sección** y cada número, tarjeta y columna tiene
 ### 2026-10-12 — Módulo propio y solo de su empresa
 
 Kadesh vende la analítica como módulo aparte. La empresa siempre sale de la sesión para que nadie pueda pedir números de otra empresa, y el vendedor sin permiso de equipo solo ve lo suyo para no exponer el desempeño de sus compañeros.
+
+## Rediseño v2 (2026-12-22)
+
+Solo presentación: misma consulta `CompanyAnalytics` (una por periodo), mismas variables, mismos permisos, textos y anclas del tour (`analytics-guide`, `analytics-period`, `analytics-kpis`, `analytics-stalled`). Clases y mapa de color en `analyticsStyles.ts`.
+
+- **Encabezado**: cuadro de 48 px verde azulado (el tono de Analítica en el menú) con `Analytics01Icon`, título en Inter Tight 800 y una línea mono con el alcance («Todo el equipo» / «Tus leads») y el periodo, sacada de la respuesta (sin petición extra). Abajo sigue la frase de alcance de siempre.
+- **Cómo leer esta sección**: dejó el fondo naranja (el naranja fuerte es solo para la acción principal y esta pantalla no tiene) y pasó a tarjeta neutra con cuadro de información verde azulado; la fecha «Datos desde…» va en mono.
+- **Periodo**: control segmentado en píldora; el elegido va en tinta (nunca en naranja). 44 px de alto en teléfono, 36 px desde `sm`. No hay selector de alcance: el alcance lo decide el back por permiso, por eso solo se muestra en la línea mono.
+- **Números**: cada grupo (Cierre, Primer contacto, WhatsApp) es un título en Inter Tight con cuadro de 22 px y una tira con bordes finos (misma forma que la tira de Clientes): etiqueta mono con cuadro de 26 px teñido, cifra en Inter Tight y nota en mono. Colores por significado: tasa de cierre y valor ganado verde (el valor también con la cifra en verde), ciclo de venta y primer contacto azul (en curso), WhatsApp verde (el tono de su sección), estancados ámbar con la cifra en ámbar cuando hay alguno y gris si es 0 (antes era un borde ámbar).
+- **Etapas del pipeline**: tabla v2 (cabecera mono sobre surface-2). Cada etapa es la píldora de su familia (`PipelineStatusDot`, mismos tonos que Clientes: gris nuevo, azul en curso, ámbar esperando, verde ganado, rojo perdido) y «Entraron» lleva una barra plana del color de la familia, relativa a la etapa con más entradas: funciona como embudo sin pedir datos nuevos. Cifras en mono; estancados > 0 en ámbar.
+- **Tu equipo**: tabla v2 con avatar de iniciales teñido por persona (`DashAvatar tone="person"`, por id del usuario, el mismo color que en Usuarios y Vendedores); «Sin vendedor» en gris. Ganados > 0 en verde, estancados > 0 en ámbar.
+- **Tratos estancados**: lista en tarjeta; nombre en Inter Tight, píldora de la etapa, días sin moverse en mono ámbar e iniciales del vendedor con el mismo tono que en la tabla del equipo.
+- **Estados**: error en tinte rojo, carga con shimmer de 20 px de radio, sin datos en tarjeta punteada con el cuadro verde azulado.
+- En teléfono (390 px) las tablas de etapas y equipo se desplazan dentro de su tarjeta (conservan los ⓘ de cada columna); la página no se desborda.

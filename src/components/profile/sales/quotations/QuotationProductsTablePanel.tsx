@@ -19,6 +19,8 @@ import {
   type SaasQuotationProductsListVariables,
 } from "./queries";
 import {
+  quotationInkPillClass,
+  quotationPageButtonClass,
   quotationTableWrapClass,
   quotationThClass,
   quotationTdClass,
@@ -157,7 +159,7 @@ export default function QuotationProductsTablePanel({
         <button
           type="button"
           onClick={openCreate}
-          className="inline-flex items-center justify-center gap-2 rounded-full dash-grad-accent px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:shadow-dash-accent-lift focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-[#1e1e1e] shadow-dash-accent"
+          className={quotationInkPillClass}
         >
           <HugeiconsIcon icon={Add01Icon} size={18} />
           Agregar producto / servicio
@@ -166,7 +168,7 @@ export default function QuotationProductsTablePanel({
 
       <div className={quotationTableWrapClass}>
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[960px] border-collapse">
+          <table className="w-full min-w-[960px] border-collapse text-sm text-dash-ink">
             <thead>
               <tr>
                 <th className={quotationThClass}>Descripción</th>
@@ -198,7 +200,7 @@ export default function QuotationProductsTablePanel({
                 <tr>
                   <td
                     colSpan={9}
-                    className={`${quotationTdClass} text-center py-10 text-red-600 dark:text-red-400`}
+                    className={`${quotationTdClass} text-center py-10 text-[#b42318] dark:text-[#f87171]`}
                   >
                     {friendlyErrorText(error, "No se pudieron cargar los conceptos. Intenta de nuevo.")}
                   </td>
@@ -253,7 +255,7 @@ export default function QuotationProductsTablePanel({
                         <button
                           type="button"
                           onClick={() => openEdit(row)}
-                          className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-sm font-medium text-orange-600 dark:text-orange-400 hover:bg-orange-500/10"
+                          className={quotationPageButtonClass}
                         >
                           <HugeiconsIcon icon={Edit01Icon} size={16} />
                           Editar
@@ -281,7 +283,7 @@ export default function QuotationProductsTablePanel({
               type="button"
               disabled={!hasPrevPage || loading}
               onClick={() => setPage((p) => Math.max(1, p - 1))}
-              className="px-3 py-1.5 rounded-lg border border-dash-line text-sm text-dash-ink disabled:opacity-40 disabled:pointer-events-none hover:bg-dash-hover"
+              className={quotationPageButtonClass}
             >
               Anterior
             </button>
@@ -289,7 +291,7 @@ export default function QuotationProductsTablePanel({
               type="button"
               disabled={!hasNextPage || loading}
               onClick={() => setPage((p) => p + 1)}
-              className="px-3 py-1.5 rounded-lg border border-dash-line text-sm text-dash-ink disabled:opacity-40 disabled:pointer-events-none hover:bg-dash-hover"
+              className={quotationPageButtonClass}
             >
               Siguiente
             </button>

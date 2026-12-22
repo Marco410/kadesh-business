@@ -1,6 +1,8 @@
 "use client";
 
 import { getCategoryLabel } from "kadesh/components/profile/sales/helpers/category";
+import { cn } from "kadesh/utils/cn";
+import { META_CLASS } from "../clientesStyles";
 import { UNCATEGORIZED_LEAD_CATEGORY } from "./leadCategoryColors";
 
 export interface LeadMapLegendCategory {
@@ -16,11 +18,9 @@ export default function LeadMapCategoryLegend({
   if (categories.length === 0) return null;
 
   return (
-    <div className="pointer-events-none absolute bottom-4 left-4 z-20 max-w-[min(100%-5.5rem,36rem)] sm:bottom-6 sm:left-6">
-      <div className="pointer-events-auto rounded-2xl border border-dash-line bg-white/95 p-3 shadow-sm backdrop-blur-md dark:bg-[#1e1e1e]/95">
-        <p className="text-xs font-semibold text-dash-ink">
-          Clientes en el mapa
-        </p>
+    <div className="pointer-events-none absolute bottom-3 left-3 z-20 max-w-[min(100%-5rem,36rem)] sm:bottom-4 sm:left-4">
+      <div className="pointer-events-auto rounded-[18px] border border-dash-line bg-dash-surface p-3 shadow-dash">
+        <p className={cn(META_CLASS, "text-[0.64rem]")}>Clientes en el mapa</p>
         <ul className="mt-2 flex flex-wrap gap-1.5">
           {categories.map((item) => {
             const label =
@@ -30,7 +30,7 @@ export default function LeadMapCategoryLegend({
             return (
               <li
                 key={item.category}
-                className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-dash-line bg-dash-surface px-2 py-1"
+                className="inline-flex max-w-full items-center gap-1.5 rounded-full bg-dash-surface-2 px-2.5 py-1"
               >
                 <span
                   className="size-2 shrink-0 rounded-full"

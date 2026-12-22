@@ -80,11 +80,12 @@ export const AD_STATUS_LABELS: Record<string, string> = Object.fromEntries(
   AD_STATUS_OPTIONS.map((option) => [option.value, option.label]),
 );
 
+/** Brand v2 tints (see `adsStyles.ts`): active green, paused amber, draft and ended gray. */
 export const AD_STATUS_CLASS: Record<string, string> = {
-  draft: "bg-dash-surface-2 text-dash-soft",
-  active: "bg-emerald-100 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300",
-  paused: "bg-amber-100 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300",
-  ended: "bg-stone-200 text-stone-700 dark:bg-stone-500/20 dark:text-stone-300",
+  draft: "bg-tint-gray text-tint-gray-fg",
+  active: "bg-tint-green text-tint-green-fg",
+  paused: "bg-tint-amber text-tint-amber-fg",
+  ended: "bg-tint-gray text-tint-gray-fg",
 };
 
 export const AD_PLACEMENT = {
@@ -210,9 +211,9 @@ export const AD_PAYMENT_STATUS_LABELS: Record<string, string> = Object.fromEntri
 );
 
 export const AD_PAYMENT_STATUS_CLASS: Record<string, string> = {
-  pending: "bg-amber-100 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300",
-  paid: "bg-emerald-100 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300",
-  waived: "bg-dash-surface-2 text-dash-soft",
+  pending: "bg-tint-amber text-tint-amber-fg",
+  paid: "bg-tint-green text-tint-green-fg",
+  waived: "bg-tint-gray text-tint-gray-fg",
 };
 
 export const AD_PAYMENT_METHOD_OPTIONS = [

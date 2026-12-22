@@ -1,7 +1,8 @@
 import { HugeiconsIcon } from "@hugeicons/react";
-import { Location01Icon, StarIcon } from "@hugeicons/core-free-icons";
+import { Database01Icon, GoogleIcon, Location01Icon, StarIcon } from "@hugeicons/core-free-icons";
 import type { TechBusinessLeadResponse } from "kadesh/components/profile/sales/queries";
 import { Field, SectionCard } from "./LeadDetailCard";
+import { ACCENT_LINK_CLASS } from "./detailLeadStyles";
 
 type Lead = NonNullable<TechBusinessLeadResponse["techBusinessLead"]>;
 
@@ -27,13 +28,25 @@ function joinAddressParts(
   return line || null;
 }
 
+function MapLink({ href }: { href: string }) {
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      className={`inline-flex items-center gap-1 font-medium ${ACCENT_LINK_CLASS}`}
+    >
+      <HugeiconsIcon icon={Location01Icon} size={14} aria-hidden="true" />
+      Ver en el mapa
+    </a>
+  );
+}
+
 export function LeadGoogleInfoCard({
   lead,
-  headerPipelineStatus,
   className,
 }: {
   lead: Lead;
-  headerPipelineStatus?: string;
   className?: string;
 }) {
   const topReviews = [
@@ -46,32 +59,21 @@ export function LeadGoogleInfoCard({
   const mapUrl = mapsHref(lead.lat, lead.lng, lead.googleMapsUrl);
 
   return (
-    <SectionCard
-      title="Info de Google"
-      headerPipelineStatus={headerPipelineStatus}
-      className={className}
-    >
+    <SectionCard title="Info de Google" icon={GoogleIcon} tone="teal" className={className}>
       <dl>
         {mapUrl ? (
           <Field label="Mapa">
-            <a
-              href={mapUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 text-orange-500 dark:text-orange-400 hover:underline"
-            >
-              <HugeiconsIcon icon={Location01Icon} size={14} />
-              Ver en el mapa
-            </a>
+            <MapLink href={mapUrl} />
           </Field>
         ) : null}
         <Field label="Rating">
           {lead.rating != null ? (
-            <span className="inline-flex items-center gap-1.5 tabular-nums">
+            <span className="inline-flex items-center gap-1.5 font-k-mono tabular-nums">
               <HugeiconsIcon
                 icon={StarIcon}
                 size={14}
-                className="text-amber-500"
+                className="text-dash-muted"
+                aria-hidden="true"
               />
               {Number(lead.rating).toFixed(1)}
             </span>
@@ -79,39 +81,36 @@ export function LeadGoogleInfoCard({
             "—"
           )}
         </Field>
-        <Field
-          label="Nº reseñas"
-          value={lead.reviewCount != null ? lead.reviewCount : "—"}
-        />
-        {topReviews.length > 0 ? (
-          <div className="pt-1.5">
-            <p className="text-dash-muted font-medium text-sm mb-1">
-              Reseñas destacadas
-            </p>
-            <ul className="space-y-1.5 text-dash-ink text-sm">
-              {topReviews.map((review, i) => (
-                <li
-                  key={i}
-                  className="line-clamp-3 rounded-md bg-dash-surface-2 px-2 py-1.5"
-                >
-                  {review}
-                </li>
-              ))}
-            </ul>
-          </div>
-        ) : null}
+        <Field label="Nº reseñas">
+          <span className="font-k-mono tabular-nums">
+            {lead.reviewCount != null ? lead.reviewCount : "—"}
+          </span>
+        </Field>
       </dl>
+      {topReviews.length > 0 ? (
+        <div className="border-t border-dash-line pt-3 pb-2">
+          <p className="mb-2 text-sm text-dash-muted">Reseñas destacadas</p>
+          <ul className="space-y-2 text-sm text-dash-ink">
+            {topReviews.map((review, i) => (
+              <li
+                key={i}
+                className="line-clamp-4 rounded-xl bg-dash-surface-2 px-3 py-2.5 leading-relaxed"
+              >
+                {review}
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
     </SectionCard>
   );
 }
 
 export function LeadInegiInfoCard({
   lead,
-  headerPipelineStatus,
   className,
 }: {
   lead: Lead;
-  headerPipelineStatus?: string;
   className?: string;
 }) {
   const est = lead.sourceEstablishment;
@@ -124,11 +123,7 @@ export function LeadInegiInfoCard({
   const activityName = est?.economicActivity?.name ?? null;
 
   return (
-    <SectionCard
-      title="Registro INEGI"
-      headerPipelineStatus={headerPipelineStatus}
-      className={className}
-    >
+    <SectionCard title="Registro INEGI" icon={Database01Icon} tone="teal" className={className}>
       <dl>
         {est?.legalName ? <Field label="Razón social" value={est.legalName} /> : null}
         {activityName ? <Field label="Actividad" value={activityName} /> : null}
@@ -147,17 +142,9 @@ export function LeadInegiInfoCard({
         ) : null}
         <Field label="Mapa">
           {mapUrl ? (
-            <a
-              href={mapUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 text-orange-500 dark:text-orange-400 hover:underline"
-            >
-              <HugeiconsIcon icon={Location01Icon} size={14} />
-              Ver en el mapa
-            </a>
+            <MapLink href={mapUrl} />
           ) : lat != null && lng != null ? (
-            <span className="tabular-nums text-xs">
+            <span className="font-k-mono text-xs tabular-nums">
               {lat.toFixed(5)}, {lng.toFixed(5)}
             </span>
           ) : (

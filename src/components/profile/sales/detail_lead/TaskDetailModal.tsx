@@ -9,6 +9,14 @@ import {
 } from "kadesh/components/profile/sales/queries";
 import { formatDateShort } from "kadesh/utils/format-date";
 import { ModalPortal } from "kadesh/components/shared";
+import {
+  DETAIL_LABEL_CLASS,
+  MODAL_CLOSE_CLASS,
+  MODAL_HEADER_CLASS,
+  MODAL_PANEL_CLASS,
+  MODAL_TITLE_SM_CLASS,
+  SPINNER_CLASS,
+} from "./detailLeadStyles";
 
 interface TaskDetailModalProps {
   taskId: string | null;
@@ -19,7 +27,7 @@ interface TaskDetailModalProps {
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div>
-      <p className="text-xs font-semibold uppercase tracking-wide text-dash-muted mb-1">
+      <p className={DETAIL_LABEL_CLASS}>
         {label}
       </p>
       <div className="text-sm text-dash-ink whitespace-pre-wrap break-words">
@@ -48,29 +56,29 @@ export default function TaskDetailModal({ taskId, isOpen, onClose }: TaskDetailM
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          className="fixed inset-0 bg-black/50 z-[100] flex items-center justify-center p-4"
+          className="fixed inset-0 bg-black/45 z-[100] flex items-center justify-center p-4"
           onClick={onClose}
         />
         <motion.div
           key="task-detail-content"
-          initial={{ opacity: 0, scale: 0.95 }}
+          initial={{ opacity: 0, scale: 0.98 }}
           animate={{ opacity: 1, scale: 1 }}
-          exit={{ opacity: 0, scale: 0.95 }}
-          transition={{ type: "spring", damping: 25, stiffness: 300 }}
+          exit={{ opacity: 0, scale: 0.98 }}
+          transition={{ duration: 0.16, ease: [0.2, 0, 0, 1] }}
           className="fixed inset-0 z-[110] flex items-center justify-center p-4 pointer-events-none"
         >
           <div
-            className="bg-[#ffffff] dark:bg-[#1e1e1e] rounded-2xl shadow-2xl max-w-md w-full max-h-[85vh] overflow-hidden pointer-events-auto border border-dash-line flex flex-col"
+            className={`${MODAL_PANEL_CLASS} max-w-md max-h-[85vh]`}
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex justify-between items-center p-4 border-b border-dash-line bg-dash-surface-2">
-              <h4 className="text-lg font-bold text-dash-ink">
+            <div className={MODAL_HEADER_CLASS}>
+              <h4 className={MODAL_TITLE_SM_CLASS}>
                 Detalle de la tarea
               </h4>
               <button
                 type="button"
                 onClick={onClose}
-                className="text-2xl font-bold text-dash-muted hover:text-dash-ink dark:hover:text-[#ffffff] w-8 h-8 flex items-center justify-center rounded-lg hover:bg-[#e5e5e5] dark:hover:bg-[#333]"
+                className={MODAL_CLOSE_CLASS}
                 aria-label="Cerrar"
               >
                 ×
@@ -79,7 +87,7 @@ export default function TaskDetailModal({ taskId, isOpen, onClose }: TaskDetailM
             <div className="p-4 overflow-y-auto space-y-4">
               {loading ? (
                 <div className="flex justify-center py-8">
-                  <span className="animate-spin size-8 border-2 border-orange-500 border-t-transparent rounded-full" />
+                  <span className={`${SPINNER_CLASS} size-8`} />
                 </div>
               ) : !task ? (
                 <p className="text-sm text-dash-muted">

@@ -15,3 +15,5 @@ export {
   revealVariants,
   staggerDelay,
 } from "./motion";
+export { TONE_FILL_CLASS, TONE_TEXT_CLASS, TONE_TILE_CLASS, personTone, type AppTone } from "./tones";
+export { ToneIcon } from "./ToneIcon";

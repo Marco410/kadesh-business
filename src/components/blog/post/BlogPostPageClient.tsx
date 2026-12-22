@@ -1,6 +1,7 @@
 "use client";
 
-import { Footer, Navigation } from 'kadesh/components/layout';
+import { BrandScope } from 'kadesh/components/brand';
+import { BrandNavigation, Footer } from 'kadesh/components/layout';
 import { usePostView } from 'kadesh/components/blog/hooks/usePostView';
 import BlogPostDetailComponent from 'kadesh/components/blog/post/BlogPostDetail';
 import type {
@@ -21,10 +22,10 @@ export default function BlogPostPageClient({
   usePostView(post.id);
 
   return (
-    <div className="min-h-screen bg-[#ffffff] dark:bg-[#121212]">
-      <Navigation />
+    <BrandScope product="negocios" className="min-h-screen">
+      <BrandNavigation />
       <BlogPostDetailComponent post={post} related={related} categories={categories} />
       <Footer />
-    </div>
+    </BrandScope>
   );
 }

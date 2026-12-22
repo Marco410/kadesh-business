@@ -1,3 +1,4 @@
+import { TONE_TILE_CLASS } from "kadesh/components/app-shell/tones";
 import { AdminStatusBadge } from "../ui";
 import {
   STORE_FULFILLMENT_CLASS,
@@ -13,7 +14,7 @@ export default function StoreOrderBadges({ order }: { order: Pick<AdminStoreOrde
   if (isStoreOrderCancelled(order.status)) {
     return (
       <>
-        <AdminStatusBadge label="Cancelado" className="bg-stone-200 text-stone-700 dark:bg-stone-500/20 dark:text-stone-300" />
+        <AdminStatusBadge label="Cancelado" className={TONE_TILE_CLASS.gray} />
         {order.paymentStatus === "refunded" || order.paymentStatus === "paid" ? (
           <AdminStatusBadge
             label={order.paymentStatus === "paid" ? "Pagado: falta reembolsar" : STORE_PAYMENT_STATUS_LABELS.refunded}

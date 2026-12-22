@@ -1,14 +1,15 @@
 "use client";
 
 import { PIPELINE_STATUS } from "kadesh/constants/constans";
+import { cn } from "kadesh/utils/cn";
+import { GHOST_PILL_CLASS } from "../clientesStyles";
+import { INPUT_CLASS } from "./detailLeadStyles";
 
 const PIPELINE_OPTIONS = Object.values(PIPELINE_STATUS);
 
-const selectClassName =
-  "w-full rounded-lg border border-dash-line bg-white dark:bg-[#2a2a2a] px-3 py-2 text-dash-ink text-sm focus:ring-2 focus:ring-orange-500 focus:border-orange-500 disabled:opacity-60 disabled:cursor-not-allowed";
+const selectClassName = cn(INPUT_CLASS, "h-10");
 
-const labelClassName =
-  "block text-xs font-medium text-dash-muted mb-1";
+const labelClassName = "mb-1.5 flex min-h-8 items-center text-sm text-dash-muted";
 
 export default function LeadPipelineNotesFields({
   pipelineStatus,
@@ -58,8 +59,8 @@ export default function LeadPipelineNotesFields({
         </p>
       </div>
       <div>
-        <div className="mb-1 flex items-center justify-between gap-2">
-          <label htmlFor="lead-notes" className={`${labelClassName} mb-0`}>
+        <div className="mb-1.5 flex min-h-8 items-center justify-between gap-2">
+          <label htmlFor="lead-notes" className="block text-sm text-dash-muted">
             Notas
           </label>
           {onSaveNotes && !readOnly ? (
@@ -67,7 +68,7 @@ export default function LeadPipelineNotesFields({
               type="button"
               onClick={onSaveNotes}
               disabled={saving || !notesDirty}
-              className="inline-flex items-center px-2.5 py-1 rounded-md dash-grad-accent text-white text-xs font-medium hover:shadow-dash-accent-lift hover:-translate-y-px active:scale-[0.98] focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:translate-y-0 transition-[transform,background-color] duration-150 ease-[cubic-bezier(0.2,0,0,1)] shadow-dash-accent"
+              className={cn(GHOST_PILL_CLASS, "h-8 px-3.5 text-xs")}
             >
               {saving ? "Guardando…" : "Guardar"}
             </button>
@@ -81,7 +82,7 @@ export default function LeadPipelineNotesFields({
           placeholder="Notas del cliente..."
           disabled={saving || readOnly}
           readOnly={readOnly}
-          className={`${selectClassName} placeholder-[#9ca3af] resize-y min-h-[42px]`}
+          className={cn(INPUT_CLASS, "min-h-[42px] resize-y leading-relaxed")}
         />
       </div>
     </div>

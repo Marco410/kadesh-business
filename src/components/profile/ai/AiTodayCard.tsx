@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { motion, useReducedMotion } from "framer-motion";
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
   ArrowRight01Icon,
@@ -23,12 +22,21 @@ import {
   type AiPipelineSignal,
 } from "./useAiPipelineSignals";
 import { AiStepTimeline } from "./AiActionList";
-import { AiThinking } from "./AiVisuals";
+import { AiCard, AiCardHeader, AiThinking } from "./AiVisuals";
+import { ToneIcon } from "kadesh/components/app-shell";
+import { TONE_TEXT_CLASS } from "kadesh/components/app-shell/tones";
 import {
-  aiFadeUpVariants,
-  aiMotionTransition,
-  aiStaggerContainer,
-} from "./motion";
+  AI_KIND_TONE,
+  AI_PILL_CLASS,
+  AI_TONE,
+  FOCUS_RING_CLASS,
+  GHOST_BUTTON_CLASS,
+  INSET_CLASS,
+  SMALL_GHOST_BUTTON_CLASS,
+  noticeClass,
+  signalPriorityTone,
+  toneMonoChipClass,
+} from "./aiStyles";
 
 type AiTodayCardProps = {
   companyId: string;
@@ -71,46 +79,47 @@ export function AiTodayCard({
   const title = isCompanyWide ? "Resumen del día" : "Tu resumen del día";
 
   return (
-    <section className="rounded-3xl border border-dash-line bg-dash-surface p-4 shadow-sm">
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <div className="flex items-center gap-2">
-            <span className="ai-urim-icon">
-              <HugeiconsIcon icon={SparklesIcon} size={20} />
-            </span>
-            <h3 className="text-base font-semibold text-dash-ink">
-              {title}
-            </h3>
-          </div>
-          <p className="mt-0.5 text-xs text-dash-faint dark:text-[#7a7a7a]">
-            {digest.insight?.generatedAt
-              ? `Generado ${formatAiDateInline(digest.insight.generatedAt)}`
-              : isCompanyWide
-                ? "Pipeline de la empresa"
-                : "Tus clientes asignados"}
-          </p>
-        </div>
-        {digest.isAiLive && digest.insight ? (
-          <button
-            type="button"
-            onClick={() => void digest.generate(true)}
-            disabled={digest.generating}
-            title={digest.isManaged ? digest.creditHint : undefined}
-            className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-dash-line px-2.5 py-1.5 text-xs font-medium text-dash-muted hover:border-violet-300 hover:text-violet-700 disabled:opacity-50 dark:hover:border-violet-500/50 dark:hover:text-violet-300"
-          >
-            <HugeiconsIcon
-              icon={RefreshIcon}
-              size={14}
-              className={digest.generating ? "animate-spin" : undefined}
-            />
-            {digest.generating ? "Regenerando…" : "Regenerar"}
-          </button>
-        ) : null}
-      </div>
+    <AiCard>
+      <AiCardHeader
+        icon={SparklesIcon}
+        title={title}
+        meta={
+          digest.insight?.generatedAt
+            ? `Generado ${formatAiDateInline(digest.insight.generatedAt)}`
+            : isCompanyWide
+              ? "Pipeline de la empresa"
+              : "Tus clientes asignados"
+        }
+        action={
+          digest.isAiLive && digest.insight ? (
+            <button
+              type="button"
+              onClick={() => void digest.generate(true)}
+              disabled={digest.generating}
+              title={digest.isManaged ? digest.creditHint : undefined}
+              aria-label={digest.generating ? "Regenerando…" : "Regenerar"}
+              className={SMALL_GHOST_BUTTON_CLASS}
+            >
+              <HugeiconsIcon
+                icon={RefreshIcon}
+                size={14}
+                className={
+                  digest.generating
+                    ? "animate-spin motion-reduce:animate-none"
+                    : undefined
+                }
+              />
+              <span className="hidden sm:inline">
+                {digest.generating ? "Regenerando…" : "Regenerar"}
+              </span>
+            </button>
+          ) : null
+        }
+      />
 
       {pipeline.error ? null : (
-        <div className="mt-4">
-          <p className="text-sm font-semibold text-dash-ink">
+        <div className="mt-5">
+          <p className={SUBHEAD_CLASS}>
             Lo que revisa en tu pipeline
             {!pipeline.loading ? (
               <span className="font-normal text-dash-muted">
@@ -127,10 +136,8 @@ export function AiTodayCard({
         </div>
       )}
 
-      <div className="mt-5">
-        <p className="mb-2 text-sm font-semibold text-dash-ink">
-          Tus 3 pasos para hoy
-        </p>
+      <div className="mt-6">
+        <p className={cn(SUBHEAD_CLASS, "mb-3")}>Tus 3 pasos para hoy</p>
         {digest.liveLoading && !digest.configured ? (
           <StepsSkeleton />
         ) : !digest.isAiLive ? (
@@ -145,7 +152,7 @@ export function AiTodayCard({
             steps={DIGEST_STEPS}
           />
         ) : digest.error ? (
-          <p className="text-sm text-red-700 dark:text-red-400">
+          <p className={noticeClass("red")}>
             No se pudo cargar el resumen del día. Inténtalo de nuevo en un
             momento.
           </p>
@@ -154,21 +161,21 @@ export function AiTodayCard({
         ) : digest.actions.length > 0 ? (
           <AiStepTimeline items={digest.actions} linkFor={linkFor} />
         ) : (
-          <div className="rounded-xl border border-dashed border-violet-300 bg-violet-50/60 p-4 dark:border-violet-500/40 dark:bg-violet-500/10">
-            <p className="text-sm font-medium text-dash-ink">
+          <div className={cn(INSET_CLASS, "p-4")}>
+            <p className="font-k-display text-[0.98rem] font-semibold tracking-[-0.01em] text-dash-ink">
               {KADESH_URIM_AI_NAME} todavía no arma tus pasos de hoy.
             </p>
-            <p className="mt-0.5 text-sm text-dash-muted">
+            <p className="mt-1 text-sm text-dash-muted">
               Revisa los pendientes de arriba y te dice a quién contactar, qué
               cotización empujar y qué seguimiento no puede esperar.
             </p>
-            <p className="mt-2 text-xs text-dash-faint dark:text-[#7a7a7a]">
+            <p className="mt-2 font-k-mono text-[0.7rem] text-dash-muted">
               {digest.creditHint}
             </p>
             <button
               type="button"
               onClick={() => void digest.generate(false)}
-              className="ai-urim-fill mt-3 inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium"
+              className={cn(AI_PILL_CLASS, "mt-4 w-full sm:w-auto")}
             >
               <HugeiconsIcon icon={SparklesIcon} size={16} />
               Generar mis 3 pasos de hoy
@@ -176,9 +183,12 @@ export function AiTodayCard({
           </div>
         )}
       </div>
-    </section>
+    </AiCard>
   );
 }
+
+const SUBHEAD_CLASS =
+  "font-k-display text-[0.98rem] font-semibold tracking-[-0.01em] text-dash-ink";
 
 /**
  * Un número por señal, en el orden en que el resumen las prioriza. La primera
@@ -193,16 +203,11 @@ function SignalTiles({
   loading: boolean;
   linkFor?: (kind: AiActionKind) => AiActionLink | null;
 }) {
-  const reduce = useReducedMotion();
-
   if (loading) {
     return (
-      <div className="mt-2 grid grid-cols-2 gap-2 xl:grid-cols-4">
+      <div className="mt-3 grid grid-cols-2 gap-2 xl:grid-cols-4">
         {[0, 1, 2, 3].map((item) => (
-          <div
-            key={item}
-            className="h-[7.5rem] dash-shimmer rounded-xl"
-          />
+          <div key={item} className="dash-shimmer h-[8.5rem] rounded-2xl" />
         ))}
       </div>
     );
@@ -212,67 +217,56 @@ function SignalTiles({
 
   return (
     <>
-      <motion.ul
-        className="mt-2 grid grid-cols-2 gap-2 xl:grid-cols-4"
-        variants={aiStaggerContainer(reduce, 0)}
-        initial="hidden"
-        animate="show"
-      >
+      <ul className="mt-3 grid grid-cols-2 gap-2 xl:grid-cols-4">
         {signals.map((signal) => {
           const kind = AI_SIGNAL_KIND[signal.key];
           const meta = AI_ACTION_KINDS[kind];
+          const tone = AI_KIND_TONE[kind];
           const link = signal.count > 0 ? (linkFor?.(kind) ?? null) : null;
           const focus = signal.key === focusKey;
           const tileClass = cn(
-            "flex h-full flex-col rounded-xl border p-3 text-left transition-colors",
+            "flex h-full min-w-0 flex-col rounded-2xl border p-3 text-left transition-colors",
             focus
-              ? "border-violet-300 bg-violet-50/70 dark:border-violet-500/50 dark:bg-violet-500/10"
-              : "border-dash-line bg-dash-surface-2 dark:border-[#2e2e2e]",
-            link?.href &&
-              "hover:border-violet-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 dark:hover:border-violet-400/60",
+              ? "border-dash-ink bg-dash-surface"
+              : "border-dash-line bg-dash-surface-2",
+            link?.href && "hover:border-dash-ink",
+            link?.href && FOCUS_RING_CLASS,
           );
           const body = (
             <>
               <span className="flex items-center justify-between gap-2">
-                <span
-                  className={cn(
-                    "flex size-7 items-center justify-center rounded-lg",
-                    focus
-                      ? "ai-urim-fill"
-                      : "bg-[#efefef] text-dash-muted dark:bg-[#2e2e2e]",
-                  )}
-                >
-                  <HugeiconsIcon icon={meta.icon} size={15} />
-                </span>
-                <span
-                  className={cn(
-                    "text-[11px] font-medium",
-                    focus
-                      ? "text-violet-700 dark:text-violet-300"
-                      : "text-dash-faint dark:text-[#7a7a7a]",
-                  )}
-                >
-                  {focus ? "Empieza aquí" : `Prioridad ${signal.priority}`}
-                </span>
+                <ToneIcon icon={meta.icon} tone={tone} size="card" />
+                {focus ? (
+                  <span className={toneMonoChipClass(AI_TONE)}>Empieza aquí</span>
+                ) : (
+                  <span
+                    className={toneMonoChipClass(
+                      signalPriorityTone(signal.priority),
+                    )}
+                  >
+                    Prioridad {signal.priority}
+                  </span>
+                )}
               </span>
-              <span className="mt-2 text-2xl font-semibold leading-none text-dash-ink">
+              <span
+                className={cn(
+                  "mt-3 font-k-display text-[1.65rem] font-bold leading-none tracking-[-0.04em] tabular-nums",
+                  signal.count > 0 ? TONE_TEXT_CLASS[tone] : "text-dash-faint",
+                )}
+              >
                 {countFormat.format(signal.count)}
               </span>
-              <span className="mt-1 text-sm font-medium leading-tight text-dash-ink">
+              <span className="mt-1.5 text-sm font-semibold leading-tight text-dash-ink">
                 {signal.label}
               </span>
-              <span className="mt-0.5 text-xs leading-snug text-dash-faint dark:text-[#7a7a7a]">
+              <span className="mt-0.5 text-xs leading-snug text-dash-muted">
                 {signal.hint}
               </span>
             </>
           );
 
           return (
-            <motion.li
-              key={signal.key}
-              variants={aiFadeUpVariants(reduce)}
-              transition={aiMotionTransition(reduce)}
-            >
+            <li key={signal.key} className="min-w-0">
               {link?.href ? (
                 <Link
                   href={link.href}
@@ -284,10 +278,10 @@ function SignalTiles({
               ) : (
                 <div className={tileClass}>{body}</div>
               )}
-            </motion.li>
+            </li>
           );
         })}
-      </motion.ul>
+      </ul>
       {focusKey === null ? (
         <p className="mt-2 text-xs text-dash-muted">
           Tu pipeline está al día. {KADESH_URIM_AI_NAME} te propondrá
@@ -303,8 +297,8 @@ function StepsSkeleton() {
     <div className="space-y-3">
       {[0, 1, 2].map((item) => (
         <div key={item} className="flex gap-3">
-          <span className="size-8 shrink-0 dash-shimmer rounded-full" />
-          <span className="h-20 flex-1 dash-shimmer rounded-xl" />
+          <span className="dash-shimmer size-8 shrink-0 rounded-[10px]" />
+          <span className="dash-shimmer h-20 flex-1 rounded-2xl" />
         </div>
       ))}
     </div>
@@ -323,26 +317,22 @@ function LockedSteps({
 }) {
   return (
     <div className="relative">
-      <div aria-hidden className="space-y-3 opacity-60 blur-[1.5px]">
+      <div aria-hidden className="divide-y divide-dash-line border-t border-dash-line opacity-60 blur-[1.5px]">
         {[0, 1, 2].map((item) => (
-          <div key={item} className="flex gap-3">
-            <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-dash-surface-2 text-sm font-semibold text-dash-faint dark:text-[#7a7a7a]">
-              {item + 1}
-            </span>
-            <span className="flex-1 space-y-2 rounded-xl border border-dash-line bg-dash-surface-2 p-3 dark:border-[#2e2e2e]">
-              <span className="block h-3 w-24 rounded-full bg-[#e6e6e6] dark:bg-[#333]" />
-              <span className="block h-3 w-3/4 rounded-full bg-[#e6e6e6] dark:bg-[#333]" />
-              <span className="block h-3 w-1/2 rounded-full bg-dash-surface-2 dark:bg-[#2e2e2e]" />
+          <div key={item} className="flex gap-3 py-4">
+            <span className="size-8 shrink-0 rounded-[10px] bg-dash-surface-2" />
+            <span className="flex-1 space-y-2">
+              <span className="block h-2.5 w-24 rounded-full bg-dash-surface-3" />
+              <span className="block h-3 w-3/4 rounded-full bg-dash-surface-3" />
+              <span className="block h-3 w-1/2 rounded-full bg-dash-surface-2" />
             </span>
           </div>
         ))}
       </div>
       <div className="absolute inset-0 flex items-center justify-center p-3">
-        <div className="max-w-sm rounded-xl border border-dash-line bg-dash-surface p-4 text-center shadow-lg">
-          <span className="mx-auto flex size-9 items-center justify-center rounded-full bg-violet-50 text-violet-600 dark:bg-violet-500/15 dark:text-violet-300">
-            <HugeiconsIcon icon={LockIcon} size={18} />
-          </span>
-          <p className="mt-2 text-sm font-semibold text-dash-ink">
+        <div className="max-w-sm rounded-[20px] border border-dash-line bg-dash-surface p-4 text-center shadow-dash">
+          <ToneIcon icon={LockIcon} tone={AI_TONE} size="stat" className="mx-auto" />
+          <p className="mt-2 font-k-display text-[0.98rem] font-semibold tracking-[-0.01em] text-dash-ink">
             {configured
               ? "Prueba la conexión para ver tus pasos"
               : `Activa ${KADESH_URIM_AI_NAME} para ver tus pasos`}
@@ -355,13 +345,13 @@ function LockedSteps({
             <button
               type="button"
               onClick={onConfigure}
-              className="ai-urim-fill mt-3 inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-sm font-medium"
+              className={cn(GHOST_BUTTON_CLASS, "mt-3")}
             >
               {configured ? "Probar conexión" : `Activar ${KADESH_URIM_AI_NAME}`}
               <HugeiconsIcon icon={ArrowRight01Icon} size={14} />
             </button>
           ) : !canManageAi ? (
-            <p className="mt-2 text-xs text-dash-faint dark:text-[#7a7a7a]">
+            <p className="mt-2 text-xs text-dash-faint">
               Pide al administrador de la empresa que la active.
             </p>
           ) : null}

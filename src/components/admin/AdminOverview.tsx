@@ -4,18 +4,32 @@ import { useMemo, useState } from "react";
 import { useQuery } from "@apollo/client";
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
+  Activity01Icon,
   Alert02Icon,
   ArrowRight01Icon,
   Building06Icon,
   CheckmarkCircle02Icon,
-  Clock01Icon,
+  Coins01Icon,
   CreditCardIcon,
+  Download04Icon,
+  HourglassIcon,
+  Login03Icon,
+  MoneyBag02Icon,
+  PiggyBankIcon,
   Search01Icon,
   Stethoscope02Icon,
   Task01Icon,
-  UserGroupIcon,
+  UserAdd01Icon,
 } from "@hugeicons/core-free-icons";
-import { Reveal, greetingFor } from "kadesh/components/app-shell";
+import type { IconSvgElement } from "@hugeicons/react";
+import {
+  Reveal,
+  TONE_TEXT_CLASS,
+  ToneIcon,
+  greetingFor,
+  type AppTone,
+} from "kadesh/components/app-shell";
+import { FOCUS_RING_CLASS, META_CLASS } from "kadesh/components/profile/sales/clientesStyles";
 import { formatDate } from "kadesh/utils/format-date";
 import { useIsClient } from "kadesh/utils/useIsClient";
 import { useUser } from "kadesh/utils/UserContext";
@@ -47,6 +61,7 @@ import {
   AdminButton,
   AdminErrorState,
   AdminSectionCard,
+  AdminStatStrip,
   AdminStatTile,
   AdminStatusBadge,
   formatCredits,
@@ -54,23 +69,26 @@ import {
   formatPersonName,
 } from "./ui";
 
-const SEVERITY_ICON_CLASS: Record<AdminAttentionItem["severity"], string> = {
-  high: "text-red-600 dark:text-red-400",
-  medium: "text-amber-600 dark:text-amber-400",
-  low: "text-dash-muted",
+/** Color layer: high red, medium amber (pending), low gray. */
+const SEVERITY_TONE: Record<AdminAttentionItem["severity"], AppTone> = {
+  high: "red",
+  medium: "amber",
+  low: "gray",
 };
 
 /** Cuántas filas de "Requiere atención" se ven antes de "Ver más". */
 const ATTENTION_PREVIEW = 5;
 
-const rowButton =
-  "flex w-full min-h-12 cursor-pointer items-center gap-3 rounded-[14px] bg-dash-surface-2 px-3.5 py-2.5 text-left text-sm transition-colors hover:bg-dash-surface-3 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400";
+/* Brand v2: rows of a hairline list (no grey boxes); hover in `dash-hover`. */
+const rowButton = `group -mx-2 flex w-[calc(100%+1rem)] min-h-12 cursor-pointer items-center gap-3 rounded-xl px-2 py-3 text-left text-sm transition-colors hover:bg-dash-hover ${FOCUS_RING_CLASS}`;
+
+const rowListClass = "flex flex-col divide-y divide-dash-line";
 
 function SkeletonRows({ count, height = "h-12" }: { count: number; height?: string }) {
   return (
     <div className="space-y-2" aria-hidden>
       {Array.from({ length: count }).map((_, i) => (
-        <div key={i} className={cn("dash-shimmer rounded-[14px]", height)} />
+        <div key={i} className={cn("dash-shimmer rounded-xl", height)} />
       ))}
     </div>
   );
@@ -81,10 +99,10 @@ function LinkButton({ label, onClick }: { label: string; onClick: () => void }) 
     <button
       type="button"
       onClick={onClick}
-      className="inline-flex h-9 cursor-pointer items-center gap-1 rounded-full px-3 text-sm font-semibold text-orange-700 transition-colors hover:bg-orange-50 dark:text-orange-300 dark:hover:bg-orange-500/10"
+      className={`inline-flex h-8 shrink-0 cursor-pointer items-center gap-1 rounded-full px-2.5 text-sm font-medium text-dash-soft transition-colors hover:bg-dash-hover hover:text-dash-ink ${FOCUS_RING_CLASS}`}
     >
       {label}
-      <HugeiconsIcon icon={ArrowRight01Icon} size={14} />
+      <HugeiconsIcon icon={ArrowRight01Icon} size={12} />
     </button>
   );
 }
@@ -110,6 +128,8 @@ function SearchSavingsCard({
     <AdminSectionCard
       index={index}
       title="Ahorro en búsquedas"
+      icon={PiggyBankIcon}
+      tone="green"
       description="Negocios que ya estaban en Kadesh: se entregan desde la base, sin pagarle otra vez a Google Maps ni a INEGI."
     >
       {loading ? (
@@ -119,7 +139,7 @@ function SearchSavingsCard({
       ) : (
         <div className="flex flex-col gap-4">
           <p className="text-sm leading-relaxed text-dash-soft">
-            <span className="mr-1 block text-[2.25rem] font-bold leading-none tracking-[-0.045em] tabular-nums text-dash-ink">
+            <span className="mb-1 mr-1 block font-k-display text-[2.25rem] font-bold leading-none tracking-[-0.045em] tabular-nums text-tint-green-fg">
               {pct}%
             </span>
             de los leads del mes salieron de la base:{" "}
@@ -131,16 +151,16 @@ function SearchSavingsCard({
             aria-label={`${pct}% desde la base, ${100 - pct}% nuevos`}
             className="flex h-3 w-full gap-1 overflow-hidden"
           >
-            <div className="dashboard-bar-grow h-full rounded-full bg-green-500" style={{ width: `${pct}%` }} />
-            <div className="dash-hatch h-full flex-1 rounded-full bg-orange-50 text-orange-300 dark:bg-orange-500/10 dark:text-orange-500/50" />
+            <div className="h-full rounded-full bg-tint-green-fg" style={{ width: `${pct}%` }} />
+            <div className="dash-hatch h-full flex-1 rounded-full bg-tint-orange text-[color-mix(in_srgb,var(--tint-orange-fg)_40%,transparent)]" />
           </div>
           <ul className="flex flex-col gap-1.5 text-[13px] text-dash-muted">
             <li className="flex items-center gap-2">
-              <span aria-hidden className="size-2 rounded-full bg-green-500" />
+              <span aria-hidden className="size-2 rounded-full bg-tint-green-fg" />
               Desde la base (sin pagar API): <strong className="tabular-nums text-dash-ink">{formatCredits(reused)}</strong>
             </li>
             <li className="flex items-center gap-2">
-              <span aria-hidden className="size-2 rounded-full bg-orange-400" />
+              <span aria-hidden className="size-2 rounded-full bg-tint-orange-fg" />
               Nuevos (Google Maps o INEGI): <strong className="tabular-nums text-dash-ink">{formatCredits(created)}</strong>
             </li>
           </ul>
@@ -150,7 +170,44 @@ function SearchSavingsCard({
   );
 }
 
-/** Tarjeta de saludo: cómo va todo en una oración y atajos (estilo del Resumen de ICARM). */
+/**
+ * Celda de «Esperan revisión»: ámbar si hay algo pendiente, verde si está al día, gris mientras carga.
+ */
+function ReviewCell({
+  label,
+  count,
+  icon,
+  onClick,
+}: {
+  label: string;
+  count: number | null;
+  icon: IconSvgElement;
+  onClick: () => void;
+}) {
+  const tone: AppTone = count == null ? "gray" : count > 0 ? "amber" : "green";
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="flex h-full w-full min-w-0 cursor-pointer flex-col items-start gap-2 px-3.5 py-3 text-left transition-colors hover:bg-dash-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#a8561f] dark:focus-visible:outline-[#ffa366]"
+    >
+      <span className={cn(META_CLASS, "flex min-w-0 items-center gap-2 text-[0.62rem] leading-tight")}>
+        <ToneIcon icon={count && count > 0 ? icon : CheckmarkCircle02Icon} tone={tone} />
+        <span className="min-w-0">{label}</span>
+      </span>
+      <span
+        className={cn(
+          "font-k-display text-[1.6rem] font-bold leading-none tracking-[-0.04em] tabular-nums",
+          count && count > 0 ? TONE_TEXT_CLASS.amber : "text-dash-ink",
+        )}
+      >
+        {count ?? "—"}
+      </span>
+    </button>
+  );
+}
+
+/** Tarjeta de saludo: cómo va todo en una oración, atajos y lo que espera revisión. */
 function GreetingCard({
   summary,
   loading,
@@ -177,13 +234,13 @@ function GreetingCard({
   return (
     <Reveal
       as="section"
-      className="relative flex min-w-0 flex-col overflow-hidden rounded-3xl border border-dash-line bg-dash-surface bg-[radial-gradient(60%_120%_at_100%_0%,rgba(247,148,94,0.13),transparent_60%)] p-6 shadow-dash xl:p-8"
+      className="flex min-w-0 flex-col rounded-[20px] border border-dash-line bg-dash-surface p-5 md:p-6 xl:p-7"
     >
-      <h2 className="text-[clamp(1.6rem,1.2rem+1.6vw,2.25rem)] font-bold leading-[1.1] tracking-[-0.04em] text-dash-ink">
+      <h2 className="font-k-display text-[clamp(1.6rem,1.2rem+1.6vw,2.25rem)] font-bold leading-[1.1] tracking-[-0.035em] text-dash-ink">
         {greeting}
         {name ? `, ${name}` : ""}.
       </h2>
-      <p className="mt-3 max-w-[60ch] text-[17px] leading-relaxed text-dash-soft">
+      <p className="mt-3 max-w-[60ch] text-base leading-relaxed text-dash-soft sm:text-[17px]">
         {loading && !summary ? (
           "Cargando cómo va Kadesh…"
         ) : (
@@ -195,66 +252,47 @@ function GreetingCard({
             <strong className="font-semibold tabular-nums text-dash-ink">{formatCredits(summary?.syncs24h ?? 0)}</strong>{" "}
             extracciones en 24 h.{" "}
             {attentionCount > 0 ? (
-              <span className="font-semibold text-red-700 dark:text-red-400">
+              <span className="font-semibold text-tint-red-fg">
                 {attentionCount} {attentionCount === 1 ? "cosa necesita" : "cosas necesitan"} atención.
               </span>
             ) : (
-              <span className="font-semibold text-green-700 dark:text-green-400">Todo en orden.</span>
+              <span className="font-semibold text-tint-green-fg">Todo en orden.</span>
             )}
           </>
         )}
       </p>
+      {/* No strong orange here: the top bar's «Nuevo» is the screen's one orange action. */}
       <div className="mt-5 flex flex-wrap gap-2">
-        <AdminButton variant="dark" icon={Search01Icon} onClick={() => goTo(ADMIN_TABS.CLIENTS)}>
+        <AdminButton variant="dark" size="sm" icon={Search01Icon} onClick={() => goTo(ADMIN_TABS.CLIENTS)}>
           Buscar cliente
         </AdminButton>
-        <AdminButton variant="outline" onClick={() => onOpenTab(ADMIN_TABS.PET_PLACES)}>
+        <AdminButton variant="outline" size="sm" onClick={() => onOpenTab(ADMIN_TABS.PET_PLACES)}>
           Kadesh Pet
         </AdminButton>
       </div>
 
-      <div className="mt-auto pt-6">
-        <p className="mb-2.5 text-[12px] font-bold uppercase tracking-[0.12em] text-dash-muted">Esperan revisión</p>
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-          <button
-            type="button"
+      <div className="pt-7">
+        <p className={cn(META_CLASS, "mb-2.5")}>Esperan revisión</p>
+        <AdminStatStrip ariaLabel="Esperan revisión" columns="grid-cols-3" inset>
+          <ReviewCell
+            label="Fichas Pet"
+            count={pendingPlaces}
+            icon={Stethoscope02Icon}
             onClick={() => onOpenTab(ADMIN_TABS.PET_PLACES, "fichas")}
-            className="flex cursor-pointer flex-col items-start rounded-[14px] bg-dash-surface-2 px-3.5 py-3 text-left transition-colors hover:bg-dash-surface-3"
-          >
-            <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-dash-muted">Fichas Pet</span>
-            <span className="mt-0.5 text-[22px] font-bold leading-none tabular-nums text-dash-ink">{pendingPlaces ?? "—"}</span>
-          </button>
-          <button
-            type="button"
+          />
+          <ReviewCell
+            label="Servicios"
+            count={pendingServices}
+            icon={Task01Icon}
             onClick={() => onOpenTab(ADMIN_TABS.PET_PLACES, "servicios")}
-            className="flex cursor-pointer flex-col items-start rounded-[14px] bg-dash-surface-2 px-3.5 py-3 text-left transition-colors hover:bg-dash-surface-3"
-          >
-            <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-dash-muted">Servicios</span>
-            <span className="mt-0.5 text-[22px] font-bold leading-none tabular-nums text-dash-ink">{pendingServices ?? "—"}</span>
-          </button>
-          <button
-            type="button"
+          />
+          <ReviewCell
+            label="Pruebas por vencer"
+            count={summary ? summary.trialsEndingSoon : null}
+            icon={HourglassIcon}
             onClick={() => goTo(ADMIN_TABS.CLIENTS, { estado: SUBSCRIPTION_STATUS.TRIALING })}
-            className={cn(
-              "flex cursor-pointer flex-col items-start rounded-[14px] px-3.5 py-3 text-left transition-colors",
-              summary?.trialsEndingSoon
-                ? "bg-dash-ink text-dash-on-ink hover:opacity-90"
-                : "bg-dash-surface-2 hover:bg-dash-surface-3",
-            )}
-          >
-            <span
-              className={cn(
-                "text-[11px] font-semibold uppercase tracking-[0.06em]",
-                summary?.trialsEndingSoon ? "opacity-70" : "text-dash-muted",
-              )}
-            >
-              Pruebas por vencer
-            </span>
-            <span className="mt-0.5 text-[22px] font-bold leading-none tabular-nums">
-              {summary ? summary.trialsEndingSoon : "—"}
-            </span>
-          </button>
-        </div>
+          />
+        </AdminStatStrip>
       </div>
     </Reveal>
   );
@@ -277,21 +315,23 @@ function AttentionCard({
       title="Requiere atención"
       description="Pagos, pruebas, créditos, errores y riesgo de baja."
       help={HELP.attention}
+      icon={Alert02Icon}
+      tone="red"
     >
       {loading ? (
         <SkeletonRows count={4} />
       ) : items.length === 0 ? (
-        <p className="flex items-center gap-2 py-2 text-sm font-semibold text-green-700 dark:text-green-400">
-          <HugeiconsIcon icon={CheckmarkCircle02Icon} size={18} />
+        <p className="flex items-center gap-2 py-2 text-sm font-semibold text-tint-green-fg">
+          <ToneIcon icon={CheckmarkCircle02Icon} tone="green" />
           Todo en orden. Las empresas están al corriente.
         </p>
       ) : (
         <>
-          <ul className="flex flex-col gap-2">
+          <ul className={rowListClass}>
             {visible.map((item) => (
               <li key={`${item.companyId}-${item.reason}`}>
                 <button type="button" onClick={() => openCompany(item.companyId)} className={rowButton}>
-                  <HugeiconsIcon icon={Alert02Icon} size={18} className={cn("shrink-0", SEVERITY_ICON_CLASS[item.severity])} />
+                  <ToneIcon icon={Alert02Icon} tone={SEVERITY_TONE[item.severity]} />
                   <span className="min-w-0 flex-1 leading-snug">
                     <span className="font-semibold text-dash-ink">{item.companyName}</span>
                     <span className="text-dash-soft">
@@ -367,7 +407,7 @@ export default function AdminOverview({
     <div className="flex flex-col gap-4">
       {opsError ? <AdminErrorState message="No se pudieron cargar los indicadores de operación." /> : null}
 
-      <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] xl:items-start">
         <GreetingCard
           summary={summary}
           loading={opsLoading}
@@ -380,42 +420,44 @@ export default function AdminOverview({
         <AttentionCard items={attention} loading={opsPending} />
       </div>
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <Reveal index={2} className="h-full">
+      {/* Two bordered strips (not loose cards): the business first, then usage and risk. */}
+      <Reveal index={2}>
+        <AdminStatStrip ariaLabel="Indicadores del negocio" columns="grid-cols-2 xl:grid-cols-4">
           <AdminStatTile
+            bare
             variant="dark"
             icon={Building06Icon}
+            iconTone="blue"
             label="Empresas activas"
             help={HELP.activeCompanies}
             value={num(activeCompanies)}
             hint={summary ? `de ${formatCredits(summary.companiesTotal)} empresa${summary.companiesTotal === 1 ? "" : "s"}` : undefined}
             onClick={() => goTo(ADMIN_TABS.CLIENTS, { estado: SUBSCRIPTION_STATUS.ACTIVE })}
           />
-        </Reveal>
-        <Reveal index={3} className="h-full">
           <AdminStatTile
-            variant="tint"
-            icon={CreditCardIcon}
+            bare
+            icon={MoneyBag02Icon}
+            iconTone="green"
             label="MRR estimado"
             help={HELP.mrr}
             value={mrrValue}
             formatValue={(n) => formatMoney(n, mrrCurrency)}
             hint="Planes activos, a mes"
           />
-        </Reveal>
-        <Reveal index={4} className="h-full">
           <AdminStatTile
-            icon={UserGroupIcon}
+            bare
+            icon={UserAdd01Icon}
+            iconTone="violet"
             label="Registros · 7 días"
             help={HELP.signups}
             value={num(summary?.newUsers7d)}
             hint={summary ? `${summary.newCompanies7d} empresa${summary.newCompanies7d === 1 ? " nueva" : "s nuevas"}` : undefined}
             onClick={() => goTo(ADMIN_TABS.CLIENTS, { vista: CLIENTS_VISTAS.PEOPLE })}
           />
-        </Reveal>
-        <Reveal index={5} className="h-full">
           <AdminStatTile
-            icon={Clock01Icon}
+            bare
+            icon={Download04Icon}
+            iconTone="orange"
             label="Extracciones · 24 h"
             help={HELP.extractions24h}
             value={num(summary?.syncs24h)}
@@ -425,12 +467,15 @@ export default function AdminOverview({
               goTo(ADMIN_TABS.ACTIVITY, { tipo: "extraccion", error: summary?.failedSyncs24h ? "1" : null })
             }
           />
-        </Reveal>
-      </div>
+        </AdminStatStrip>
+      </Reveal>
 
-      <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-        <Reveal index={6} className="h-full">
+      <Reveal index={3}>
+        <AdminStatStrip ariaLabel="Pruebas, pagos, accesos y créditos" columns="grid-cols-2 xl:grid-cols-4">
           <AdminStatTile
+            bare
+            icon={HourglassIcon}
+            iconTone="amber"
             label="En prueba"
             help={HELP.trialCompanies}
             value={num(statusCount(SUBSCRIPTION_STATUS.TRIALING))}
@@ -442,9 +487,10 @@ export default function AdminOverview({
             }
             onClick={() => goTo(ADMIN_TABS.CLIENTS, { estado: SUBSCRIPTION_STATUS.TRIALING })}
           />
-        </Reveal>
-        <Reveal index={7} className="h-full">
           <AdminStatTile
+            bare
+            icon={CreditCardIcon}
+            iconTone="red"
             label="Pagos con problema"
             help={HELP.paymentIssues}
             value={num(summary?.paymentIssues)}
@@ -452,18 +498,20 @@ export default function AdminOverview({
             hint="Vencidas o no pagadas"
             onClick={() => goTo(ADMIN_TABS.CLIENTS, { estado: SUBSCRIPTION_STATUS.PAST_DUE })}
           />
-        </Reveal>
-        <Reveal index={8} className="h-full">
           <AdminStatTile
+            bare
+            icon={Login03Icon}
+            iconTone="teal"
             label="Con acceso · 7 días"
             help={HELP.activeUsers7d}
             value={num(summary?.activeUsers7d)}
             hint="Personas que entraron"
             onClick={() => goTo(ADMIN_TABS.CLIENTS, { vista: CLIENTS_VISTAS.PEOPLE })}
           />
-        </Reveal>
-        <Reveal index={8} className="h-full">
           <AdminStatTile
+            bare
+            icon={Coins01Icon}
+            iconTone="orange"
             label="Créditos del mes"
             help={HELP.creditsMonth}
             value={num(summary?.creditsConsumedMonth)}
@@ -474,13 +522,15 @@ export default function AdminOverview({
             }
             onClick={() => goTo(ADMIN_TABS.ACTIVITY, { tipo: "ia" })}
           />
-        </Reveal>
-      </div>
+        </AdminStatStrip>
+      </Reveal>
 
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] xl:items-start">
         <AdminSectionCard
           index={2}
           title="Actividad reciente"
+          icon={Activity01Icon}
+          tone="blue"
           action={<LinkButton label="Ver toda" onClick={() => goTo(ADMIN_TABS.ACTIVITY)} />}
         >
           <ActivityTimeline
@@ -508,6 +558,8 @@ export default function AdminOverview({
         <AdminSectionCard
           index={4}
           title="Reclamos por revisar"
+          icon={Stethoscope02Icon}
+          tone="teal"
           description="Alguien pidió una ficha de Kadesh Pet. Confirma que es suya antes de verificarla."
           action={<LinkButton label="Ver todas" onClick={() => onOpenTab(ADMIN_TABS.PET_PLACES, "fichas")} />}
         >
@@ -516,13 +568,11 @@ export default function AdminOverview({
           ) : pendingPlaces.length === 0 ? (
             <p className="py-4 text-sm text-dash-muted">No hay fichas en revisión. Las nuevas solicitudes aparecerán aquí.</p>
           ) : (
-            <ul className="flex flex-col gap-2">
+            <ul className={rowListClass}>
               {pendingPlaces.map((place) => (
                 <li key={place.id}>
                   <button type="button" onClick={() => onReviewPlace(place.id)} className={rowButton}>
-                    <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-dash-surface text-orange-700 dark:text-orange-300">
-                      <HugeiconsIcon icon={Stethoscope02Icon} size={18} />
-                    </span>
+                    <ToneIcon icon={Stethoscope02Icon} tone="teal" />
                     <span className="min-w-0 flex-1">
                       <span className="block truncate font-semibold text-dash-ink">{place.name}</span>
                       <span className="mt-0.5 block truncate text-[13px] text-dash-muted">
@@ -545,6 +595,8 @@ export default function AdminOverview({
         <AdminSectionCard
           index={5}
           title="Servicios por aprobar"
+          icon={Task01Icon}
+          tone="blue"
           description="Un dueño pidió un servicio que no estaba en el catálogo. Al aprobarlo se marca en su ficha."
           action={<LinkButton label="Ver todos" onClick={() => onOpenTab(ADMIN_TABS.PET_PLACES, "servicios")} />}
         >
@@ -553,13 +605,11 @@ export default function AdminOverview({
           ) : pendingServices.length === 0 ? (
             <p className="py-4 text-sm text-dash-muted">No hay servicios pendientes.</p>
           ) : (
-            <ul className="flex flex-col gap-2">
+            <ul className={rowListClass}>
               {pendingServices.map((service) => (
                 <li key={service.id}>
                   <button type="button" onClick={() => onReviewService(service.id)} className={rowButton}>
-                    <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-dash-surface text-orange-700 dark:text-orange-300">
-                      <HugeiconsIcon icon={Task01Icon} size={18} />
-                    </span>
+                    <ToneIcon icon={Task01Icon} tone="blue" />
                     <span className="min-w-0 flex-1">
                       <span className="block truncate font-semibold text-dash-ink">{service.name ?? "Servicio"}</span>
                       <span className="mt-0.5 block truncate text-[13px] text-dash-muted">

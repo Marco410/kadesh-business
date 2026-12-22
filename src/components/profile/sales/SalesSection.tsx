@@ -49,7 +49,15 @@ import { PIPELINE_STATUS, PLAN_FEATURE_KEYS } from "kadesh/constants/constans";
 import { sileo } from "sileo";
 import { Routes } from "kadesh/core/routes";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { Add01Icon, Download04Icon } from "@hugeicons/core-free-icons";
+import { Add01Icon, Chart01Icon, Download04Icon } from "@hugeicons/core-free-icons";
+import { ToneIcon } from "kadesh/components/app-shell";
+import { cn } from "kadesh/utils/cn";
+import {
+  ACCENT_PILL_CLASS,
+  ACCENT_PILL_DOT_CLASS,
+  GHOST_PILL_CLASS,
+  META_CLASS,
+} from "./clientesStyles";
 import { hasPlanFeature } from "./helpers/plan-features";
 import {
   can,
@@ -68,7 +76,6 @@ import {
   parseLeadsPageSize,
   type LeadsPageSize,
 } from "./leadsPagination";
-import { gsap, useGSAP } from "kadesh/components/home/register-gsap";
 import { friendlyErrorText } from "kadesh/utils/errorText";
 
 const MAX_LEADS_EXPORT = 10_000;
@@ -241,7 +248,6 @@ export default function SalesSection({ userId }: SalesSectionProps) {
   const pageSize = parseLeadsPageSize(searchParams.get("limit"));
 
   const lastSyncedSearchParamsRef = useRef<string | null>(null);
-  const clientesShellRef = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const serialized = searchParams.toString();
     if (lastSyncedSearchParamsRef.current === null) {
@@ -291,31 +297,6 @@ export default function SalesSection({ userId }: SalesSectionProps) {
   });
 
   const companyId = userData?.user?.company?.id ?? null;
-
-  useGSAP(
-    () => {
-      if (!companyId) return;
-      const mm = gsap.matchMedia();
-      mm.add("(prefers-reduced-motion: no-preference)", () => {
-        const bands = gsap.utils.toArray<HTMLElement>(".clientes-band");
-        if (bands.length === 0) return;
-        gsap.fromTo(
-          bands,
-          { autoAlpha: 0, y: 16 },
-          {
-            autoAlpha: 1,
-            y: 0,
-            duration: 0.32,
-            stagger: 0.055,
-            ease: "cubic-bezier(0.2, 0, 0, 1)",
-            clearProps: "transform,opacity,visibility",
-          },
-        );
-      });
-      return () => mm.revert();
-    },
-    { scope: clientesShellRef, dependencies: [companyId] },
-  );
 
   const isAdminCompany =
     user?.roles?.some((r) => r.name === Role.ADMIN_COMPANY) ?? false;
@@ -979,38 +960,41 @@ export default function SalesSection({ userId }: SalesSectionProps) {
   return (
     <SubscriptionProvider companyId={companyId}>
       <div className="w-full space-y-6">
-        <div ref={clientesShellRef} className="space-y-4">
-          <div className="clientes-band flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <div className="space-y-4">
+          <div className="flex flex-wrap items-end justify-between gap-4">
             <div className="min-w-0">
-              <h2 className="text-2xl font-bold tracking-tight text-dash-ink">
-                Clientes
-              </h2>
-              <p className="mt-1 text-sm text-dash-muted">
-                <span className="font-medium text-dash-ink">
-                  {userData?.user?.company?.name ?? "Tu empresa"}
-                </span>
+              <div className="flex items-center gap-3 sm:gap-3.5">
+                {/* Color layer: section tone and icon = the sidebar's (Clientes = blue). */}
+                <ToneIcon icon={Chart01Icon} tone="blue" size="page" />
+                <h2 className="font-k-display text-[clamp(2rem,3.4vw,2.75rem)] leading-none font-extrabold tracking-[-0.035em] text-dash-ink">
+                  Clientes
+                </h2>
+              </div>
+              <p className={cn(META_CLASS, "mt-2.5 text-[0.7rem]")}>
+                {userData?.user?.company?.name ?? "Tu empresa"}
                 {" · "}
-                <span className="tabular-nums font-semibold text-orange-600 dark:text-orange-400">
+                <span className="tabular-nums">
                   {totalCount.toLocaleString("es-MX")}
                 </span>{" "}
                 {totalCount === 1 ? "cliente" : "clientes"}
               </p>
             </div>
-            <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto shrink-0">
+            <div className="flex shrink-0 flex-wrap items-center gap-2">
               {hasExportLeadsFeature && (
                 <button
                   type="button"
                   onClick={() => void handleExportExcel()}
                   disabled={totalCount === 0 || exportingExcel}
-                  className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg text-sm font-medium border border-orange-200/80 dark:border-orange-800/50 bg-orange-50/80 dark:bg-orange-950/30 text-orange-800 dark:text-orange-200 hover:bg-orange-100 dark:hover:bg-orange-900/40 hover:-translate-y-px active:scale-[0.98] focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-[#1e1e1e] transition-[transform,background-color,border-color] duration-150 ease-[cubic-bezier(0.2,0,0,1)] disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:translate-y-0"
+                  className={cn(GHOST_PILL_CLASS, "h-10 px-4 text-sm")}
                 >
                   {exportingExcel ? (
-                    <span className="size-4 border-2 border-orange-600 border-t-transparent rounded-full animate-spin shrink-0" />
+                    <span className="size-4 shrink-0 animate-spin rounded-full border-2 border-dash-ink border-t-transparent" />
                   ) : (
                     <HugeiconsIcon
                       icon={Download04Icon}
                       size={16}
                       strokeWidth={2}
+                      aria-hidden="true"
                     />
                   )}
                   Exportar
@@ -1021,15 +1005,26 @@ export default function SalesSection({ userId }: SalesSectionProps) {
                   type="button"
                   data-tour="clientes-add-lead"
                   onClick={() => router.push(Routes.panelAddLead)}
-                  className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg text-sm font-semibold text-white bg-green-500 hover:bg-green-600 active:bg-green-700 hover:-translate-y-px active:scale-[0.98] shadow-sm shadow-green-500/20 hover:shadow-md hover:shadow-green-500/25 focus:outline-none focus-visible:ring-2 focus-visible:ring-green-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-[#1e1e1e] transition-[transform,box-shadow,background-color] duration-150 ease-[cubic-bezier(0.2,0,0,1)]"
+                  className={cn(ACCENT_PILL_CLASS, "h-11 pr-1 pl-[18px] text-[0.95rem]")}
                 >
-                  <HugeiconsIcon icon={Add01Icon} size={18} strokeWidth={2} />
                   Agregar cliente
+                  <span aria-hidden="true" className={ACCENT_PILL_DOT_CLASS}>
+                    <HugeiconsIcon icon={Add01Icon} size={17} strokeWidth={2} />
+                  </span>
                 </button>
               )}
             </div>
           </div>
-          <div className="clientes-band">
+
+          {/* Summary first: the numbers are the context for the list below. Same queries as before. */}
+          <StatsSection
+            userId={userId}
+            companyId={companyId}
+            isAdminCompany={isAdminCompany}
+            companyWideLeadScope={hasCompanyWideLeadScope}
+            salesComission={userData?.user?.salesComission ?? 0}
+          />
+
           <FiltersLeadsSection
             selectedPipeline={selectedPipeline}
             onPipelineChange={setSelectedPipeline}
@@ -1049,10 +1044,10 @@ export default function SalesSection({ userId }: SalesSectionProps) {
             onFilterByVendedorChange={setFilterByVendedorId}
             vendedores={vendedores}
             isAdminCompany={hasCompanyWideLeadScope}
+            trailing={<LeadsViewToggle view={leadsView} onChange={setLeadsView} />}
           />
-          </div>
+
           {canAssign && (
-            <div className="clientes-band">
             <AssignLeadsBar
               vendedores={vendedores}
               assignToVendedorId={assignToVendedorId}
@@ -1065,10 +1060,8 @@ export default function SalesSection({ userId }: SalesSectionProps) {
                 setSelectedLeadIds(new Set());
               }}
             />
-            </div>
           )}
-          <div className="clientes-band space-y-3">
-          <LeadsViewToggle view={leadsView} onChange={setLeadsView} />
+
           {leadsView === "board" ? (
             <LeadsKanbanBoard
               leads={leads}
@@ -1106,16 +1099,7 @@ export default function SalesSection({ userId }: SalesSectionProps) {
               isAdminCompany={hasCompanyWideLeadScope}
             />
           )}
-          </div>
         </div>
-
-        <StatsSection
-          userId={userId}
-          companyId={companyId}
-          isAdminCompany={isAdminCompany}
-          companyWideLeadScope={hasCompanyWideLeadScope}
-          salesComission={userData?.user?.salesComission ?? 0}
-        />
 
         <SupportContactSection
           whatsappMessage="Hola KADESH, tengo una consulta sobre mis clientes."

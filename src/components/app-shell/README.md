@@ -42,6 +42,7 @@ Las variables `--dash-*` viven en `:root` / `.dark`, no dentro del shell. Así l
   - `Sparkline`: línea con área y trazo animado.
   - `ColumnBars`: barras tipo píldora. La del pico va en naranja con su cifra en una burbuja, la del periodo en curso rayada, y admite desglose apilado. Con más de 14 barras solo lleva las fechas de los extremos y repite los datos en una tabla oculta.
   - `HBarList`: ranking horizontal en naranja.
+  - `flat` (opcional, en `ColumnBars` y `HBarList`): versión de marca v2 sin animación de entrada; en `ColumnBars` el pico va en naranja sólido y el periodo en curso rayado en gris. En `HBarList` los colores van por `barClass`. Lo usa Inicio; Operaciones sigue sin `flat` hasta migrar.
 
 ## Movimiento (`motion.ts`)
 
@@ -63,3 +64,30 @@ Ya montado (2026-11-03). Lo que se cuidó:
 - Los anclajes `data-tour="nav-*"` y `main-tab-*`, y los pasos `side: "right"`.
 - El mapa de Extracción a pantalla completa (`ObtenerClientesSection.tsx`, alto calculado sobre el header actual).
 - `PanelControlSkeleton` y `PanelMapSkeleton`.
+
+## Brand v2 (2026-12-21)
+
+El marco del panel pasa al sistema de marca v2 (DESIGN.md), con la maqueta aprobada en `.impeccable/mocks/panel-v2/`. Cambia el marco; cada sección del panel migra en su propio paso. Clientes ya migró (ver `profile/sales/README.md`).
+
+- **Tokens:** los neutros de `--dash-*` son los mismos que `--k-*` (lienzo `#f6f5f3` / `#0e0e0e`, tinta `#141414` / `#f4f2ef`, tile `#efedea` / `#1f1f1f`). El lienzo ya no lleva brillos naranja (`--dash-canvas-glow: none`).
+- **Menú lateral:** columna sobre el lienzo con línea a la derecha. La sección actual es una píldora de **tinta** (antes blanca con icono naranja): la misma regla que el menú del sitio. Logo en cuadro de tinta (la K se invierte en oscuro), «Kadesh» en Inter Tight y títulos de grupo en mono. El globo de pendientes va en naranja con texto tinta.
+- **Pie del menú (`footer` / `sidebarFooter`):** el panel de clientes pone ahí los **créditos** (cifra grande y punto de color según lo que queda; enlaza a comprar). Sin `footer` (Operaciones) sigue la tarjeta de usuario. La cuenta (perfil, ir al sitio, salir) vive en el menú del avatar.
+- **Barra superior:** franja de vidrio de lado a lado con línea abajo (antes flotaba redondeada). Botones redondos con borde sobre superficie; migas con `/`.
+- **Créditos en teléfono:** sin menú fijo, la píldora de créditos sigue en la barra (`lg:hidden`). Las dos llevan `data-tour="panel-credits"`; el tour usa la visible (`OnboardingProvider`).
+- **«Nuevo cliente» salió de la barra:** duplicaba «Agregar cliente» del encabezado de Clientes. Una sola acción principal por pantalla.
+- **Avatar con iniciales:** en tinta, no en el degradado naranja (el naranja queda para la acción principal).
+- **`AppPageHeader`:** título en Inter Tight 800 y eyebrow en mono.
+- **Sin cambio de consultas:** los créditos usan el mismo `useRemainingCredits` que ya usaba la píldora; no se agregó ninguna petición. El selector de espacio de trabajo de la maqueta **no** se montó en el menú: haría una consulta `SaasWorkspaces` en cada carga del panel; queda en Espacios de trabajo hasta que se decida.
+
+## Capa de color (2026-12-21)
+
+Variante aprobada: `.impeccable/mocks/panel-v2/color.html`. Tabla de tonos en `DESIGN.md` → «Capa de color».
+
+- **Los tintes son tokens.** `--tint-{blue,green,amber,red,gray,violet,teal,orange}` y `--tint-*-fg` en `globals.css` (claro y oscuro), como utilidades `bg-tint-*` / `text-tint-*-fg`. No hace falta `dark:` para ellos. No uses hex sueltos para estos colores.
+- **Tono de sección = tono del menú.** `NAV_TONES` (`panel/DashboardSidebar.tsx`) es la fuente: Clientes azul, Cotizaciones ámbar, Proyectos violeta, Calendario rojo, WhatsApp verde, Analítica y Usuarios verde azulado, Referidos y Extracción naranja tenue, Inicio y Espacios gris. El cuadro junto al título de la vista (`ToneIcon size="page"`, 48 px; 40 px en teléfono) usa ese tono y el mismo ícono.
+- **En el menú lateral solo el ícono lleva color** (cambio pedido el 2026-12-21): el cuadro del ícono es blanco en tema claro y negro en oscuro, con borde fino, y el ícono va en el tono de la sección (`TONE_TEXT_CLASS`). Con 15 fondos de color el menú se veía cargado; el tinte completo queda para el cuadro del título de cada vista. El ítem activo conserva su cuadro naranja.
+- **Pipeline por familia.** `PIPELINE_STATUS_TONE` (`constants/constans.ts`, junto a `PIPELINE_STATUS_DOT_CLASS`): gris = detectado / seleccionado / descartado, azul = contactado / interesado / creando propuesta / propuesta enviada, ámbar = sin respuesta / seguimiento / negociación, verde = aceptada / ganado, rojo = rechazada / perdido. `PipelineStatusDot variant="pill"` es la píldora teñida con punto `currentColor`; el punto solo (`variant="dot"`, por defecto) queda para espacios estrechos. Sobre una superficie gris (columnas del tablero) usa `surface="muted"` para que la píldora gris no se pierda.
+- **Naranja fuerte solo para la acción principal.** El naranja tenue (`tint-orange`) sí puede ir en cuadros de comisiones, créditos y referidos.
+- **Piezas:** `ToneIcon` (`page` 48 px, `stat` 26 px junto a la etiqueta de una cifra, `card` 22 px antes del título mono de una tarjeta); `TONE_TILE_CLASS` (fondo + texto), `TONE_TEXT_CLASS` (cifras en el tono), `TONE_FILL_CLASS` (barras); `personTone(id)` da un tono estable por persona (violeta, verde azulado, ámbar, azul, verde, rojo; nunca naranja) y `DashAvatar tone="person" toneKey={id}` lo aplica a las iniciales.
+- **Gráficas:** `ColumnBars` acepta `barClass` / `peakClass` (solo con `flat`); sin ellos se ve igual que antes. La barra pico va sólida y las demás en el mismo tono al 45 %; sin degradados.
+- **Operaciones no cambia:** todo lo nuevo es opcional (`variant="pill"`, `tone="person"`, `barClass`, `PipelineBars variant="tinted"`); los valores por defecto siguen igual.

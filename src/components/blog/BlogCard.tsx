@@ -1,19 +1,18 @@
 "use client";
 
-import { motion } from 'framer-motion';
 import Image from 'next/image';
 import Link from 'next/link';
 import { HugeiconsIcon } from '@hugeicons/react';
 import {
-    FavouriteIcon,
-    BubbleChatIcon,
-    Bookmark02Icon,
-    Image01Icon,
-    ViewIcon
+  FavouriteIcon,
+  BubbleChatIcon,
+  Bookmark02Icon,
+  ViewIcon,
+  Image01Icon,
 } from '@hugeicons/core-free-icons';
 
 import { BlogPost } from './types';
-import { getCategoryLabel, getCategoryColors } from './constants';
+import { getCategoryLabel } from './constants';
 import { Routes } from 'kadesh/core/routes';
 import { useUser } from 'kadesh/utils/UserContext';
 import { usePostFavorites } from './hooks/usePostFavorites';
@@ -23,15 +22,24 @@ interface BlogCardProps {
   post: BlogPost;
   index: number;
   showExcerpt?: boolean;
+  /**
+   * The first post of the first page leads the grid: cover beside the text from `md`, bigger
+   * title. Same data and links as a regular card.
+   */
+  featured?: boolean;
 }
 
-export default function BlogCard({ post, index, showExcerpt = true }: BlogCardProps) {
-  const categoryValue = post.category?.name || '';
-  const categoryLabel = getCategoryLabel(categoryValue);
-  const categoryColors = getCategoryColors(categoryValue);
+const countFormat = new Intl.NumberFormat('es-MX');
+
+/**
+ * Post card on brand v2: white tile, soft shadow, cover on top (beside the text when featured),
+ * category as a light glass chip over the cover and counts in mono. No entrance animation.
+ */
+export default function BlogCard({ post, index, showExcerpt = true, featured = false }: BlogCardProps) {
+  const categoryLabel = getCategoryLabel(post.category?.name || '');
+  const publishedAt = post.publishedAt || post.createdAt;
 
   const { user } = useUser();
-
 
   const {
     isFavorited,
@@ -41,133 +49,125 @@ export default function BlogCard({ post, index, showExcerpt = true }: BlogCardPr
     handleFavorite,
   } = usePostFavorites(post.id);
 
+  const counts = [
+    { icon: FavouriteIcon, value: post.post_likesCount || 0, label: 'Me gusta' },
+    { icon: BubbleChatIcon, value: post.commentsCount || 0, label: 'Comentarios' },
+    { icon: ViewIcon, value: post.post_viewsCount || 0, label: 'Vistas' },
+  ];
+
   return (
-    <motion.article
-      initial={{ opacity: 0, y: 30 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.5, delay: index * 0.1 }}
-      whileHover={{ y: -5 }}
-      className="bg-[#f5f5f5] dark:bg-[#1e1e1e] rounded-xl overflow-hidden hover:shadow-lg transition-all duration-300 flex flex-col"
+    <article
+      className={`group relative flex min-w-0 flex-col overflow-hidden rounded-k-card border border-k-line bg-k-surface shadow-k-soft transition-[border-color] duration-150 hover:border-k-ink-muted ${
+        featured ? 'sm:col-span-full md:flex-row' : ''
+      }`}
     >
-      <Link href={Routes.blog.post(post.url)}>
-        <div className="relative w-full h-48 overflow-hidden bg-[#f5f5f5] dark:bg-[#1e1e1e]">
+      <Link
+        href={Routes.blog.post(post.url)}
+        className={`flex min-w-0 flex-1 flex-col rounded-k-card focus-visible:outline-offset-[-2px] ${
+          featured ? 'md:flex-row' : ''
+        }`}
+      >
+        <div
+          className={`relative w-full shrink-0 overflow-hidden bg-k-tile ${
+            featured ? 'aspect-[16/10] md:aspect-auto md:min-h-[20rem] md:w-1/2' : 'aspect-[16/10]'
+          }`}
+        >
           {post.image?.url ? (
             <Image
               src={post.image.url}
               alt={post.title}
               fill
-              className="object-cover hover:scale-110 transition-transform duration-300"
+              priority={featured && index === 0}
+              sizes={
+                featured
+                  ? '(min-width: 1280px) 34rem, (min-width: 768px) 50vw, 92vw'
+                  : '(min-width: 1280px) 17rem, (min-width: 640px) 45vw, 92vw'
+              }
+              className="object-cover transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.03] motion-reduce:transition-none motion-reduce:group-hover:scale-100"
             />
           ) : (
-            <div className="absolute inset-0 flex items-center justify-center">
-              <HugeiconsIcon 
-                icon={Image01Icon} 
-                size={64} 
-                className="text-[#616161] dark:text-[#b0b0b0]"
-                strokeWidth={1.5}
-              />
-            </div>
-          )}
-          
-          <div className="absolute top-3 left-3 flex flex-col gap-2">
-            <span className={`
-              px-2.5 py-1 rounded-full text-xs font-semibold
-              ${categoryColors.border}
-              ${categoryColors.bg}
-              ${categoryColors.text}
-              dark:border-opacity-70
-            `}>
-              {categoryLabel}
+            <span className="absolute inset-0 grid place-items-center text-k-ink-muted">
+              <HugeiconsIcon icon={Image01Icon} size={28} strokeWidth={1.5} aria-hidden="true" />
             </span>
-          </div>
+          )}
+
+          <span className="absolute left-3 top-3 max-w-[calc(100%-1.5rem)] truncate rounded-full bg-white/90 px-3 py-1.5 text-[0.78rem] font-medium text-[#141414] shadow-[0_6px_18px_-8px_rgba(0,0,0,0.35)] backdrop-blur-md">
+            {categoryLabel}
+          </span>
         </div>
-        
-        <div className="p-4 flex flex-col flex-1">
-          <div className="flex items-center gap-2 mb-3">
-            <div className="relative w-8 h-8 rounded-full bg-orange-500 flex items-center justify-center text-white font-bold text-xs overflow-hidden">
+
+        <div className={`flex min-w-0 flex-1 flex-col p-5 ${featured ? 'md:justify-center md:p-8' : ''}`}>
+          <p className="flex min-w-0 items-center gap-2 text-[0.85rem] text-k-ink-muted">
+            <span className="relative grid size-7 shrink-0 place-items-center overflow-hidden rounded-full bg-k-ink font-k-display text-[0.72rem] font-bold text-k-on-ink">
               {post.author?.profileImage?.url ? (
                 <Image
                   src={post.author.profileImage.url}
                   alt={post.author.name}
                   fill
+                  sizes="28px"
                   className="object-cover"
                 />
               ) : (
-                <span>{post.author?.name?.charAt(0) || 'A'}</span>
+                <span aria-hidden="true">{post.author?.name?.charAt(0) || 'A'}</span>
               )}
-            </div>
-            <div className="flex items-center gap-1.5 text-xs">
-              <span className="font-medium text-[#212121] dark:text-[#ffffff]">{post.author?.name || 'Autor'}</span>
-              <span className="text-[#616161] dark:text-[#b0b0b0]">·</span>
-              <span className="text-[#616161] dark:text-[#b0b0b0]">
-                {/* Hora de México fija: igual en el servidor (UTC) y en el navegador. */}
-                {formatShortDateMx(post.publishedAt || post.createdAt)}
-              </span>
-            </div>
-          </div>
-          
-          <h3 className="text-base font-bold text-[#212121] dark:text-[#ffffff] mb-3 line-clamp-2 hover:text-orange-500 dark:hover:text-orange-400 transition-colors">
+            </span>
+            <span className="truncate font-medium text-k-ink">{post.author?.name || 'Autor'}</span>
+            <span aria-hidden="true">·</span>
+            {/* Hora de México fija: igual en el servidor (UTC) y en el navegador. */}
+            <time dateTime={publishedAt} className="shrink-0 font-k-mono text-[0.72rem] uppercase tracking-[0.06em]">
+              {formatShortDateMx(publishedAt)}
+            </time>
+          </p>
+
+          <h3
+            className={`mt-3.5 font-k-display font-bold text-k-ink text-balance underline-offset-[0.18em] decoration-[1.5px] group-hover:underline ${
+              featured
+                ? 'text-[clamp(1.5rem,2.4vw,2rem)] leading-[1.08] tracking-[-0.03em]'
+                : 'line-clamp-3 text-[1.2rem] leading-[1.18] tracking-[-0.02em]'
+            }`}
+          >
             {post.title}
           </h3>
-          
-          {showExcerpt && (
-            <p className="text-sm text-[#616161] dark:text-[#b0b0b0] mb-3 line-clamp-3"> {post.excerpt} </p>
-          )}
-          
-          <div className="flex items-center gap-4 mt-auto pt-3">
-            <div className="flex items-center gap-1.5 text-[#616161] dark:text-[#b0b0b0]">
-              <HugeiconsIcon 
-                icon={FavouriteIcon} 
-                size={16} 
-                className="text-[#616161] dark:text-[#b0b0b0]"
-                strokeWidth={2}
-              />
-              <span className="text-xs">{post.post_likesCount || 0}</span>
-            </div>
-            <div className="flex items-center gap-1.5 text-[#616161] dark:text-[#b0b0b0]">
-              <HugeiconsIcon 
-                icon={BubbleChatIcon} 
-                size={16} 
-                className="text-[#616161] dark:text-[#b0b0b0]"
-                strokeWidth={2}
-              />
-              <span className="text-xs">{post.commentsCount || 0}</span>
-            </div>
-            <div className="flex items-center gap-1.5 text-[#616161] dark:text-[#b0b0b0]">
-              <HugeiconsIcon 
-                icon={ViewIcon} 
-                size={16} 
-                className="text-[#616161] dark:text-[#b0b0b0]"
-                strokeWidth={2}
-              />
-              <span className="text-xs">{post.post_viewsCount || 0}</span>
-            </div>
-            {user?.id && (
-              <button
-                onClick={(e) => {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  handleFavorite();
-                }}
-                className={`ml-auto items-center gap-2 transition-colors ${
-                  isFavorited 
-                    ? "text-orange-500 dark:text-orange-400" 
-                    : "text-[#616161] dark:text-[#b0b0b0] hover:text-orange-500 dark:hover:text-orange-400"
-                } ${isCreatingFavorite || isDeletingFavorite || favoritesLoading ? "opacity-50 cursor-wait" : "cursor-pointer"}`}
-                aria-label="Guardar artículo"
-              >
-                <HugeiconsIcon
-                  icon={Bookmark02Icon}
-                  size={20}
-                  className={isFavorited ? "text-orange-500 dark:text-orange-400" : ""}
-                  strokeWidth={2}
-                />
-              </button>
-            )}
+
+          {showExcerpt && post.excerpt ? (
+            <p
+              className={`mt-2.5 leading-relaxed text-k-ink-body ${
+                featured ? 'line-clamp-4 text-[1.05rem] max-w-[56ch]' : 'line-clamp-3 text-[0.95rem]'
+              }`}
+            >
+              {post.excerpt}
+            </p>
+          ) : null}
+
+          <div className="mt-auto flex items-center gap-4 pt-5 text-k-ink-muted">
+            {counts.map((count) => (
+              <span key={count.label} className="flex items-center gap-1.5">
+                <HugeiconsIcon icon={count.icon} size={16} strokeWidth={1.8} aria-hidden="true" />
+                <span className="sr-only">{count.label}:</span>
+                <span className="font-k-mono text-[0.75rem] tabular-nums">{countFormat.format(count.value)}</span>
+              </span>
+            ))}
           </div>
         </div>
       </Link>
-    </motion.article>
+
+      {user?.id && (
+        <button
+          type="button"
+          onClick={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            handleFavorite();
+          }}
+          className={`absolute bottom-3.5 right-3.5 grid size-10 place-items-center rounded-full transition-colors duration-150 ${
+            isFavorited ? 'bg-k-ink text-k-on-ink' : 'text-k-ink-muted hover:bg-k-tile hover:text-k-ink'
+          } ${isCreatingFavorite || isDeletingFavorite || favoritesLoading ? 'cursor-wait opacity-50' : 'cursor-pointer'}`}
+          aria-label="Guardar artículo"
+          aria-pressed={isFavorited}
+        >
+          <HugeiconsIcon icon={Bookmark02Icon} size={18} strokeWidth={2} />
+        </button>
+      )}
+    </article>
   );
 }
-

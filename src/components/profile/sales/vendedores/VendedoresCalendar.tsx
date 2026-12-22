@@ -2,7 +2,15 @@
 
 import { useCallback, useMemo, useState } from "react";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { Add01Icon, ArrowDown01Icon } from "@hugeicons/core-free-icons";
+import { Add01Icon, ArrowDown01Icon, CalendarIcon } from "@hugeicons/core-free-icons";
+import { ToneIcon } from "kadesh/components/app-shell";
+import { cn } from "kadesh/utils/cn";
+import {
+  ACCENT_PILL_CLASS,
+  ACCENT_PILL_DOT_CLASS,
+  GHOST_PILL_CLASS,
+  META_CLASS,
+} from "kadesh/components/profile/sales/clientesStyles";
 import { useQuery } from "@apollo/client";
 import { useStableQuery } from "kadesh/providers/useStableQuery";
 import {
@@ -65,13 +73,22 @@ import {
 /** Azul de Google Calendar para calendarios sin color asignado. */
 const DEFAULT_GOOGLE_COLOR = "#039be5";
 
-/** Capas de Kadesh (mismos colores que los puntos del calendario). */
+/**
+ * Capas de Kadesh. Brand v2: el punto va en el tono medio (400) de la familia de `EVENT_TONES`
+ * (actividad naranja, propuesta azul, seguimiento verde azulado, tarea ámbar, evento violeta)
+ * porque tiene que leerse sobre la píldora en tinta y sobre la superficie en ambos temas.
+ */
 const KADESH_LAYERS = [
-  { key: "activity", label: "Actividades", color: "#f97316" },
-  { key: "proposal", label: "Propuestas", color: "#3b82f6" },
-  { key: "followup", label: "Seguimientos", color: "#10b981" },
-  { key: "task", label: "Tareas", color: "#f59e0b" },
-  { key: "native", label: "Eventos", color: "#8b5cf6" },
+  { key: "activity", label: "Actividades", color: "#fb923c" },
+  { key: "proposal", label: "Propuestas", color: "#60a5fa" },
+  { key: "followup", label: "Seguimientos", color: "#2dd4bf" },
+  { key: "task", label: "Tareas", color: "#fbbf24" },
+  { key: "native", label: "Eventos", color: "#a78bfa" },
+];
+
+const MONTH_NAMES = [
+  "enero", "febrero", "marzo", "abril", "mayo", "junio",
+  "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre",
 ];
 
 function toDateKey(iso: string): string {
@@ -96,9 +113,14 @@ function formatSellerName(name: string, lastName: string | null, secondLastName:
 
 interface VendedoresCalendarProps {
   userId: string;
+  /**
+   * Brand v2 page header (red tile, title, mono meta). Only the `?tab=calendar` section asks for
+   * it; inside Vendedores the section already has its own title, so only the actions row shows.
+   */
+  showPageHeader?: boolean;
 }
 
-export default function VendedoresCalendar({ userId }: VendedoresCalendarProps) {
+export default function VendedoresCalendar({ userId, showPageHeader = false }: VendedoresCalendarProps) {
   const { currentWorkspaceId } = useWorkspaceContext();
   const { user } = useUser();
   const isAdminCompany =
@@ -320,6 +342,7 @@ export default function VendedoresCalendar({ userId }: VendedoresCalendarProps) 
         timeLabel: formatTime(a.activityDate),
         businessName: a.businessLead?.businessName ?? "—",
         sellerName,
+        sellerId,
         extra: a.type,
       });
     });
@@ -335,6 +358,7 @@ export default function VendedoresCalendar({ userId }: VendedoresCalendarProps) 
         timeLabel: null,
         businessName: p.businessLead?.businessName ?? "—",
         sellerName,
+        sellerId,
         extra: p.status,
       });
     });
@@ -350,6 +374,7 @@ export default function VendedoresCalendar({ userId }: VendedoresCalendarProps) 
         timeLabel: null,
         businessName: t.businessLead?.businessName ?? "—",
         sellerName,
+        sellerId,
         extra: t.status,
       });
     });
@@ -366,6 +391,7 @@ export default function VendedoresCalendar({ userId }: VendedoresCalendarProps) 
         timeLabel: formatEventTime(t.startDate),
         businessName: t.title || leadName || "Tarea",
         sellerName: sellerId ? (sellerIdToName[sellerId] ?? "—") : "—",
+        sellerId,
         extra: t.title && leadName ? leadName : t.priority,
       });
     });
@@ -380,6 +406,7 @@ export default function VendedoresCalendar({ userId }: VendedoresCalendarProps) 
         timeLabel: ev.allDay ? null : formatEventTime(ev.startAt),
         businessName: ev.title,
         sellerName: ev.createdBy?.name ?? "—",
+        sellerId: ev.createdBy?.id,
         extra: ev.location ?? undefined,
       });
     });
@@ -441,61 +468,100 @@ export default function VendedoresCalendar({ userId }: VendedoresCalendarProps) 
               : `${visibleCalendarCount} calendarios visibles`
           }`;
 
+  // Mono meta of the page header: only data already loaded (sellers, events of the visible month).
+  const monthPrefix = `${visibleMonth.getFullYear()}-${String(visibleMonth.getMonth() + 1).padStart(2, "0")}`;
+  let monthEventCount = 0;
+  eventsByDate.forEach((list, dateKey) => {
+    if (dateKey.startsWith(monthPrefix)) monthEventCount += list.length;
+  });
+  const metaParts = [
+    canSeeTeamCalendar
+      ? `${vendedores.length} ${vendedores.length === 1 ? "vendedor" : "vendedores"}`
+      : "Tus eventos",
+    `${monthEventCount} ${monthEventCount === 1 ? "evento" : "eventos"} en ${MONTH_NAMES[visibleMonth.getMonth()]}`,
+  ];
+
+  const pageTitle = showPageHeader ? (
+    <div className="min-w-0">
+      <div className="flex items-center gap-3 sm:gap-3.5">
+        {/* Color layer: section tone and icon = the sidebar's (Mi Calendario = red). */}
+        <ToneIcon icon={CalendarIcon} tone="red" size="page" />
+        <h2 className="font-k-display text-[clamp(2rem,3.4vw,2.75rem)] leading-none font-extrabold tracking-[-0.035em] text-dash-ink">
+          Mi Calendario
+        </h2>
+      </div>
+      {companyId ? (
+        <p className={cn(META_CLASS, "mt-2.5 text-[0.7rem]")}>{metaParts.join(" · ")}</p>
+      ) : null}
+    </div>
+  ) : null;
+
   if (!companyId) {
     return (
-      <div className="rounded-3xl border border-dash-line bg-dash-surface p-6 sm:p-8 shadow-sm">
-        <p className="text-dash-muted">
-          No tienes una empresa asociada. Asocia un negocio desde la sección de ventas para ver el calendario.
-        </p>
+      <div className="space-y-5">
+        {pageTitle}
+        <div className="rounded-[20px] border border-dash-line bg-dash-surface p-6 sm:p-8">
+          <p className="text-sm leading-relaxed text-dash-muted">
+            No tienes una empresa asociada. Asocia un negocio desde la sección de ventas para ver el calendario.
+          </p>
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        {canManageCalendar ? (
+    <div className="space-y-5">
+      <div
+        className={cn(
+          "flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-end",
+          showPageHeader ? "sm:justify-between" : "sm:justify-end",
+        )}
+      >
+        {pageTitle}
+        <div className="flex flex-col-reverse gap-2.5 sm:flex-row sm:items-center">
           <button
             type="button"
-            data-tour="calendar-new-event"
-            onClick={() => setEventModal({ open: true, event: null })}
-            className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-full dash-grad-accent px-5 py-3 text-sm font-semibold text-white transition-colors hover:shadow-dash-accent-lift shadow-dash-accent"
+            data-tour="calendar-google-toggle"
+            aria-expanded={showGooglePanel}
+            aria-controls="google-calendar-panel"
+            onClick={() => setShowGooglePanel((v) => !v)}
+            className={cn(
+              GHOST_PILL_CLASS,
+              "h-12 justify-start gap-2.5 pr-3.5 pl-2 text-left",
+              showGooglePanel ? "border-dash-ink" : "",
+            )}
           >
-            <HugeiconsIcon icon={Add01Icon} size={18} />
-            Nuevo evento
+            <span className="grid size-8 shrink-0 place-items-center rounded-full bg-dash-surface-2">
+              <GoogleCalendarLogo className="size-[18px]" />
+            </span>
+            <span className="min-w-0 flex-1 sm:flex-none">
+              <span className="block text-sm leading-tight">Google Calendar</span>
+              <span className="block truncate font-sans text-[11px] leading-tight font-normal tracking-normal text-dash-muted">
+                {googleStatus}
+              </span>
+            </span>
+            <HugeiconsIcon
+              icon={ArrowDown01Icon}
+              size={16}
+              className={`shrink-0 text-dash-muted transition-transform duration-200 ${
+                showGooglePanel ? "rotate-180" : ""
+              }`}
+            />
           </button>
-        ) : (
-          <span />
-        )}
-        <button
-          type="button"
-          data-tour="calendar-google-toggle"
-          aria-expanded={showGooglePanel}
-          aria-controls="google-calendar-panel"
-          onClick={() => setShowGooglePanel((v) => !v)}
-          className={`flex min-h-11 w-full items-center gap-3 rounded-xl border bg-dash-surface px-3 py-2.5 text-left transition-colors sm:w-auto sm:px-4 ${
-            showGooglePanel
-              ? "border-[#1a73e8] ring-2 ring-[#1a73e8]/20"
-              : "border-dash-line hover:border-[#1a73e8]/45"
-          }`}
-        >
-          <GoogleCalendarLogo className="size-10 shrink-0" />
-          <span className="min-w-0 flex-1 sm:flex-none">
-            <span className="block text-sm font-semibold text-dash-ink">
-              Google Calendar
-            </span>
-            <span className="block text-xs text-dash-muted">
-              {googleStatus}
-            </span>
-          </span>
-          <HugeiconsIcon
-            icon={ArrowDown01Icon}
-            size={18}
-            className={`shrink-0 text-dash-muted transition-transform duration-200 ${
-              showGooglePanel ? "rotate-180" : ""
-            }`}
-          />
-        </button>
+          {canManageCalendar ? (
+            <button
+              type="button"
+              data-tour="calendar-new-event"
+              onClick={() => setEventModal({ open: true, event: null })}
+              className={cn(ACCENT_PILL_CLASS, "h-11 self-start pr-1 pl-[18px] text-[0.95rem] sm:self-auto")}
+            >
+              Nuevo evento
+              <span aria-hidden="true" className={ACCENT_PILL_DOT_CLASS}>
+                <HugeiconsIcon icon={Add01Icon} size={17} strokeWidth={2} />
+              </span>
+            </button>
+          ) : null}
+        </div>
       </div>
 
       <CalendarLayersBar
@@ -512,7 +578,7 @@ export default function VendedoresCalendar({ userId }: VendedoresCalendarProps) 
       ) : null}
 
       {googleSync && !googleSync.success && googleSync.message ? (
-        <p className="rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-sm text-red-700 dark:text-red-300">
+        <p className="rounded-xl bg-tint-red px-3.5 py-2.5 text-sm text-tint-red-fg">
           {googleSync.message}
         </p>
       ) : null}

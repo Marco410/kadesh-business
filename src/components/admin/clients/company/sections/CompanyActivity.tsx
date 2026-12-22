@@ -3,9 +3,8 @@
 import { useMemo } from "react";
 import ActivityTimeline from "../../../activity/ActivityTimeline";
 import { useActivityFeed } from "../../../activity/useActivityFeed";
+import { ACTIVITY_STATUS_FILTER_OPTIONS, ACTIVITY_TYPE_FILTER_OPTIONS } from "../../../activity/activityStyles";
 import {
-  ACTIVITY_STATUS_FILTERS,
-  ACTIVITY_TYPE_FILTERS,
   activityApiTypes,
   parseActivityTypeSlug,
 } from "../../../constants";
@@ -59,13 +58,13 @@ export default function CompanyActivity({
         />
         <AdminFilterChips
           label="Tipo"
-          options={ACTIVITY_TYPE_FILTERS}
+          options={ACTIVITY_TYPE_FILTER_OPTIONS}
           value={typeSlug}
           onChange={(value) => setParams({ tipo: value === "todo" ? null : value })}
         />
         <AdminFilterChips
           label="Estado"
-          options={[...ACTIVITY_STATUS_FILTERS]}
+          options={ACTIVITY_STATUS_FILTER_OPTIONS}
           value={onlyErrors ? "errors" : "all"}
           onChange={(value) => setParams({ error: value === "errors" ? "1" : null })}
         />

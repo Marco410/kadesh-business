@@ -2,7 +2,9 @@
 
 import { useMemo, useState } from "react";
 import { useQuery } from "@apollo/client";
-import { PIPELINE_STATUS_COLORS } from "kadesh/constants/constans";
+import { PipelineStatusDot } from "kadesh/components/profile/sales/PipelineStatusDot";
+import { leadSourceToneClass } from "kadesh/components/profile/sales/clientesStyles";
+import { cn } from "kadesh/utils/cn";
 import { formatDateShort } from "kadesh/utils/format-date";
 import { ADMIN_PAGE_SIZE } from "../../../../constants";
 import { useDebouncedValue } from "../../../../hooks/useDebouncedValue";
@@ -24,8 +26,11 @@ import {
 import { pipelineLabel, sortByPipeline } from "../../format";
 import LeadQuickView from "../../LeadQuickView";
 import { adminErrorText } from "kadesh/components/admin/errors";
+import { CLICK_ROW_CLASS, TD_BASE_CLASS, TH_CLASS } from "../../../../analytics/analyticsStyles";
+import { AdminAvatar } from "../../../../ui";
+import { NAME_BUTTON_CLASS } from "../../../clientsStyles";
 
-const neutralBadge = "bg-dash-surface-3 text-dash-muted";
+const td = `${TD_BASE_CLASS} px-3 py-3 align-top`;
 
 export default function LeadsView({
   companyId,
@@ -124,49 +129,45 @@ export default function LeadsView({
           <p className="text-sm text-dash-muted">
             {total} lead{total === 1 ? "" : "s"}. Toca uno para ver su historial en esta empresa.
           </p>
-          <div className={`${surfaceClass} relative overflow-x-auto`}>
+          <div className={cn(surfaceClass, "relative overflow-x-auto")}>
             <table className="w-full min-w-[880px] text-left text-sm">
-              <thead className="border-b border-dash-line text-dash-muted text-[12px] font-semibold uppercase tracking-[0.04em] bg-dash-surface-2/60">
+              <thead>
                 <tr>
-                  <th className="px-4 py-3">Negocio</th>
-                  <th className="px-4 py-3">Etapa</th>
-                  <th className="px-4 py-3">Vendedor</th>
-                  <th className="px-4 py-3">Teléfono</th>
-                  <th className="px-4 py-3">Ubicación</th>
-                  <th className="px-4 py-3">Fuente</th>
-                  <th className="px-4 py-3">Alta</th>
+                  <th className={TH_CLASS}>Negocio</th>
+                  <th className={TH_CLASS}>Etapa</th>
+                  <th className={TH_CLASS}>Vendedor</th>
+                  <th className={TH_CLASS}>Teléfono</th>
+                  <th className={TH_CLASS}>Ubicación</th>
+                  <th className={TH_CLASS}>Fuente</th>
+                  <th className={TH_CLASS}>Alta</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-dash-line">
+              <tbody>
                 {rows.map((lead) => {
                   const status = lead.status[0];
+                  const seller = lead.salesPerson[0];
                   return (
-                    <tr
-                      key={lead.id}
-                      onClick={() => setOpenLeadId(lead.id)}
-                      className="cursor-pointer hover:bg-black/[0.03] dark:hover:bg-white/5"
-                    >
-                      <td className="px-4 py-3 align-top">
+                    <tr key={lead.id} onClick={() => setOpenLeadId(lead.id)} className={CLICK_ROW_CLASS}>
+                      <td className={td}>
                         <button
                           type="button"
                           onClick={(e) => {
                             e.stopPropagation();
                             setOpenLeadId(lead.id);
                           }}
-                          className="text-left font-medium text-dash-ink hover:text-orange-600 dark:hover:text-orange-400 cursor-pointer"
+                          className={NAME_BUTTON_CLASS}
                         >
                           {lead.businessName}
                         </button>
                         <p className="text-xs text-dash-faint">{lead.category || "—"}</p>
                       </td>
-                      <td className="px-4 py-3 align-top">
-                        <AdminStatusBadge
+                      <td className={td}>
+                        {/* Same pill as the customer Clientes table (PIPELINE_STATUS_TONE). */}
+                        <PipelineStatusDot
+                          status={status?.pipelineStatus}
+                          variant="pill"
+                          size="sm"
                           label={pipelineLabel(status?.pipelineStatus)}
-                          className={
-                            (status?.pipelineStatus &&
-                              PIPELINE_STATUS_COLORS[status.pipelineStatus]) ??
-                            neutralBadge
-                          }
                         />
                         {status?.opportunityLevel ? (
                           <p className="mt-1 text-xs text-dash-faint">
@@ -174,23 +175,34 @@ export default function LeadsView({
                           </p>
                         ) : null}
                       </td>
-                      <td className="px-4 py-3 align-top text-dash-muted">
-                        {lead.salesPerson.length
-                          ? lead.salesPerson
-                              .map((seller) => formatPersonName(seller.name, seller.lastName))
-                              .join(", ")
-                          : "Sin asignar"}
+                      <td className={cn(td, "text-dash-muted")}>
+                        {seller ? (
+                          <span className="flex items-center gap-2">
+                            <AdminAvatar name={seller.name} lastName={seller.lastName} size={24} />
+                            <span className="min-w-0 text-dash-ink">
+                              {lead.salesPerson
+                                .map((person) => formatPersonName(person.name, person.lastName))
+                                .join(", ")}
+                            </span>
+                          </span>
+                        ) : (
+                          "Sin asignar"
+                        )}
                       </td>
-                      <td className="px-4 py-3 align-top tabular-nums text-dash-muted">
+                      <td className={cn(td, "whitespace-nowrap font-k-mono text-[0.78rem] text-dash-muted")}>
                         {lead.phone || "—"}
                       </td>
-                      <td className="px-4 py-3 align-top text-dash-muted">
+                      <td className={cn(td, "text-dash-muted")}>
                         {[lead.city, lead.state].filter(Boolean).join(", ") || "—"}
                       </td>
-                      <td className="px-4 py-3 align-top text-dash-muted">
-                        {lead.source || "—"}
+                      <td className={td}>
+                        {lead.source ? (
+                          <AdminStatusBadge label={lead.source} className={leadSourceToneClass(lead.source)} />
+                        ) : (
+                          <span className="text-dash-muted">—</span>
+                        )}
                       </td>
-                      <td className="whitespace-nowrap px-4 py-3 align-top text-xs text-dash-faint">
+                      <td className={cn(td, "whitespace-nowrap text-xs text-dash-faint")}>
                         {formatDateShort(lead.createdAt, false)}
                       </td>
                     </tr>

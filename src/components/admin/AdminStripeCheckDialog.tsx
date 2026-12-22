@@ -1,14 +1,20 @@
 "use client";
 
 import { AnimatePresence, motion } from "framer-motion";
-import { DASH_EASE } from "kadesh/components/app-shell";
+import { DASH_EASE, ToneIcon } from "kadesh/components/app-shell";
+import { TONE_FILL_CLASS, TONE_TILE_CLASS } from "kadesh/components/app-shell/tones";
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
   Alert02Icon,
   CheckmarkCircle02Icon,
   CancelCircleIcon,
+  CreditCardIcon,
 } from "@hugeicons/core-free-icons";
+import { cn } from "kadesh/utils/cn";
 import type { StripePlanCheckResult } from "./types";
+import { AdminButton } from "./ui";
+import { ROW_CLASS, TABLE_WRAP_CLASS, TD_CLASS, TH_CLASS } from "./analytics/analyticsStyles";
+import { MODAL_FOOTER_CLASS, MODAL_PANEL_CLASS, MODAL_TITLE_CLASS } from "./contentStyles";
 
 /**
  * Antes de guardar un cambio de precio: comparativo entre lo que está por
@@ -56,57 +62,55 @@ export default function AdminStripeCheckDialog({
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 24, scale: 0.98 }}
             transition={{ duration: 0.3, ease: DASH_EASE }}
-            className="fixed inset-0 z-[80] flex items-end sm:items-center justify-center p-0 sm:p-4 pointer-events-none"
+            className="fixed inset-0 z-[80] flex items-end sm:items-center justify-center p-0 sm:p-6 pointer-events-none"
           >
             <div
               role="dialog"
               aria-modal="true"
               aria-label={`Verificar ${planName} con Stripe`}
-              className="bg-dash-surface rounded-t-3xl sm:rounded-3xl shadow-dash-lift font-dash text-dash-ink w-full max-w-2xl max-h-[92vh] overflow-y-auto pointer-events-auto border border-dash-line"
+              className={cn(MODAL_PANEL_CLASS, "max-w-2xl")}
               onClick={(e) => e.stopPropagation()}
             >
-              <div className="px-4 sm:px-6 py-4 border-b border-dash-line">
-                <h3 className="text-lg font-bold text-dash-ink">
-                  Verificar {planName} con Stripe
-                </h3>
-                <p className="text-sm text-dash-muted mt-1">
-                  Así se ve este plan en Kadesh y así está en Stripe. Nada se
-                  guarda hasta que confirmes.
-                </p>
+              <div className="flex items-start gap-3 border-b border-dash-line px-5 py-4 sm:px-6">
+                <ToneIcon icon={CreditCardIcon} tone="violet" />
+                <div className="min-w-0">
+                  <h3 className={MODAL_TITLE_CLASS}>
+                    Verificar {planName} con Stripe
+                  </h3>
+                  <p className="mt-1 text-sm text-dash-muted">
+                    Así se ve este plan en Kadesh y así está en Stripe. Nada se
+                    guarda hasta que confirmes.
+                  </p>
+                </div>
               </div>
 
-              <div className="px-4 sm:px-6 py-5">
+              <div className="px-5 py-5 sm:px-6">
                 {loading ? (
                   <div className="flex items-center justify-center gap-3 py-10">
-                    <span className="animate-spin rounded-full h-6 w-6 border-2 border-orange-500 border-t-transparent" />
+                    <span className="size-6 animate-spin rounded-full border-2 border-dash-ink border-t-transparent" />
                     <span className="text-sm text-dash-muted">
                       Consultando Stripe...
                     </span>
                   </div>
                 ) : blocked ? (
-                  <div className="rounded-xl border border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-900/20 p-4">
-                    <p className="text-sm font-semibold text-red-700 dark:text-red-300">
+                  <div className={cn("rounded-[14px] p-4", TONE_TILE_CLASS.red)}>
+                    <p className="text-sm font-semibold">
                       No se pudo verificar
                     </p>
-                    <p className="text-sm text-red-700 dark:text-red-300 mt-1">
+                    <p className="mt-1 text-sm">
                       {error ?? result?.message}
                     </p>
-                    <button
-                      type="button"
-                      onClick={onRetry}
-                      className="mt-3 h-11 rounded-xl border border-red-300 dark:border-red-700 px-4 text-sm font-semibold text-red-700 dark:text-red-300 cursor-pointer"
-                    >
+                    <AdminButton variant="outline" onClick={onRetry} className="mt-3">
                       Reintentar
-                    </button>
+                    </AdminButton>
                   </div>
                 ) : result ? (
                   <div className="flex flex-col gap-4">
                     <div
-                      className={`flex items-start gap-3 rounded-xl p-4 ${
-                        result.allMatch
-                          ? "bg-green-500/10 text-green-800 dark:text-green-300"
-                          : "bg-amber-500/10 text-amber-900 dark:text-amber-200"
-                      }`}
+                      className={cn(
+                        "flex items-start gap-3 rounded-[14px] p-4",
+                        result.allMatch ? TONE_TILE_CLASS.green : TONE_TILE_CLASS.amber,
+                      )}
                     >
                       <HugeiconsIcon
                         icon={
@@ -126,7 +130,7 @@ export default function AdminStripeCheckDialog({
                               }`}
                         </p>
                         {!result.allMatch ? (
-                          <p className="text-sm mt-1">
+                          <p className="mt-1 text-sm">
                             Los precios de Stripe no se pueden editar: crea uno
                             nuevo en Stripe y pega su ID aquí antes de guardar.
                           </p>
@@ -134,36 +138,33 @@ export default function AdminStripeCheckDialog({
                       </div>
                     </div>
 
-                    <div className="overflow-hidden rounded-xl border border-dash-line">
+                    <div className={TABLE_WRAP_CLASS}>
                       <table className="w-full text-sm">
                         <thead>
-                          <tr className="text-left text-dash-muted bg-dash-surface-2 text-[12px] font-semibold uppercase tracking-[0.04em]">
-                            <th className="px-3 py-2 font-medium">Dato</th>
-                            <th className="px-3 py-2 font-medium">
-                              Vas a guardar
-                            </th>
-                            <th className="px-3 py-2 font-medium">En Stripe</th>
+                          <tr>
+                            <th className={TH_CLASS}>Dato</th>
+                            <th className={TH_CLASS}>Vas a guardar</th>
+                            <th className={TH_CLASS}>En Stripe</th>
                           </tr>
                         </thead>
                         <tbody>
                           {result.fields.map((f) => (
                             <tr
                               key={f.field}
-                              className="border-t border-dash-line"
+                              className={cn(ROW_CLASS, f.match ? null : "bg-tint-red")}
                             >
-                              <td className="px-3 py-2.5 text-dash-muted">
+                              <td className={cn(TD_CLASS, f.match ? "text-dash-muted" : "font-semibold text-tint-red-fg")}>
                                 {f.label}
                               </td>
-                              <td className="px-3 py-2.5 font-medium text-dash-ink break-all">
+                              <td className={cn(TD_CLASS, "break-all font-k-mono text-[0.8rem] font-medium text-dash-ink")}>
                                 {f.local ?? "—"}
                               </td>
-                              <td className="px-3 py-2.5">
+                              <td className={TD_CLASS}>
                                 <span
-                                  className={`inline-flex items-start gap-1.5 font-medium break-all ${
-                                    f.match
-                                      ? "text-dash-ink"
-                                      : "text-red-700 dark:text-red-400"
-                                  }`}
+                                  className={cn(
+                                    "inline-flex items-start gap-1.5 break-all font-k-mono text-[0.8rem] font-medium",
+                                    f.match ? "text-dash-ink" : "text-tint-red-fg",
+                                  )}
                                 >
                                   <HugeiconsIcon
                                     icon={
@@ -172,7 +173,7 @@ export default function AdminStripeCheckDialog({
                                         : CancelCircleIcon
                                     }
                                     size={16}
-                                    className="mt-0.5 shrink-0"
+                                    className={cn("mt-px shrink-0", f.match ? "text-tint-green-fg" : null)}
                                   />
                                   {f.stripe ?? "—"}
                                 </span>
@@ -183,11 +184,15 @@ export default function AdminStripeCheckDialog({
                       </table>
                     </div>
 
-                    <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-dash-muted">
+                    <div className="flex flex-wrap gap-x-4 gap-y-1 font-k-mono text-[0.72rem] text-dash-muted">
                       {result.productName ? (
                         <span>Producto: {result.productName}</span>
                       ) : null}
-                      <span>
+                      <span className="inline-flex items-center gap-1.5">
+                        <span
+                          aria-hidden
+                          className={cn("size-2 rounded-full", result.livemode ? TONE_FILL_CLASS.green : TONE_FILL_CLASS.amber)}
+                        />
                         Modo: {result.livemode ? "producción" : "pruebas"}
                       </span>
                       {result.subscriptionsCount != null ? (
@@ -201,7 +206,7 @@ export default function AdminStripeCheckDialog({
                     </div>
 
                     {!result.allMatch && result.subscriptionsCount ? (
-                      <p className="text-xs text-dash-muted">
+                      <p className="text-xs leading-relaxed text-dash-muted">
                         Quien ya está suscrito sigue pagando lo que dice Stripe,
                         no lo que guardes aquí. Guardar solo cambia lo que se
                         muestra y lo que se cobra a quien contrate de ahora en
@@ -212,28 +217,22 @@ export default function AdminStripeCheckDialog({
                 ) : null}
               </div>
 
-              <div className="px-4 sm:px-6 py-4 border-t border-dash-line flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
-                <button
-                  type="button"
-                  onClick={onClose}
-                  disabled={saving}
-                  className="h-11 rounded-full px-4 text-sm font-semibold border border-dash-line cursor-pointer disabled:opacity-60"
-                >
+              <div className={MODAL_FOOTER_CLASS}>
+                <AdminButton variant="outline" onClick={onClose} disabled={saving}>
                   {onConfirm ? "Cancelar" : "Cerrar"}
-                </button>
+                </AdminButton>
                 {onConfirm ? (
-                  <button
-                    type="button"
+                  <AdminButton
+                    variant="dark"
                     onClick={onConfirm}
                     disabled={loading || saving || blocked}
-                    className="h-11 rounded-full dash-grad-accent hover:shadow-dash-accent-lift text-white px-5 text-sm font-semibold disabled:opacity-60 cursor-pointer shadow-dash-accent"
                   >
                     {saving
                       ? "Guardando..."
                       : result?.allMatch
                         ? "Guardar plan"
                         : "Guardar de todas formas"}
-                  </button>
+                  </AdminButton>
                 ) : null}
               </div>
             </div>

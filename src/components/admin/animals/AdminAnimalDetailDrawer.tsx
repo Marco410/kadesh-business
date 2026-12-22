@@ -3,17 +3,34 @@
 import { useState } from "react";
 import { useLazyQuery, useMutation, useQuery } from "@apollo/client";
 import { sileo } from "sileo";
+import { HugeiconsIcon } from "@hugeicons/react";
+import {
+  Bone01Icon,
+  ChartHistogramIcon,
+  Comment01Icon,
+  EyeIcon,
+  Facebook01Icon,
+  FavouriteIcon,
+  Route01Icon,
+  UserCheck01Icon,
+  WhatsappIcon,
+} from "@hugeicons/core-free-icons";
 import { formatDateShort } from "kadesh/utils/format-date";
+import { cn } from "kadesh/utils/cn";
+import { TONE_FILL_CLASS } from "kadesh/components/app-shell/tones";
 import {
   AdminDefinitionList,
   AdminDrawer,
   AdminErrorState,
   AdminLoadingRows,
   AdminSectionCard,
+  AdminStatStrip,
   AdminStatTile,
   AdminStatusBadge,
+  adminButtonClass,
   formatPersonName,
 } from "../ui";
+import { INK_LINK_CLASS, MONO_META_CLASS, THUMB_CLASS, animalStatusTone } from "../pet/petStyles";
 import {
   ADMIN_ANIMAL_CHANNEL_POST_QUERY,
   ADMIN_ANIMAL_DETAIL_QUERY,
@@ -41,9 +58,9 @@ import {
 import { adminErrorText } from "../errors";
 import { useConfirm } from "kadesh/components/shared";
 
-const actionLink =
-  "inline-flex h-10 items-center justify-center rounded-full border border-dash-line px-4 text-sm font-semibold text-dash-ink transition-colors hover:border-orange-400";
-const dangerText = "text-xs font-medium text-red-700 hover:underline disabled:opacity-40 dark:text-red-400";
+const actionLink = adminButtonClass({ variant: "outline", size: "sm" });
+const dangerText =
+  "cursor-pointer rounded-sm text-xs font-semibold text-tint-red-fg underline-offset-2 hover:underline disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#a8561f] dark:focus-visible:outline-[#ffa366]";
 
 function personLabel(person: AdminPersonRef | null): string {
   if (!person) return "Sin sesión";
@@ -151,8 +168,9 @@ export default function AdminAnimalDetailDrawer({
               type="button"
               onClick={() => void onPublish(animal).then(() => refetch())}
               disabled={publishing}
-              className="inline-flex h-10 items-center justify-center rounded-full bg-[#1877F2] px-4 text-sm font-semibold text-white hover:bg-[#166FE5] disabled:opacity-50"
+              className={adminButtonClass({ variant: "dark", size: "sm" })}
             >
+              <HugeiconsIcon icon={Facebook01Icon} size={16} />
               {animal.facebookPublishedAt ? "Volver a publicar en Facebook" : "Publicar en Facebook"}
             </button>
             {/* Canal de WhatsApp: la API no publica en Canales; se copia y se pega a mano. */}
@@ -160,8 +178,9 @@ export default function AdminAnimalDetailDrawer({
               type="button"
               onClick={() => void copyForChannel()}
               disabled={loadingChannelPost}
-              className="inline-flex h-10 items-center justify-center rounded-full bg-[#25D366] px-4 text-sm font-semibold text-[#0b3d1f] hover:bg-[#1ebe5b] disabled:opacity-50"
+              className={actionLink}
             >
+              <HugeiconsIcon icon={WhatsappIcon} size={16} />
               {loadingChannelPost ? "Copiando…" : "Copiar para el canal"}
             </button>
             {animal.slug ? (
@@ -188,19 +207,35 @@ export default function AdminAnimalDetailDrawer({
             <div className="flex gap-2 overflow-x-auto pb-1">
               {detail.photos.map((url) => (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img key={url} src={url} alt="" className="h-32 w-32 shrink-0 rounded-xl object-cover" loading="lazy" />
+                <img key={url} src={url} alt="" className={cn(THUMB_CLASS, "size-32")} loading="lazy" />
               ))}
             </div>
           ) : null}
 
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            <AdminStatTile label="Vistas" value={detail.viewStats.total} hint={`${detail.viewStats.last7d} en 7 días`} />
-            <AdminStatTile label="Con sesión" value={detail.viewStats.signedIn} hint={`${detail.viewStats.anonymous} sin sesión`} />
-            <AdminStatTile label="Favoritos" value={animal.favorites} />
-            <AdminStatTile label="Comentarios" value={animal.comments} />
-          </div>
+          <AdminStatStrip columns="grid-cols-2 sm:grid-cols-4" inset>
+            <AdminStatTile
+              bare
+              icon={EyeIcon}
+              iconTone="blue"
+              label="Vistas"
+              value={detail.viewStats.total}
+              hint={`${detail.viewStats.last7d} en 7 días`}
+            />
+            <AdminStatTile
+              bare
+              icon={UserCheck01Icon}
+              iconTone="violet"
+              label="Con sesión"
+              value={detail.viewStats.signedIn}
+              hint={`${detail.viewStats.anonymous} sin sesión`}
+            />
+            <AdminStatTile bare icon={FavouriteIcon} iconTone="amber" label="Favoritos" value={animal.favorites} />
+            <AdminStatTile bare icon={Comment01Icon} iconTone="teal" label="Comentarios" value={animal.comments} />
+          </AdminStatStrip>
 
           <AdminSectionCard
+            icon={ChartHistogramIcon}
+            tone="blue"
             title="Vistas por día"
             description="Últimos 30 días, hora de CDMX."
             action={
@@ -219,7 +254,7 @@ export default function AdminAnimalDetailDrawer({
                 <span
                   key={day.day}
                   title={`${day.day}: ${day.count}`}
-                  className="flex-1 rounded-t bg-orange-400/80 dark:bg-orange-500/70"
+                  className={cn("flex-1 rounded-t-[3px]", TONE_FILL_CLASS.blue)}
                   style={{ height: `${Math.max(4, (day.count / maxDaily) * 100)}%`, opacity: day.count ? 1 : 0.25 }}
                 />
               ))}
@@ -231,7 +266,7 @@ export default function AdminAnimalDetailDrawer({
             ) : null}
           </AdminSectionCard>
 
-          <AdminSectionCard title="Datos">
+          <AdminSectionCard icon={Bone01Icon} tone="amber" title="Datos">
             <AdminDefinitionList
               columns={2}
               items={[
@@ -267,7 +302,7 @@ export default function AdminAnimalDetailDrawer({
                             href={facebookPostUrl(animal.facebookPostId)}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="text-orange-800 underline dark:text-orange-300"
+                            className={INK_LINK_CLASS}
                           >
                             ver post
                           </a>
@@ -290,44 +325,50 @@ export default function AdminAnimalDetailDrawer({
                 href={detail.sourceUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="mt-2 inline-block text-xs text-orange-800 underline dark:text-orange-300"
+                className={cn(INK_LINK_CLASS, "mt-2 inline-block text-xs")}
               >
                 Publicación original
               </a>
             ) : null}
           </AdminSectionCard>
 
-          <AdminSectionCard title="Etapas" description="La más reciente arriba.">
+          <AdminSectionCard icon={Route01Icon} tone="gray" title="Etapas" description="La más reciente arriba.">
             {detail.logs.length === 0 ? (
               <p className="text-sm text-dash-muted">Sin etapas.</p>
             ) : (
-              <ol className="flex flex-col gap-3">
+              <ol className="flex flex-col divide-y divide-dash-line">
                 {detail.logs.map((log) => (
-                  <li key={log.id} className="text-sm">
-                    <span className="font-medium text-dash-ink">
-                      {ANIMAL_STATUS_LABELS[log.status ?? ""] ?? log.status ?? "—"}
+                  <li key={log.id} className="flex gap-3 py-2.5 text-sm first:pt-0 last:pb-0">
+                    <span
+                      aria-hidden
+                      className={cn("mt-1.5 size-2 shrink-0 rounded-full", TONE_FILL_CLASS[animalStatusTone(log.status)])}
+                    />
+                    <span className="min-w-0">
+                      <span className="font-semibold text-dash-ink">
+                        {ANIMAL_STATUS_LABELS[log.status ?? ""] ?? log.status ?? "—"}
+                      </span>
+                      <span className={MONO_META_CLASS}> · {formatDateShort(log.createdAt)}</span>
+                      <span className="block text-xs text-dash-muted">
+                        {[log.address, log.city, log.state].filter(Boolean).join(", ")}
+                      </span>
+                      {log.notes ? <span className="block text-xs text-dash-muted">{log.notes}</span> : null}
                     </span>
-                    <span className="text-dash-faint"> · {formatDateShort(log.createdAt)}</span>
-                    <span className="block text-xs text-dash-muted">
-                      {[log.address, log.city, log.state].filter(Boolean).join(", ")}
-                    </span>
-                    {log.notes ? <span className="block text-xs text-dash-muted">{log.notes}</span> : null}
                   </li>
                 ))}
               </ol>
             )}
           </AdminSectionCard>
 
-          <AdminSectionCard title={`Comentarios (${detail.comments.length})`}>
+          <AdminSectionCard icon={Comment01Icon} tone="teal" title={`Comentarios (${detail.comments.length})`}>
             {detail.comments.length === 0 ? (
               <p className="text-sm text-dash-muted">Sin comentarios.</p>
             ) : (
-              <ul className="flex flex-col gap-3">
+              <ul className="flex flex-col divide-y divide-dash-line">
                 {detail.comments.map((comment) => (
-                  <li key={comment.id} className="flex items-start justify-between gap-3 text-sm">
+                  <li key={comment.id} className="flex items-start justify-between gap-3 py-2.5 text-sm first:pt-0 last:pb-0">
                     <span className="min-w-0">
-                      <span className="font-medium text-dash-ink">{personLabel(comment.user)}</span>
-                      <span className="text-xs text-dash-faint"> · {formatDateShort(comment.createdAt)}</span>
+                      <span className="font-semibold text-dash-ink">{personLabel(comment.user)}</span>
+                      <span className={MONO_META_CLASS}> · {formatDateShort(comment.createdAt)}</span>
                       <span className="block whitespace-pre-line text-dash-soft [overflow-wrap:anywhere]">
                         {comment.comment}
                       </span>
@@ -353,16 +394,16 @@ export default function AdminAnimalDetailDrawer({
             )}
           </AdminSectionCard>
 
-          <AdminSectionCard title={`Favoritos (${detail.favoritesList.length})`}>
+          <AdminSectionCard icon={FavouriteIcon} tone="amber" title={`Favoritos (${detail.favoritesList.length})`}>
             {detail.favoritesList.length === 0 ? (
               <p className="text-sm text-dash-muted">Nadie lo ha guardado.</p>
             ) : (
-              <ul className="flex flex-col gap-2">
+              <ul className="flex flex-col divide-y divide-dash-line">
                 {detail.favoritesList.map((favorite) => (
-                  <li key={favorite.id} className="flex items-center justify-between gap-3 text-sm">
+                  <li key={favorite.id} className="flex items-center justify-between gap-3 py-2 text-sm first:pt-0 last:pb-0">
                     <span>
                       <span className="text-dash-ink">{personLabel(favorite.user)}</span>
-                      <span className="text-xs text-dash-faint"> · {formatDateShort(favorite.createdAt)}</span>
+                      <span className={MONO_META_CLASS}> · {formatDateShort(favorite.createdAt)}</span>
                     </span>
                     <button
                       type="button"

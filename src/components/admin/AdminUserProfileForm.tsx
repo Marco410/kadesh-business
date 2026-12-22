@@ -12,7 +12,9 @@ import {
 import { ROLE_LABELS } from "./constants";
 import type { AdminUserDetail } from "./types";
 import AdminUserBlogSubscriptions from "./AdminUserBlogSubscriptions";
-import { AdminErrorState } from "./ui";
+import { META_CLASS } from "kadesh/components/profile/sales/clientesStyles";
+import { cn } from "kadesh/utils/cn";
+import { AdminButton, AdminErrorState, adminInputClass, adminLabelClass } from "./ui";
 import { adminErrorText } from "./errors";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -43,8 +45,7 @@ function sameIds(a: string[], b: string[]) {
   return a.length === b.length && a.every((id) => b.includes(id));
 }
 
-const inputClass =
-  "h-11 w-full rounded-xl border border-dash-line bg-dash-surface px-3 text-sm text-dash-ink";
+const inputClass = adminInputClass;
 
 /**
  * Datos, roles y suscripción al blog de una persona. Vive dentro del panel de la persona
@@ -153,13 +154,14 @@ export default function AdminUserProfileForm({ userId }: { userId: string }) {
           <AdminErrorState message="No se pudo cargar el usuario." />
         ) : !user || !draft ? (
           <div className="space-y-3" aria-hidden>
-            <div className="h-24 rounded-xl dash-shimmer" />
-            <div className="h-40 rounded-xl dash-shimmer" />
-            <div className="h-40 rounded-xl dash-shimmer" />
+            <div className="h-20 rounded-[14px] dash-shimmer" />
+            <div className="h-40 rounded-[16px] dash-shimmer" />
+            <div className="h-40 rounded-[16px] dash-shimmer" />
           </div>
         ) : (
           <>
-            <section className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            {/* Facts as one hairline strip with mono labels (not three gray boxes). */}
+            <section className="grid grid-cols-1 gap-px overflow-hidden rounded-[14px] border border-dash-line bg-dash-line sm:grid-cols-3">
               <InfoTile label="Empresa" value={user.company?.name ?? "Sin empresa"} />
               <InfoTile label="Alta" value={formatDateShort(user.createdAt, false)} />
               <InfoTile
@@ -169,7 +171,7 @@ export default function AdminUserProfileForm({ userId }: { userId: string }) {
             </section>
 
             <section>
-              <h4 className="text-sm font-semibold text-dash-ink mb-3">
+              <h4 className={cn(META_CLASS, "mb-3")}>
                 Datos del usuario
               </h4>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -226,13 +228,13 @@ export default function AdminUserProfileForm({ userId }: { userId: string }) {
                 </div>
               </div>
 
-              <label className="mt-3 flex items-center gap-3 min-h-11 cursor-pointer">
+              <label className="mt-3 flex min-h-11 cursor-pointer items-center gap-3">
                 <input
                   type="checkbox"
                   checked={draft.verified}
                   disabled={saving}
                   onChange={(e) => patch({ verified: e.target.checked })}
-                  className="h-4 w-4 accent-orange-500"
+                  className="h-4 w-4 accent-dash-ink"
                 />
                 <span className="text-sm text-dash-ink">
                   Cuenta verificada
@@ -241,7 +243,7 @@ export default function AdminUserProfileForm({ userId }: { userId: string }) {
             </section>
 
             <section>
-              <h4 className="text-sm font-semibold text-dash-ink">
+              <h4 className={META_CLASS}>
                 Roles
               </h4>
               <p className="text-xs text-dash-muted mt-1 mb-3">
@@ -249,16 +251,22 @@ export default function AdminUserProfileForm({ userId }: { userId: string }) {
               </p>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 {roleOptions.map((role) => (
+                  // Selected role: ink border + surface-2 (selection in ink, never orange).
                   <label
                     key={role.id}
-                    className="flex items-center gap-3 rounded-xl border border-dash-line bg-dash-surface-2 px-3 py-3 cursor-pointer min-h-11"
+                    className={cn(
+                      "flex min-h-11 cursor-pointer items-center gap-3 rounded-[14px] border px-3.5 py-3 transition-colors",
+                      draft.roleIds.includes(role.id)
+                        ? "border-dash-ink bg-dash-surface-2"
+                        : "border-dash-line bg-dash-surface hover:border-dash-line-strong",
+                    )}
                   >
                     <input
                       type="checkbox"
                       checked={draft.roleIds.includes(role.id)}
                       disabled={saving}
                       onChange={() => toggleRole(role.id)}
-                      className="h-4 w-4 accent-orange-500"
+                      className="h-4 w-4 accent-dash-ink"
                     />
                     <span className="text-sm font-medium text-dash-ink">
                       {ROLE_LABELS[role.name] ?? role.name}
@@ -269,22 +277,13 @@ export default function AdminUserProfileForm({ userId }: { userId: string }) {
             </section>
 
             <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
-              <button
-                type="button"
-                disabled={!hasChanges || saving}
-                onClick={() => setEdits({})}
-                className="h-11 rounded-full px-4 text-sm font-semibold border border-dash-line cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
-              >
+              <AdminButton variant="outline" disabled={!hasChanges || saving} onClick={() => setEdits({})}>
                 Descartar cambios
-              </button>
-              <button
-                type="button"
-                disabled={!canSave}
-                onClick={handleSave}
-                className="h-11 rounded-full dash-grad-accent hover:shadow-dash-accent-lift text-white px-5 text-sm font-semibold disabled:opacity-60 cursor-pointer disabled:cursor-not-allowed shadow-dash-accent"
-              >
+              </AdminButton>
+              {/* Ink, not orange: the top bar «Nuevo» is this screen's one orange action. */}
+              <AdminButton variant="dark" disabled={!canSave} onClick={handleSave}>
                 {saving ? "Guardando..." : "Guardar usuario"}
-              </button>
+              </AdminButton>
             </div>
 
             <div className="border-t border-dash-line pt-6 pb-2">
@@ -302,9 +301,9 @@ export default function AdminUserProfileForm({ userId }: { userId: string }) {
 
 function InfoTile({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-xl bg-dash-surface-2 p-3">
-      <p className="text-xs text-dash-muted">{label}</p>
-      <p className="mt-1 text-sm font-semibold text-dash-ink break-words">
+    <div className="min-w-0 bg-dash-surface px-4 py-3">
+      <p className={META_CLASS}>{label}</p>
+      <p className="mt-1 break-words font-k-display text-[15px] font-semibold tracking-[-0.01em] text-dash-ink">
         {value}
       </p>
     </div>
@@ -322,12 +321,12 @@ function Field({
 }) {
   return (
     <label className="block">
-      <span className="block text-xs font-medium text-dash-muted mb-1">
+      <span className={adminLabelClass}>
         {label}
       </span>
       {children}
       {error ? (
-        <span className="block text-xs text-red-600 dark:text-red-400 mt-1">
+        <span className="mt-1 block text-xs font-medium text-tint-red-fg">
           {error}
         </span>
       ) : null}

@@ -1,6 +1,7 @@
 "use client";
 
 import { useQuery } from "@apollo/client";
+import { HeartCheckIcon } from "@hugeicons/core-free-icons";
 import { cn } from "kadesh/utils/cn";
 import { HEALTH_COMPONENTS } from "../constants";
 import { AdminSectionCard } from "../ui";
@@ -25,6 +26,8 @@ export default function CompanyHealthCard({ companyId }: { companyId: string }) 
       title="Salud"
       description={`Últimas ${result.windowDays / 7} semanas. Riesgo de baja y oportunidad de venta salen de aquí.`}
       help={HELP.healthScore}
+      icon={HeartCheckIcon}
+      tone="teal"
       action={<HealthBadge score={health.score} label={health.label} showLabel />}
     >
       <div className="flex flex-col gap-3">
@@ -49,7 +52,7 @@ export default function CompanyHealthCard({ companyId }: { companyId: string }) 
                   <div
                     className={cn(
                       "h-full rounded-full",
-                      ratio >= 0.7 ? "bg-emerald-500" : ratio >= 0.4 ? "bg-amber-500" : "bg-red-500",
+                      ratio >= 0.7 ? "bg-tint-green-fg" : ratio >= 0.4 ? "bg-tint-amber-fg" : "bg-tint-red-fg",
                     )}
                     style={{ width: `${Math.max(ratio * 100, points > 0 ? 6 : 0)}%` }}
                   />

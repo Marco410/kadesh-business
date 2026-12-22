@@ -562,3 +562,231 @@ Decisiones:
 - **Planes: los renglones iguales en todos los planes visibles se editan una vez** («Lo que incluyen todos») y se guardan en lote en todos. Los propios se guardan también en el plan del mismo tamaño con otra frecuencia. Si se editaran uno por uno, el POS dejaría de reconocerlos como compartidos (los compara por texto).
 - **Planes: son solo texto.** Los límites reales salen de `POS_TIER_LIMITS` en kadesh-back. Además, `pnpm pos:sync-plan-features --apply` reescribe los renglones con la lista del script: si se editan aquí, hay que actualizar el script o no volver a correrlo.
 - **Carga de Planes**: una petición (hasta 50 planes; hoy son 6) y un conteo al abrir el editor.
+
+## Capa de color (2026-12-22)
+
+Operaciones se veía en blanco y negro. Cada opción del menú (`ADMIN_NAV_GROUPS` en `constants.ts`) lleva ahora un `tone`: en el menú lateral solo el ícono toma ese color (cuadro blanco en claro y negro en oscuro, la misma regla que el panel de clientes), y el encabezado de la vista muestra el cuadro teñido junto al título (`AppPageHeader` con `icon` y `tone`, opcionales). Los tonos siguen el significado y repiten los del panel de clientes donde coinciden:
+
+- General: Inicio gris, Actividad azul, Errores rojo, Seguridad ámbar, Analítica verde azulado.
+- Clientes: Empresas azul, Personas violeta, Planes ámbar.
+- Contenido: Blog naranja tenue, Correos azul, Novedades violeta.
+- Kadesh Pet: Resumen gris, Animales ámbar, Veterinarias verde azulado, Servicios azul, Eventos rojo, Espacios de rescate verde, Avisos violeta, Alertas de zona rojo, Tienda verde, Anuncios naranja tenue.
+- Kadesh POS: Resumen gris, Negocios verde, Planes ámbar, Actividad azul.
+
+Solo presentación: no cambia ninguna consulta. El contenido de cada vista sigue en v1 hasta su propio paso.
+
+## Rediseño v2: Inicio y Analítica (2026-12-22)
+
+Inicio (`AdminOverview.tsx`) y todas las vistas de Analítica (`analytics/`) pasan al lenguaje v2 con la capa de color. Solo presentación: las mismas consultas, variables, `fetchPolicy`, conteo de peticiones, rutas, eventos y textos (se verificó con GraphQL simulado: cada vista hace las mismas operaciones, una vez cada una, que antes del cambio).
+
+**Por qué.** Estas vistas seguían en v1: tarjeta KPI oscura con degradado café/negro («Empresas activas»), tarjeta durazno con degradado («MRR estimado»), halo naranja en el saludo, cuadros grises en «Esperan revisión» y en «Requiere atención», guía de lectura sobre fondo naranja y gráficas con degradado. En v2 no hay degradados (solo el violeta→azul de Kadesh AI) y el color tiene que significar algo.
+
+### Cómo se ve ahora
+
+- **Saludo:** tarjeta lisa (borde fino, 20 px, sin halo) con el saludo en Inter Tight. «Buscar cliente» en píldora de tinta y «Kadesh Pet» en píldora con borde. Ninguno va en naranja fuerte: en Operaciones el «Nuevo» de la barra superior ya es la acción naranja de la pantalla, y la regla es una por pantalla.
+- **Esperan revisión:** tira de 3 celdas (Fichas Pet, Servicios, Pruebas por vencer) con cuadro de 26 px y cifra en Inter Tight: **ámbar** si hay algo pendiente, **verde** con palomita si está en cero, gris mientras carga.
+- **Requiere atención:** lista con líneas finas (no cajas grises); cada fila con su cuadro teñido por gravedad: alta **rojo**, media **ámbar**, baja **gris**. El «todo en orden» va en verde.
+- **KPIs:** dos tiras con borde (no 8 tarjetas sueltas), 2 columnas en teléfono y 4 desde `xl`. Cada cifra con su cuadro teñido por significado: Empresas activas **azul** (es la que manda: cifra más grande, no más oscura), MRR **verde**, Registros **violeta**, Extracciones **naranja tenue**, En prueba **ámbar**, Pagos con problema **rojo**, Con acceso **verde azulado**, Créditos **naranja tenue**. La cifra se tiñe de ámbar/rojo cuando hay pruebas por vencer, extracciones con error o pagos con problema (la misma regla de `tone` de antes).
+- **Tarjetas de abajo:** título mono con cuadro de 22 px: Actividad reciente azul, Ahorro en búsquedas verde (cifra y barra en verde, la parte nueva rayada en naranja tenue), Reclamos por revisar verde azulado (tono de Veterinarias), Servicios por aprobar azul (tono de Servicios). Filas en lista con líneas, no en cajas grises. «Ver toda/todas» en enlace discreto, ya no naranja.
+- **Analítica:** el selector de vistas es una pista con borde y la opción activa en píldora de **tinta**. «Cómo leer esta vista» va en una tarjeta lisa con cuadro de información verde azulado (tono de Analítica). Cada vista:
+  - **Salud:** tira de 5 celdas que filtran (Sana verde, Por observar ámbar, En riesgo rojo, Riesgo de baja rojo, Oportunidad de venta verde); la celda activa se marca con fondo y raya de tinta (`aria-pressed`). Tabla con encabezado mono y avatar de iniciales por empresa (`DashAvatar tone="person"`, tono estable por id). Partes de la salud en verde/ámbar/rojo de la capa.
+  - **Ventas:** Cierre (verde), Primer contacto (azul) y WhatsApp (verde) como tarjetas con una tira adentro; Etapas del pipeline (violeta) y Por empresa (azul) en tablas estilo Clientes; los estancados en píldora ámbar.
+  - **Activación:** barra de cada paso en el tono de su tema: registro verde azulado, perfil gris, extracción naranja tenue, contacto azul, cotización **violeta** (no ámbar: junto a la de extracción se leían igual), pagó verde.
+  - **Retención:** el mapa de calor sigue en naranja (el texto de la guía dice «si el naranja se apaga») pero ahora es el naranja de marca `#f7945e` en 5 pasos planos, con texto de tinta.
+  - **Uso:** tira de 6 (personas violeta, «qué tanto vuelven» verde azulado, empresas azul); barras por día en verde azulado con el pico sólido (`ColumnBars flat` con `barClass`/`peakClass`); adopción de módulos de 60 % o más en píldora verde; secciones más abiertas en barras verde azulado (`HBarList flat`).
+  - **Demanda:** tira (extracciones naranja tenue, pocos resultados ámbar); el enlace al mapa en el color de texto de acento.
+  - **Adquisición:** tira (registradas violeta, con origen verde azulado, pagaron verde); tablas estilo Clientes.
+- **Nivel de salud** (`HEALTH_LEVEL_CLASSES`/`HEALTH_LEVEL_TONE` en `constants.ts`): `healthy` verde, `watch` ámbar, `risk` rojo; cualquier otro valor cae en gris. El back solo manda esos tres niveles; «Sin uso» (`inactive`) es una tendencia, no un nivel, y se pinta en gris. Señales: riesgo de baja rojo, oportunidad de venta verde. Tendencia: subiendo verde, bajando rojo, el resto gris.
+- Las tablas de Analítica comparten `analytics/analyticsStyles.ts` (marco de 14 px que hace scroll dentro de su tarjeta, nunca la página).
+
+### Primitivas de `ui.tsx` que cambiaron
+
+Misma API (mismos props y valores por defecto); lo nuevo es opcional.
+
+- `surfaceClass`: 20 px, borde fino, **sin sombra** (antes 24 px con sombra). Lo usan casi todas las vistas.
+- `AdminSectionCard`: título mono en mayúsculas; nuevos `icon` + `tone` (cuadro de 22 px).
+- `AdminStatTile`: celda con borde, etiqueta mono y cifra en Inter Tight, sin sombra. `variant="dark"` ya no es tarjeta oscura con degradado: es la cifra que manda, en más grande. `variant="tint"` se ve como `default`. `tone` tiñe la cifra con los tintes. Nuevos: `iconTone` (cuadro de 26 px, gris si falta), `bare` (para ir en una tira) y `selected` (filtro activo). Los valores de texto largos (dinero) bajan un tamaño en teléfono; el espacio para la ⓘ queda solo en la fila de la etiqueta.
+- **Nuevo** `AdminStatStrip`: tira con borde y celdas separadas por líneas, con cualquier número de celdas; `inset` para ir dentro de una tarjeta (14 px).
+- `AdminSegmented`: pista con borde y opción activa en tinta (antes píldora blanca sobre pista gris).
+- `AdminTabBar`: subrayado en tinta (antes naranja).
+- `AdminFilterChips`, paginación, botón de cerrar: anillo de foco v2 (sin naranja).
+- `AdminStatusBadge`: los tonos `neutral/ok/warning/danger/accent` usan los tintes (gris, verde, ámbar, rojo, naranja tenue). Un `className` propio sigue ganando.
+- `AdminButton`/`adminButtonClass`: `primary` es naranja sólido `#f7945e` con texto de tinta (antes degradado con texto blanco, que no pasa AA); `outline` con borde de 1.5 px que se oscurece en tinta; todos en Inter Tight.
+- `AdminEmptyState` (cuadro gris de la capa, título Inter Tight), `AdminErrorState` (tinte rojo, 20 px), `AdminLoadingRows`.
+- `AdminProgressBar`: rellenos sólidos (naranja tenue, ámbar cerca del tope, rojo al tope) sin degradado.
+- `AdminAvatar`: iniciales en el tono estable de la persona (`personTone`), sin degradado naranja.
+- `adminTheadClass` (encabezado mono sobre surface-2), `adminThClass`, `adminRowClass` (hover neutro); `adminInputClass` y `AdminSearchInput` con foco en tinta.
+
+**Efecto en las demás vistas.** Al usar estas piezas, el resto de Operaciones queda a medio camino de v2 (tarjetas sin sombra de 20 px, títulos mono, KPIs sin degradado, botón principal sólido). Se revisaron Empresas, Errores, Kadesh Pet → Resumen, Kadesh POS → Resumen y Planes a 1440 y 390: nada roto ni ilegible. Su propio paso (tonos de sus KPIs, tablas, filas) sigue pendiente.
+
+## Rediseño v2: Empresas y Personas (2026-12-22)
+
+Empresas (`?tab=clientes`), Personas (`&vista=personas`) y sus vistas 360 (`&empresa=<id>`, `&usuario=<id>`) pasan al lenguaje v2 con la capa de color, igual que Inicio y Analítica. **Solo presentación:** mismas consultas, variables, `take`, `fetchPolicy`, rutas, permisos, flujo de «entrar como», eventos y textos. Se verificó con GraphQL simulado (todas las mutaciones bloqueadas): cada vista y cada pestaña hace las mismas operaciones, una vez cada una, que antes del cambio; sin scroll horizontal de página a 1440 ni a 390.
+
+**Por qué.** Estas vistas seguían en v1: tablas con encabezado gris en mayúsculas, enlaces y hovers naranjas, el botón «Ajustar plan» y «Guardar nota» con degradado naranja, la persona en foco con borde naranja, alertas en cajas de color y botones de riesgo mezclados con los de uso diario. En v2 el color significa algo y el naranja fuerte es una sola acción por pantalla (el «Nuevo» de la barra superior).
+
+### Cómo se ve ahora
+
+- **Listas (Empresas y Personas):** tabla estilo Clientes/Analítica (`analytics/analyticsStyles.ts`: encabezado mono sobre surface-2, filas con línea fina, hover neutro). Cada empresa lleva su avatar de iniciales en tono estable por id (`DashAvatar tone="person"`) y cada persona el suyo (`AdminAvatar`, `personTone`); nombre en Inter Tight, correo y fechas en mono. Plan en píldora gris; estado de la suscripción en píldora teñida. Los filtros de estado llevan un punto del mismo color que la píldora y la cuenta aparte (prop `count` de `AdminFilterChips`). En teléfono, tarjetas compactas (avatar, nombre, píldoras, barra de créditos, una línea de meta).
+- **Colores de estado de la suscripción** (`SUBSCRIPTION_STATUS_TONE` en `clients/clientsStyles.ts`; lo usa `SubscriptionStatusBadge`, que también pinta Analítica → Salud): `active` verde, `trialing` azul, `past_due` y `unpaid` rojo, `cancelled`/`canceled` gris, `incomplete`/`incomplete_expired` ámbar, sin plan o desconocido gris. `SUBSCRIPTION_STATUS_CLASSES` de `constans.ts` no se tocó (lo usa el panel del cliente).
+- **Roles:** píldora gris; el equipo de Kadesh (`admin`) en violeta (tono de Personas) para que se distinga.
+- **360 de empresa, columna fija:** avatar grande de iniciales, nombre en Inter Tight, «Cliente desde» en mono, píldoras de plan y estado (y «Acceso suspendido» en rojo). Créditos del mes en un recuadro con la cifra grande y la barra naranja tenue. «Ajustar plan» en píldora de **tinta**; «Enviar correo» y «Extender prueba» con borde. Equipo: la persona en foco se marca con anillo de tinta (antes naranja). Enlaces («Ver en Stripe», «Ver más datos») en tinta.
+- **Zona de control (empresa):** tarjeta propia debajo de la ficha, con cuadro rojo de escudo. «Suspender acceso» y «Cerrar sesiones del equipo» en píldoras con borde y **texto rojo**; «Transferir propiedad» y «Reactivar acceso» con borde normal. En el panel de confirmación: suspender en rojo sólido, lo demás en tinta.
+- **Persona en foco:** borde de tinta de 1.5 px, etiqueta «En foco» con cuadro violeta, avatar de 48 px, «Editar persona» en tinta y «Ver su actividad» con borde. Los accesos fallidos en rojo.
+- **Resumen:** Alertas como lista con líneas y cuadro por gravedad (rojo/ámbar; verde si todo está en orden). «Uso en los últimos N días» y «Cómo usan el panel» son tiras (`AdminStatStrip inset`) con cuadro teñido por cifra: Leads azul, Extracciones naranja tenue, Créditos naranja tenue, IA violeta, Actividades CRM azul, Cotizaciones ámbar, WhatsApp verde, Equipo activo verde azulado; Tiempo activo verde azulado, Personas violeta, Clics en mejorar plan verde, Exportaciones gris. Tendencia con barras verde azulado (pico sólido) y tabla de comparación estilo Analítica (Arriba verde, Abajo ámbar, igual gris). Pipeline con `PipelineBars variant="tinted"` (las píldoras de etapa del panel del cliente). Créditos por semana en naranja tenue. Cada tarjeta con su cuadro de 22 px.
+- **CRM:** Leads con la píldora de etapa del panel del cliente (`PipelineStatusDot variant="pill"`, `PIPELINE_STATUS_TONE`), vendedor con avatar, teléfono en mono y fuente teñida (Google Maps azul, INEGI verde azulado, `leadSourceToneClass`). Pipeline: tira de 4 (azul, azul, ganados verde, perdidos rojo). Cotizaciones: tira por estado con el tono de `QUOTATION_STATUS_TONE` y `QuotationStatusPill` en la tabla; `company/format.ts` → `quotationStatusClass` ahora devuelve el tinte de ese mismo mapa (antes `QUOTATION_STATUS_COLORS`). Seguimiento: listas con líneas y cuadro con el tono de `EVENT_TONES` (actividad naranja tenue, seguimiento verde azulado, tarea ámbar, propuesta azul); seguimiento vencido en rojo; propuesta aceptada/comprada en verde, rechazada en rojo. Espacios: tarjeta con cuadro azul, miembros con avatar y contadores en una tira con líneas.
+- **Consumo:** Créditos por mes en lista con líneas; movimientos con gasto en rojo y altas en verde. Extracciones: tira (extracciones naranja tenue, nuevos azul, desde la base verde azulado, ahorro verde) y las corridas fallidas con un velo rojo. IA: tira (llamadas violeta, créditos naranja tenue, con error rojo) y barras por función en violeta.
+- **Plan y pagos:** suscripción vigente con cuadro verde, precio/periodo/créditos en un recuadro con etiquetas mono, módulos incluidos en verde. Historial gris, intentos de pago ámbar (OK verde, Falló rojo), cobros verde con estado teñido (cobrado verde, rechazado rojo, reembolsado ámbar, pendiente/en proceso azul, cancelado gris), tarjetas azul, comisiones verde azulado (ganada verde, pendiente ámbar, pagada verde azulado). «Cancelar ahora» en píldora con texto rojo.
+- **Equipo:** tabla estilo Clientes con cifras en Inter Tight alineadas a la derecha; la fila en foco con fondo y raya de tinta a la izquierda. Historial de accesos: lista con cuadro verde azulado (acceso) o rojo (fallido), IP y navegador en mono.
+- **Notas:** «Guardar nota» en tinta (antes degradado naranja). Las notas son una lista con líneas dentro de una tarjeta; las fijadas con cuadro ámbar de chincheta (antes borde naranja).
+- **Diálogos** (extender prueba, acceso de la cuenta, detalle del lead, conversación con la IA): `AdminDrawer` (hoja inferior en teléfono) con campos `adminInputClass`/`adminSelectClass`/`adminTextareaClass` y botones `AdminButton` (tinta para confirmar, rojo solo para suspender o anonimizar).
+- **Ficha de persona sin empresa:** avatar de 64 px, nombre en Inter Tight, correo en mono, datos en un recuadro con etiquetas mono. Dispositivos con cuadro azul por equipo e IP en mono; «IP de muchas cuentas» en ámbar. Control: cada acción es una tarjeta con su cuadro (ver como violeta, exportar verde azulado); debajo de «Zona de control» van suspender (texto rojo), cerrar sesiones (texto rojo) y anonimizar (borde rojo y botón rojo sólido, es irreversible). «Ver como» en tinta.
+
+### Piezas nuevas
+
+- `clients/clientsStyles.ts`: tonos de suscripción, pago y comisión, y clases compartidas (etiqueta mono, lista con líneas, enlace en tinta, nombre clicable, meta mono, tarjeta de la lista en teléfono).
+- `ui.tsx` → `AdminButton`/`adminButtonClass`: nueva variante opcional **`danger-outline`** (píldora con borde y texto rojo, para acciones de riesgo reversibles). La API y los valores por defecto no cambian.
+
+### Lo que sigue en v1
+
+- **Integraciones** (`company/sections/CompanyIntegrations.tsx`) no se tocó: es trabajo en curso. `CompanyServices.tsx` (la tarjeta que monta) sí cambió de tonos (Activo verde, Sin referencia ámbar, Apagado gris; «Guardar» en tinta).
+- Piezas compartidas con otras vistas de Operaciones que se ven dentro del 360 y no se migraron en este paso: la línea de tiempo de Actividad (`activity/ActivityTimeline`), el formulario de perfil de la persona (`AdminUserProfileForm`), el editor de suscripción (`AdminSubscriptionEditor`) y el botón de bloquear IP (`security/BlockIpButton`). Ya migraron en «Rediseño v2: Actividad, Errores y Seguridad».
+
+- **Estados de Stripe sin traducir.** `incomplete`, `incomplete_expired` y `paused` no tienen opción de filtro, así que la píldora mostraba la palabra en inglés. Ahora dicen «Pago incompleto», «Pago expirado» y «Pausada» (`EXTRA_STATUS_LABELS` en `AdminCompaniesList.tsx`).
+
+## Rediseño v2: Actividad, Errores y Seguridad (2026-12-22)
+
+Actividad (`?tab=actividad`), Errores (`?tab=errores`) y Seguridad (`?tab=seguridad`) pasan al lenguaje v2 con la capa de color, junto con las piezas que se ven dentro de los 360 y seguían en v1: la línea de tiempo (`activity/ActivityTimeline`, también en Inicio, el Resumen y la pestaña Actividad del 360 de empresa, la actividad de una persona y el detalle de un error), el botón de bloquear IP, el formulario de perfil de la persona (`AdminUserProfileForm`, con su bloque de suscripción al blog `AdminUserBlogSubscriptions`) y el editor de suscripción (`AdminSubscriptionEditor`). **Solo presentación:** mismas consultas, variables, `take`, `fetchPolicy`, mutaciones, rutas, eventos y textos. Se verificó con GraphQL simulado (todas las mutaciones bloqueadas, nada se envió): cada vista hace las mismas operaciones, una vez cada una, que antes del cambio; sin scroll horizontal de página a 1440 ni a 390; `pnpm check:tours` OK.
+
+**Por qué.** Estas vistas seguían en v1: íconos de evento con colores de Tailwind sueltos (sky, indigo, rose…), enlaces y hovers naranjas, la píldora de app en naranja/ámbar/celeste sin relación con el producto, la tabla de errores sin resumen, «Marcar resuelto» y «Guardar» con el naranja (o su degradado), casillas naranjas, cuadros grises por todos lados y el título de la vista repetido (el encabezado de la página ya lo muestra).
+
+### Cómo se ve ahora
+
+- **Encabezado:** se quitó el `h2` repetido («Actividad», «Errores», «Seguridad»); queda la línea que explica la vista, con el mismo texto.
+- **Filtros (Actividad, Errores y la pestaña Actividad del 360):** píldoras con la activa en tinta y un **punto del color de cada familia** (y de cada producto y de «Con error»). La IP filtrada va en píldora de tinta con la IP en mono.
+- **Línea de tiempo:** lista con líneas finas agrupada por día; el día en mono mayúsculas con línea debajo (fijo arriba al hacer scroll, sin desenfoque). Cada evento con un **cuadro de 32 px** teñido por familia, hora en mono a la derecha, nombre de persona/empresa en tinta con subrayado al pasar (ya no naranja), IP en mono y la píldora de producto. Un evento fallido lleva el cuadro rojo con alerta y la píldora roja «Error». Al expandir: los datos van en un recuadro con etiquetas mono; la **pila de error** va en mono sobre surface-2, en su propio recuadro con scroll (máx. 16 rem de alto, el scroll horizontal no llega a la página); el contexto (app, pantalla, sistema, IP) igual, con «Ver todo de esta IP» en tinta y el user agent en mono. «Cargar más» sigue siendo la píldora con borde.
+- **Colores por familia** (`activity/activityStyles.ts` → `ACTIVITY_TYPE_STYLE`, fuente única para el cuadro y el punto del filtro): accesos **verde azulado**, extracción **naranja tenue**, CRM **azul**, equipo **violeta** (tono de Personas; el verde azulado ya era de accesos), IA **violeta**, créditos **naranja tenue**, pagos **verde**, WhatsApp **verde**, calendario **ámbar** (tareas), Kadesh **gris**, navegación **gris**, errores **rojo**, Kadesh Pet **azul** (su producto), seguridad **ámbar** (tono de la vista). Son los mismos significados que Inicio y el Resumen del 360; Inicio no tenía mapa propio, usa esta misma línea de tiempo.
+- **Producto** (`ACTIVITY_APP_TONE`): Negocios **naranja tenue**, Kadesh Pet **azul** (web y app móvil, es el mismo producto; la etiqueta las distingue), Kadesh POS y cualquier otro **gris** hasta que tenga su acento.
+- **Errores:** tira de 4 celdas sobre la lista: **Abiertos** rojo (`openCount` del periodo, el mismo dato que ya decía el texto), **Nuevos (24 h)** azul, **Reabiertos** ámbar y **Veces** gris; las tres últimas se cuentan de las filas ya cargadas (no hay petición nueva) y lo dicen («En esta lista»). Tabla estilo Analítica (encabezado mono sobre surface-2, filas con línea fina, hover neutro): cuadro de 32 px por origen como señal de gravedad (servidor, pantalla caída y error de código **rojo**; conexión y pantalla que no cargó **ámbar**; aviso de baja prioridad **gris**; gris en todos los que no están abiertos), mensaje en mono, cifras en Inter Tight. Estado en píldora: abierto **rojo**, reabierto **ámbar**, resuelto **verde**, ignorado **gris** (`ERROR_STATUS_TONE`; también en los puntos del filtro).
+- **Detalle de un error** (`ErrorIssueDrawer`, panel lateral; hoja inferior a todo lo ancho en teléfono): cuadro de origen, píldoras de estado y producto, Veces y Personas en Inter Tight, los datos en un recuadro surface-2 con etiquetas mono (operación y código en mono), sistemas y navegadores con barra plana gris relativa al más común, nota en surface-2. Acciones: **«Marcar resuelto» en tinta**, «Ignorar» con borde, «Reabrir» discreto; nada en naranja fuerte. «Últimas veces» es la misma línea de tiempo.
+- **Seguridad:** tira de 3 (límites rebasados **ámbar**, IPs con varias cuentas nuevas **violeta**, IPs bloqueadas **rojo**; una por fila en teléfono). Cada bloque es una tarjeta con su cuadro (los mismos tonos) y tabla v2 que hace scroll dentro de la tarjeta. IPs en mono, enlace en tinta a Actividad; «Bloqueada» en píldora roja, la regla del límite en píldora ámbar, cifras en Inter Tight. IPs bloqueadas: campo para bloquear a mano (IP en mono), lista con líneas y cuadro rojo (gris si venció, con píldora «Vencido»), fechas en mono.
+- **Bloquear / desbloquear IP** (`BlockIpButton`, también en Dispositivos de una persona y en el contexto de un evento): «Bloquear IP» ahora es **`danger-outline`** por defecto (píldora con borde y texto rojo; antes `danger-ghost`) y «Desbloquear» con borde. En el diálogo, «Bloquear» sigue en rojo sólido y el aviso de confirmación en tinte ámbar.
+- **Perfil de una persona:** Empresa / Alta / Último acceso en una tira con líneas y etiquetas mono (no tres cuadros grises); títulos mono; campos `adminInputClass`/`adminLabelClass`; casillas en tinta; el rol elegido con borde de tinta y fondo surface-2. «Guardar usuario» en **tinta** y «Descartar cambios» con borde: el «Nuevo» de la barra superior ya es el naranja de la pantalla. Suscripción al blog: tarjeta con borde, estado Activa verde / Pausada ámbar / Sin suscripción gris, botón con borde (antes degradado naranja).
+- **Ajustar plan** (`AdminSubscriptionEditor`): ahora usa `AdminModal` (hoja inferior en teléfono, cierra con Esc, pie fijo con los botones) en vez de su modal hecho a mano. Plan / Estado / Periodo en tira con etiquetas mono, estado con el tinte de `subscriptionStatusTone` (antes `SUBSCRIPTION_STATUS_CLASSES`), créditos del mes en `AdminStatStrip inset`, créditos rápidos que se marcan en tinta al elegirlos, módulos con la misma selección en tinta que los roles. «Guardar cambios» en **tinta**, «Cancelar» con borde.
+
+### Piezas nuevas
+
+- `activity/activityStyles.ts`: tonos de familia, producto, estado y origen de error; opciones de filtro con punto (`ACTIVITY_TYPE_FILTER_OPTIONS`, `ACTIVITY_APP_FILTER_OPTIONS`, `ACTIVITY_STATUS_FILTER_OPTIONS`, mismos valores y textos que `constants.ts`); píldora chica (`toneChip`) y bloque de código (`CODE_BLOCK_CLASS`).
+- `app-errors/ErrorStatusPill.tsx`: la píldora de estado que comparten la tabla y el detalle.
+- `ui.tsx` **no cambió**: todo se armó con las primitivas que ya había (`AdminStatStrip`, `AdminStatTile bare`, `AdminSectionCard icon/tone`, `AdminButton dark/outline/danger-outline`, `AdminModal`, `AdminDrawer`).
+
+### Arreglos de paso
+
+- **Scroll horizontal en Seguridad (teléfono).** La página se desbordaba 122 px a 390: el encabezado oculto «Acciones» (`sr-only`, posición absoluta) escapaba del contenedor con scroll de la tabla. Los marcos de las tablas de Seguridad y Errores llevan ahora `relative`.
+
+### Lo que queda
+
+- Los «Nuevos», «Reabiertos» y «Veces» de Errores cuentan solo las filas cargadas (hasta 100, las del filtro actual). Un conteo real del periodo necesita campos nuevos en `adminErrorIssues` (kadesh-back); no se agregaron para no cambiar la consulta. Por la misma razón no hay celda de «Resueltos»: con el filtro por omisión (Abiertos) siempre diría 0.
+- No hay serie por día de errores; la barra de sistemas del detalle es la única gráfica.
+
+
+- **«Nuevo» en teléfono.** El botón redondo de la barra superior pedía `size-10 px-0` sobre el tamaño `sm` (`px-4`); como `cn` no resuelve conflictos, ganaba `px-4` y el «+» quedaba aplastado en 8 px. Ahora usa el tamaño `icon-sm` y solo agrega el padding desde `md`.
+
+## Rediseño v2: Planes, Contenido y Novedades (2026-12-22)
+
+Planes (`?tab=planes`, catálogo y `&vista=modulos`), Contenido → Blog (`?tab=contenido`, con Categorías y Etiquetas) y Correos (`&vista=correos`), y Novedades (`?tab=novedades`) pasan al lenguaje v2 con la capa de color. **Solo presentación:** mismas consultas, variables, `take`, `fetchPolicy`, mutaciones, reglas de Stripe, el guardado en lote de los módulos, rutas, eventos y textos. Se verificó con GraphQL simulado (todas las mutaciones bloqueadas; nada se guardó, publicó ni envió): cada vista y cada editor hace las mismas operaciones, una vez cada una, que antes del cambio; sin scroll horizontal de página a 1440 ni a 390.
+
+**Por qué.** Estas vistas seguían en v1: «Nuevo artículo», «Nueva novedad», «Guardar plan», «Guardar en todos los planes», «Agregar categoría/etiqueta» y «Revisar y enviar» con el degradado naranja (o naranja sólido con texto blanco), selección en naranja (producto del artículo, etiquetas, audiencia, módulo elegido, herramientas del editor), cuadros grises para las cifras del plan, «Cómo funciona» de Novedades en caja naranja, píldoras con colores de Tailwind sueltos (Pet en verde esmeralda) y el modal hecho a mano con «×» de texto.
+
+### Cómo se ve ahora
+
+- **Planes → Catálogo:** tarjetas de 20 px (3 columnas desde `2xl`). Nombre y precio en Inter Tight (precio a 2 rem), moneda y periodo en mono («MXN · al mes»), precio tachado en mono. Píldoras: **Visible verde**, **Apagado gris**, **Más vendido naranja tenue**. Créditos / Módulos / Empresas en una rejilla con líneas finas y etiquetas mono (no cuadros grises). Debajo, **una celda por módulo** en el orden del catálogo: tinta = incluido, **violeta = incluido en beta**, gris = no incluido (con el nombre al pasar el cursor). Stripe: «Ligado a Stripe» con punto verde; «Sin precio de Stripe» en píldora **ámbar**. Fecha de edición en mono. «Editar plan» con borde. El filtro lleva punto verde (Activos) y gris (Apagados).
+- **Editor de plan:** el mismo modal (sigue hecho a mano porque el borrador se hidrata con `key={plan.id}` y anima al cerrar), con el aspecto de `AdminModal`: cuadro ámbar junto al nombre, la línea de precio en mono y cerrar con ícono. Cada bloque con título mono y cuadro de 22 px: Nombre y visibilidad **verde**, Precio y cobro **verde**, Stripe **violeta**, Comisión de referidos **verde azulado**, Qué incluye **ámbar**. Campos `adminInputClass` (44 px, foco en tinta); IDs de Stripe y moneda en mono; monto en Inter Tight. Visible / Más vendido y cada módulo son tarjetas que se marcan en **tinta** al elegirlas (casilla en tinta; «En fase beta» con casilla violeta). Aviso de cambio de cobro en tinte ámbar. Pie fijo: «Cancelar» con borde y **«Guardar plan» / «Verificar y guardar» en tinta**.
+- **Revisión con Stripe** (también la usa Kadesh POS → Planes): cuadro violeta, resumen **verde** si todo coincide y **ámbar** si no, tabla con encabezado mono; cada dato que **coincide** lleva palomita verde y el que **no coincide** va en **fila roja** (texto e ícono rojos). Valores en mono. «Modo: producción» con punto verde y «pruebas» con punto ámbar. Error en tinte rojo con «Reintentar» con borde. «Guardar de todas formas» en tinta.
+- **Planes → Módulos:** el módulo elegido con fondo surface-2 y raya de tinta a la izquierda (antes naranja); el punto de «sin guardar» y la píldora «Editado» en **ámbar**; «Incluido en» con píldoras grises. Barra fija: borde de tinta si hay cambios, «Guardar en todos los planes» en tinta. **Nuevo:** tabla «Módulos por plan» (solo lectura, mismos datos que «Incluido en»): una columna por nombre de plan (mensual y anual juntos, como `planNamesIncludingFeature`), palomita de tinta si lo incluye, píldora violeta «Beta» si va en beta, raya tenue si no; los planes apagados con el nombre en gris. Hace scroll dentro de su tarjeta.
+- **Blog → Artículos:** tabla v2 (encabezado mono sobre surface-2, fila clicable con hover neutro): portada de 72×48 (cuadro con ícono si no tiene), título en Inter Tight, categoría en chip gris mono y etiquetas en chips con borde, píldora de blog (**SaaS naranja tenue, Pet azul, Ambos gris**; `POST_PRODUCT_BADGE` en `constants.ts`, que también pintan Categorías) y de estado (**Publicado verde, Programado azul, Borrador gris**), fecha en mono. «Programado» = publicado con fecha futura (el formulario ya decía que una fecha futura lo deja oculto); sale de `published` y `publishedAt`, que la lista ya pedía. En teléfono, tarjetas. Filtros con punto del color de cada blog y estado. «Nuevo artículo» en tinta.
+- **Editor de artículo:** modal más ancho en escritorio (`lg:max-w-5xl`) con dos columnas: a la izquierda título (Inter Tight), extracto y el artículo; a la derecha, sobre surface-2, dónde se publica, categoría, etiquetas, autor, portada, «Publicado» y la fecha. En teléfono va todo en una columna. Dónde se publica = tres opciones con **punto del producto** y la elegida en tinta (`BlogProductPicker`, también en Categorías). Etiquetas: píldoras que se llenan de tinta al elegirlas. Autor con avatar de iniciales en su tono (`AdminAvatar`) si no tiene foto. Portada: zona punteada de 14 px con ícono, «Elegir/Cambiar imagen» con borde e ícono de subir. «Publicado» como tarjeta que se marca en tinta. Fecha en mono. «Guardar artículo» en tinta. **Barra de herramientas** del editor sobre surface-2: la herramienta activa en tinta (antes naranja), menús de 14 px, «Aplicar» el enlace en tinta. **El área donde se escribe el artículo no cambió** (títulos, listas, citas con borde naranja y enlaces naranjas siguen igual): refleja cómo se ve publicado.
+- **Categorías:** formulario a la izquierda (fijo en escritorio) con cuadro naranja tenue; al editar, la tarjeta lleva borde de tinta y la fila de la lista se marca con raya de tinta. Lista con líneas finas: imagen de 44 px, nombre en Inter Tight, píldora de blog, «N artículos» en mono y «Editar» con borde. «Agregar/Guardar categoría» en tinta.
+- **Etiquetas:** formulario con cuadro naranja tenue y «Agregar etiqueta» en tinta; las etiquetas en una rejilla con líneas (1, 2 y 3 columnas) con «#» y la cuenta en mono (tenue si no tiene artículos).
+- **Correos:** Destinatarios y Contenido con título mono y cuadro azul (tono de Correos). Audiencia: tarjetas con la elegida en tinta y un punto por audiencia (**Negocios naranja tenue, Pet azul, Todos gris, Específicos violeta**). Marca del correo: pista con borde y la marca elegida en **píldora de tinta**, cada una con el punto de su color de marca. Campos v2; el código de ejemplo en chip mono. «Revisar y enviar» en tinta con ícono. La etiqueta «Vista previa · marca» en mono con el punto de la marca. **La vista previa del correo no cambió** (`EmailPreview` y `email-brands.ts` intactos), ni el diálogo de confirmación compartido (`ConfirmModal`). Correos no tiene historial (no hay consulta de envíos), así que no hay lista ni estados de enviado/programado que pintar.
+- **Novedades:** «Cómo funciona» en tarjeta lisa con cuadro de información **violeta** (antes caja naranja). Filtros con punto (Publicadas verde, Borradores gris; Negocios naranja tenue, Pet azul, Ambas gris). Lista en una tarjeta con líneas: versión en **chip mono** (violeta si está publicada, gris si es borrador), título en Inter Tight, fecha en mono y el estado del correo con punto (**enviado verde, se mandará al publicar azul, sin correo gris**), píldoras de estado (Publicada verde, Borrador gris) y producto. «Nueva novedad» en tinta. Las novedades no tienen tipo ni etiquetas (nuevo / mejora / arreglo): `SystemRelease` no trae ese campo, así que no se inventó.
+- **Editor de novedad** (`AdminDrawer`): campos v2 (versión y fecha en mono, título en Inter Tight), «Avisar por correo» como tarjeta que se marca en tinta, confirmación de publicar en tinte ámbar y de eliminar en tinte rojo. «Publicar y avisar», «Publicar», «Guardar cambios» y «Sí, publicar y mandar» en **tinta**; «Guardar borrador», «Despublicar» y «Revisar otra vez» con borde; «Eliminar» en texto rojo y «Sí, eliminar» en rojo sólido. **La vista previa** (encabezado `v1.x` y `ChangelogReleaseBody`, que comparte la página pública `/novedades`) **no cambió**.
+
+### Piezas nuevas
+
+- `contentStyles.ts`: tonos de producto (`PRODUCT_TONE`, `productDot`), de publicación (`postPublishState`, `PUBLISH_STATE_TONE`), del correo de una novedad (`releaseEmailTone`), opción elegible en tinta (`optionClass`), píldora de etiqueta (`togglePillClass`), chips chicos, zona de carga y las clases del encabezado/pie de los modales hechos a mano (mismo aspecto que `AdminModal`).
+- `BlogProductPicker.tsx`: selector de blog con punto del producto (formulario del artículo y de la categoría).
+- `ui.tsx` **no cambió**: todo se armó con `AdminButton` (`dark`, `outline`, `ghost`, `danger`, `danger-ghost`), `AdminStatusBadge`, `AdminFilterChips` (`dot`), `AdminAvatar`, `adminInputClass`/`adminSelectClass`/`adminTextareaClass`/`adminLabelClass` y las clases de tabla de `analytics/analyticsStyles.ts`.
+
+### Lo que queda
+
+- Los editores de plan y de artículo siguen con su modal propio (no `AdminModal`): pasarlos cambia cómo se hidrata el borrador y la animación de salida; se igualó solo el aspecto.
+- `ConfirmModal` (confirmar el envío de un correo) es compartido con el panel del cliente y sigue en v1, con su botón naranja.
+- El contenido no se tocó a propósito: el área de escritura del artículo, la vista previa del correo y la de la novedad.
+
+## Rediseño v2: Kadesh Pet — Resumen, Animales, Veterinarias, Servicios, Eventos y Rescate (2026-12-22)
+
+Solo presentación: mismas consultas, variables, `take`, número de peticiones, invitaciones por WhatsApp, rutas y textos. Kadesh Pet usa **azul** como acento de producto; el único naranja fuerte de la pantalla sigue siendo el «Nuevo» de la barra superior.
+
+### Colores
+
+- **Fichas (reclamo):** en revisión ámbar, verificada verde, rechazada rojo, sin reclamar gris. «Contactada» (invitación por WhatsApp enviada) = línea mono con **punto azul**. El pipeline de la ficha usa la píldora con tinte de su etapa (`pipelineStatusPillClass`).
+- **Animales:** perdido rojo, encontrado verde, en adopción violeta, adoptado verde azulado, rescatado azul, abandonado ámbar, en familia y registro gris. «En Facebook» azul.
+- **Eventos:** pendiente ámbar, aprobado verde, rechazado rojo, cancelado gris; el momento del evento lleva un punto: próximo azul, en curso verde, pasado gris. «Cambió fechas o lugar» / «Editado» en azul (antes naranja).
+- **Espacios de rescate:** pendiente ámbar, verificado verde, rechazado rojo, suspendido gris; **Aliado violeta** (antes naranja).
+- **Servicios propuestos:** pendiente ámbar, aprobado verde, rechazado rojo.
+- **Tonos de sección:** Resumen gris, Animales ámbar, Veterinarias verde azulado, Servicios azul, Eventos rojo, Rescate verde.
+
+`PET_PLACE_CLAIM_STATUS_CLASSES` y `PET_PLACE_SERVICE_STATUS_CLASSES` (`admin/constants.ts`) y `ANIMAL_STATUS_CLASS` / `ANIMAL_STATUS_BAR_CLASS` (`animals/constants.ts`) pasaron a tintes, así que Inicio también los pinta así.
+
+### Cómo se ve ahora
+
+- **Resumen:** cada grupo con cuadro de 26 px y título en Inter Tight (Pendientes ámbar, Animales ámbar, Veterinarias verde azulado, Usuarios violeta). KPIs en `AdminStatStrip` con cuadros por significado (Registrados en tinta; Perdidos rojo, De vuelta en casa verde, En Facebook azul; Fichas verde azulado, Veterinarias azul, Verificadas verde, Reseñas ámbar). Barras planas con el color de su significado (sin degradado); series con el tono del grupo. Pendientes sin sombra, con la cuenta en píldora ámbar.
+- **Listas** (Animales, Eventos, Rescate, Servicios en teléfono): tarjeta con líneas finas, miniatura en marco de 14 px (o cuadro con ícono del tono de la sección), nombre en Inter Tight, datos en mono, botones de ícono redondos de 44 px en teléfono.
+- **Veterinarias:** tabla v2 (encabezado mono, hover neutro, `min-w-[960px]` con scroll dentro de su tarjeta), avatar de iniciales de 14 px (la lista no trae portada), correo en mono, «Verificada» con palomita verde. Barra de selección con borde de tinta y «Enviar invitación» en tinta. Filtros con punto del estado.
+- **Modales de revisión** (ficha, servicio, evento, espacio de rescate; los dos primeros también desde Inicio): `AdminModal` o el mismo aspecto, datos en rejilla con líneas y etiquetas mono, quien lo pidió con `AdminAvatar`. **Aprobar/verificar en tinta; rechazar, quitar y suspender con borde rojo** (`danger-outline`). La confirmación final de quitar un evento sigue en rojo sólido.
+- **Editor de ficha:** modal propio (hidrata el borrador con `key`) con el aspecto de `AdminModal`: cuadro verde azulado, bloques con título mono y cuadro de 22 px (Datos públicos verde azulado, Ubicación azul, Características gris, Horario ámbar, Tipo violeta, Servicios azul), campos v2, servicios en píldoras azules, pie fijo con «Guardar ficha» en tinta.
+- **Ficha de animal (drawer):** cifras en tira (Vistas azul, Con sesión violeta, Favoritos ámbar, Comentarios verde azulado), etapas con punto del estado. «Publicar en Facebook» en tinta y «Copiar para el canal» con borde (antes con los colores de marca de Facebook y WhatsApp).
+- **Invitaciones por WhatsApp:** cuadro verde, «Enviar» en tinta, avisos en tinte ámbar y errores en rojo.
+
+### Piezas nuevas
+
+- `pet/petStyles.ts`: tonos de estado (`ANIMAL_STATUS_TONE`, `PLACE_CLAIM_TONE`, `SERVICE_STATUS_TONE`, `EVENT_STATUS_TONE`, `eventTimingTone`, `RESCUE_STATUS_TONE`, `RESCUE_ALLY_TONE`), `petPill`, `toneDot`, `TONE_BG_CLASS` y clases de lista, miniatura, nombre, meta mono, botones de ícono, enlaces en tinta y avisos. `ui.tsx` no cambió.
+- `PetSeriesCard` acepta `icon`/`tone`; `StackedSeriesBars` acepta `barClass`/`peakClass` y contiene la tabla oculta del gráfico (antes ensanchaba la página 93 px en teléfono).
+
+### Lo que queda
+
+- Las vistas de lista (Animales, Veterinarias, Servicios, Eventos, Rescate) no llevan tira de cifras: no hay conteos sin agregar consultas.
+- La línea pequeña de «Registrados» sigue naranja (viene del primitivo del shell).
+- El editor de ficha sigue con su modal propio; solo se igualó el aspecto.
+
+## Rediseño v2: Kadesh Pet — Avisos, Alertas de zona, Tienda y Anuncios (2026-12-22)
+
+Solo presentación: mismas consultas, variables, `take`, número de peticiones y textos. Tonos de sección: Avisos violeta, Alertas de zona rojo, Tienda verde, Anuncios naranja tenue. El único naranja fuerte de cada pantalla es el «Nuevo» de la barra superior; «Nuevo producto/cupón/anuncio» y todos los guardar van en tinta. Sin degradados; barras planas.
+
+### Colores
+
+- **Canal de un aviso:** campana gris, push azul, WhatsApp verde (cuadro de 22 px con su ícono; mismo punto en el filtro de canal).
+- **Entrega:** entregado/enviado verde, fallido rojo, pendiente/aceptado ámbar, leído verde azulado, sin dispositivos/omitido gris. Push parcial ámbar.
+- **Alertas de zona:** activa verde, apagada gris; WhatsApp encendido verde, apagado o silenciado gris, sin teléfono ámbar; «Sin zona» en píldora ámbar. Radio y coordenadas en mono.
+- **Pedidos:** pago pendiente gris, comprobante en revisión ámbar, pagado azul, fallido rojo, reembolsado gris; por surtir **violeta** (antes se confundía con el ámbar del comprobante), surtido parcial y enviado verde azulado, entregado verde, devuelto y cancelado gris. Envío: pendiente gris, por aprobar ámbar, solicitado/guía creada azul, en camino verde azulado, entregado verde, incidencia rojo.
+- **Productos:** activo verde, pausado ámbar, borrador y archivado gris. Origen en chip gris con punto: propio verde azulado, Dropi violeta, Mercado Libre ámbar. Stock: sin stock rojo, 5 o menos ámbar (igual que `STORE_LOW_STOCK` del back), con stock verde; Mercado Libre y «sobre pedido» gris. Estrellas ámbar; precio en Inter Tight.
+- **Cupones:** activo verde, programado azul, agotado ámbar, inactivo y vencido gris; código en mono con borde punteado.
+- **Anuncios:** activo verde, **pausado ámbar**, borrador y terminado gris, **«Programado» azul** (activo con inicio en el futuro, calculado en el front con la fecha de México). Pago: pendiente ámbar, pagado verde, sin costo gris. Cifras en Inter Tight.
+
+### Cómo se ve ahora
+
+- **Avisos:** tira de cifras (Avisos violeta, Push azul, WhatsApp verde, Fallidos rojo); filas con título en Inter Tight, tipo en píldora gris, destinatario con avatar y meta en mono, columna de canales con su estado.
+- **Alertas de zona:** tira (activas rojo, app azul, WhatsApp verde, enviadas violeta), vista previa con avatares, filas con avatar, zona en mono y chips de canal; el drawer usa tira de cifras, punto y radio en mono, «Guardar zona» en tinta y apagar con borde rojo.
+- **Tienda:** pedidos en tabla (folio mono, total en Inter Tight) y tarjetas en teléfono; drawer del pedido con bloques de título mono y cuadro de color; productos en tabla con miniatura y acciones (tarjetas en teléfono); Resumen con tira de 6 cifras y barras planas verdes/azules; reseñas, categorías, marcas, cupones y ajustes con campos v2.
+- **Anuncios:** tabla con miniatura, estado + pago, dónde y cuándo en mono, impresiones/clics/tasa a la derecha; Resumen con tira (Impresiones naranja tenue, Clics violeta, Tasa verde azulado, Activos verde). En el editor la selección (tipo, color, lugares) va en tinta.
+
+### Piezas nuevas
+
+- `pet-notifications/notificationStyles.ts`, `store/storeStyles.ts`, `store/StoreChips.tsx` (origen, stock, estrellas, miniatura) y `ads/adsStyles.ts`. Los `constants.ts` de cada carpeta pasaron a tintes; las etiquetas no cambiaron. `ui.tsx` y `admin/constants.ts` no cambiaron.
+
+### Lo que queda
+
+- `AdPreviewCard` no se toca: refleja el anuncio como sale en la web.
+- El editor de anuncio y la rejilla de fotos del editor de producto conservan su estructura v1 (solo colores, campos y botones).
+- El modal de confirmación compartido sigue igual.

@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { motion } from "framer-motion";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { ArrowDown01Icon, ArrowUp01Icon } from "@hugeicons/core-free-icons";
 import ChangelogReleaseBody from "./ChangelogReleaseBody";
@@ -12,13 +11,17 @@ import type { SystemRelease } from "./types";
 interface ChangelogReleaseCardProps {
   release: SystemRelease;
   isLatest?: boolean;
+  /** Kept for callers; the list no longer staggers an entrance animation. */
   index?: number;
 }
 
+/**
+ * One release on brand v2: version and date in mono on the left (above the notes on phones),
+ * title and notes on the right. The latest version gets the ink chip.
+ */
 export default function ChangelogReleaseCard({
   release,
   isLatest = false,
-  index = 0,
 }: ChangelogReleaseCardProps) {
   const body = release.body?.trim() ?? "";
   const isCollapsible = body.length > CHANGELOG_BODY_COLLAPSE_CHARS;
@@ -31,69 +34,58 @@ export default function ChangelogReleaseCard({
   const heading = release.title?.trim() || `Versión ${release.version}`;
 
   return (
-    <motion.article
-      initial={{ opacity: 0, y: 16 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, margin: "-40px" }}
-      transition={{ duration: 0.4, delay: Math.min(index * 0.06, 0.3) }}
-      className={`relative rounded-2xl border bg-dash-surface p-6 shadow-sm sm:p-8 ${
-        isLatest
-          ? "border-orange-400/60 shadow-orange-500/10 ring-1 ring-orange-500/20 dark:border-orange-500/40"
-          : "border-dash-line"
-      }`}
-    >
-      <header className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <span
-              className={`inline-flex items-center rounded-lg px-2.5 py-1 font-mono text-sm font-bold tracking-tight ${
-                isLatest
-                  ? "bg-orange-500 text-white"
-                  : "bg-dash-surface-2 text-dash-ink dark:text-orange-300"
-              }`}
-            >
-              v{release.version}
-            </span>
-            {isLatest && (
-              <span className="rounded-full bg-orange-500/15 px-2.5 py-0.5 text-xs font-semibold text-orange-600 dark:text-orange-400">
-                Más reciente
-              </span>
-            )}
-          </div>
-          <h2 className="mt-3 text-xl font-bold text-dash-ink sm:text-2xl">
-            {heading}
-          </h2>
-          <time
-            dateTime={release.releasedAt}
-            className="mt-1 block text-sm text-dash-muted"
-          >
-            {formatReleaseDate(release.releasedAt)}
-          </time>
-        </div>
+    <article className="grid gap-4 py-8 md:grid-cols-[11rem_minmax(0,1fr)] md:gap-10 lg:py-10">
+      <header className="flex flex-wrap items-center gap-x-3 gap-y-2 md:flex-col md:items-start">
+        <span
+          className={`inline-flex h-8 items-center rounded-full px-3 font-k-mono text-[0.8rem] font-medium tabular-nums ${
+            isLatest ? "bg-k-ink text-k-on-ink" : "bg-k-tile text-k-ink"
+          }`}
+        >
+          v{release.version}
+        </span>
+        <time
+          dateTime={release.releasedAt}
+          className="font-k-mono text-[0.72rem] uppercase tracking-[0.06em] text-k-ink-muted"
+        >
+          {formatReleaseDate(release.releasedAt)}
+        </time>
+        {isLatest && (
+          <span className="font-k-mono text-[0.72rem] uppercase tracking-[0.06em] text-k-accent-strong">
+            Más reciente
+          </span>
+        )}
       </header>
 
-      {body ? (
-        <div className="mt-5">
-          <ChangelogReleaseBody body={displayBody} />
-          {isCollapsible && (
-            <button
-              type="button"
-              onClick={() => setExpanded((v) => !v)}
-              className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-orange-600 transition-colors hover:text-orange-700 dark:text-orange-400 dark:hover:text-orange-300"
-            >
-              <HugeiconsIcon
-                icon={expanded ? ArrowUp01Icon : ArrowDown01Icon}
-                size={16}
-              />
-              {expanded ? "Ver menos" : "Leer notas completas"}
-            </button>
-          )}
-        </div>
-      ) : (
-        <p className="mt-4 text-sm italic text-dash-faint">
-          Sin notas de cambio para esta versión.
-        </p>
-      )}
-    </motion.article>
+      <div className="min-w-0 max-w-[68ch]">
+        <h3 className="font-k-display text-[clamp(1.35rem,2.4vw,1.65rem)] font-bold leading-[1.15] tracking-[-0.025em] text-k-ink text-balance">
+          {heading}
+        </h3>
+
+        {body ? (
+          <div className="mt-3.5">
+            <ChangelogReleaseBody body={displayBody} variant="brand" />
+            {isCollapsible && (
+              <button
+                type="button"
+                onClick={() => setExpanded((v) => !v)}
+                aria-expanded={expanded}
+                className="mt-4 inline-flex min-h-11 items-center gap-1.5 font-k-display text-[0.95rem] font-semibold text-k-ink underline decoration-k-line decoration-[1.5px] underline-offset-[0.25em] transition-colors hover:decoration-k-ink"
+              >
+                <HugeiconsIcon
+                  icon={expanded ? ArrowUp01Icon : ArrowDown01Icon}
+                  size={16}
+                  aria-hidden="true"
+                />
+                {expanded ? "Ver menos" : "Leer notas completas"}
+              </button>
+            )}
+          </div>
+        ) : (
+          <p className="mt-3 text-k-ink-muted">
+            Sin notas de cambio para esta versión.
+          </p>
+        )}
+      </div>
+    </article>
   );
 }

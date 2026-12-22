@@ -1,107 +1,80 @@
-"use client";
+import Link from "next/link";
+import { HugeiconsIcon } from "@hugeicons/react";
+import { ArrowRight01Icon } from "@hugeicons/core-free-icons";
+import { Accent, BrandScope, Container, DISPLAY_CLASS, LEAD_CLASS, MonoMeta, PillButton } from "kadesh/components/brand";
+import { BrandNavigation, Footer } from "kadesh/components/layout";
+import AdSlot from "kadesh/components/shared/AdSlot";
+import { Routes } from "kadesh/core/routes";
 
-import Link from 'next/link';
-import { motion } from 'framer-motion';
-import Logo from 'kadesh/components/shared/Logo';
-import { Routes } from 'kadesh/core/routes';
+/**
+ * Where a lost visitor most likely wanted to go. Order: product first, then reading, then people.
+ * Same destinations as the main navigation, so nothing here can point to another 404.
+ */
+const DESTINATIONS = [
+  { label: "Cómo funciona Kadesh", detail: "Mira la demo paso a paso", href: `${Routes.home}#demo` },
+  { label: "Planes y precios", detail: "Empieza con 7 días gratis", href: Routes.precios },
+  { label: "Blog", detail: "Guías para conseguir clientes", href: Routes.blog.index },
+  { label: "Servicios de desarrollo", detail: "Sistemas, apps y páginas a la medida", href: Routes.servicios },
+  { label: "Conócenos", detail: "Quiénes somos y por qué existe Kadesh", href: Routes.conocenos },
+  { label: "Contacto", detail: "Escríbenos y te respondemos", href: Routes.contact },
+] as const;
 
+/**
+ * Site 404 on brand v2. Most visitors land here from a mistyped or old link, not from a page
+ * that is coming soon, so it says the page was not found and offers the likely destinations
+ * plus the house ad block. Server Component; the navigation and the ad are the client parts.
+ */
 export default function NotFound() {
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-orange-500 via-orange-400 to-orange-600 dark:from-[#121212] dark:via-[#1a1a1a] dark:to-[#121212] relative overflow-hidden">
-      {/* Background decorative elements */}
-      <div className="absolute inset-0 opacity-10 dark:opacity-5">
-        <div className="absolute top-20 left-10 w-32 h-32 bg-white rounded-full blur-3xl"></div>
-        <div className="absolute bottom-20 right-10 w-40 h-40 bg-white rounded-full blur-3xl"></div>
-        <div className="absolute top-1/2 left-1/2 w-64 h-64 bg-white rounded-full blur-3xl"></div>
-      </div>
+    <BrandScope product="negocios">
+      <BrandNavigation />
+      <main className="pb-18 pt-32 lg:pb-28 lg:pt-40">
+        <Container>
+          <div className="grid gap-12 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-16">
+            <div className="min-w-0">
+              <MonoMeta>Error 404</MonoMeta>
+              <h1 className={`${DISPLAY_CLASS} mt-4 text-k-ink`}>
+                No encontramos esta <Accent>página.</Accent>
+              </h1>
+              <p className={`${LEAD_CLASS} mt-6 max-w-[56ch]`}>
+                Puede que el enlace esté mal escrito o que la página ya no exista. Te dejamos a dónde
+                puedes ir desde aquí.
+              </p>
+              <div className="mt-9 flex flex-col gap-2.5 sm:flex-row sm:flex-wrap">
+                <PillButton href={Routes.home} fullWidthOnPhone>
+                  Volver al inicio
+                </PillButton>
+              </div>
 
-      <div className="relative z-10 w-full max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-        <motion.div
-          initial={{ opacity: 0, y: 30 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6 }}
-          className="space-y-8"
-        >
-          {/* Logo */}
-          <motion.div
-            initial={{ opacity: 0, scale: 0.8 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: 0.6, delay: 0.2 }}
-            className="flex justify-center mb-8"
-          >
-            <Logo size={80} />
-          </motion.div>
-
-          {/* Construction Icon/Number */}
-          <motion.div
-            initial={{ opacity: 0, scale: 0.5 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: 0.6, delay: 0.3, type: "spring", stiffness: 200 }}
-            className="text-8xl sm:text-[12rem] lg:text-[14rem] font-black text-white/20 dark:text-white/10 leading-none"
-          >
-            🚧
-          </motion.div>
-
-          {/* Construction Message */}
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, delay: 0.4 }}
-            className="space-y-4"
-          >
-            <h2 className="text-4xl sm:text-5xl lg:text-6xl font-black text-white mb-4">
-              Página en construcción
-            </h2>
-            <p className="text-xl sm:text-2xl text-white/90 max-w-2xl mx-auto leading-relaxed">
-              Estamos trabajando duro para traerte esta página. Pronto estará disponible.
-            </p>
-            <p className="text-lg text-white/80">
-              Mientras tanto, puedes explorar otras secciones de nuestro sitio.
-            </p>
-          </motion.div>
-
-          {/* CTA Buttons */}
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, delay: 0.5 }}
-            className="flex flex-col sm:flex-row gap-4 justify-center items-center pt-8"
-          >
-            <motion.div
-              whileHover={{ scale: 1.05 }}
-              whileTap={{ scale: 0.95 }}
-            >
-              <Link
-                href="/"
-                className="inline-block px-8 py-4 bg-white text-orange-500 font-bold text-lg rounded-xl shadow-lg hover:shadow-xl transition-all duration-300 hover:bg-orange-50"
-              >
-                Volver al inicio
-              </Link>
-            </motion.div>
-            
-          </motion.div>
-
-          {/* Helpful Links */}
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ duration: 0.6, delay: 0.6 }}
-            className="pt-12 space-y-4"
-          >
-            <p className="text-white/70 text-sm mb-4">O visita estas páginas:</p>
-            <div className="flex flex-wrap justify-center gap-4 text-white/80">
-              <Link
-                href="/#demo"
-                className="hover:text-white hover:underline transition-colors text-sm"
-              >
-                Cómo funciona KADESH
-              </Link>
-              <span className="text-white/40">•</span>
+              <nav aria-label="Páginas sugeridas" className="mt-14">
+                <ul className="grid border-t border-k-line sm:grid-cols-2 sm:gap-x-8">
+                  {DESTINATIONS.map((item) => (
+                    <li key={item.href} className="border-b border-k-line">
+                      <Link
+                        href={item.href}
+                        className="group flex items-center justify-between gap-4 py-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-k-accent-strong"
+                      >
+                        <span className="min-w-0">
+                          <span className="block font-k-display text-[1.05rem] font-semibold tracking-[-0.01em] text-k-ink">
+                            {item.label}
+                          </span>
+                          <span className="mt-0.5 block text-sm text-k-ink-muted">{item.detail}</span>
+                        </span>
+                        <span className="grid size-9 shrink-0 place-items-center rounded-full bg-k-tile text-k-ink transition-colors group-hover:bg-k-ink group-hover:text-k-on-ink">
+                          <HugeiconsIcon icon={ArrowRight01Icon} size={16} aria-hidden />
+                        </span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </nav>
             </div>
-          </motion.div>
-        </motion.div>
-      </div>
-    </div>
+
+            <AdSlot className="self-start lg:sticky lg:top-28" />
+          </div>
+        </Container>
+      </main>
+      <Footer />
+    </BrandScope>
   );
 }
-

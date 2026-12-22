@@ -1,5 +1,6 @@
 "use client";
 
+import { CreditCardIcon, DeliveryTruck01Icon, WhatsappIcon } from "@hugeicons/core-free-icons";
 import { useState, type FormEvent } from "react";
 import { useMutation, useQuery } from "@apollo/client";
 import { sileo } from "sileo";
@@ -148,13 +149,18 @@ function SettingsForm({ settings }: { settings: AdminStoreSettings | null }) {
   return (
     <form onSubmit={handleSubmit} className="flex max-w-3xl flex-col gap-4">
       {!exists ? (
-        <p className="rounded-2xl bg-dash-surface-2 px-4 py-3 text-sm text-dash-soft">
+        <p className="rounded-[14px] bg-tint-amber px-4 py-3 text-sm text-tint-amber-fg">
           Nadie ha guardado los ajustes todavía: la tienda usa los valores que ves aquí. La transferencia no se ofrece
           hasta que guardes los datos del banco.
         </p>
       ) : null}
 
-      <AdminSectionCard title="Envío" description="Una tarifa por pedido, sin importar cuántos productos lleve.">
+      <AdminSectionCard
+        title="Envío"
+        description="Una tarifa por pedido, sin importar cuántos productos lleve."
+        icon={DeliveryTruck01Icon}
+        tone="violet"
+      >
         <div className={grid}>
           <label className="block">
             <span className={adminLabelClass}>Costo del envío</span>
@@ -168,10 +174,10 @@ function SettingsForm({ settings }: { settings: AdminStoreSettings | null }) {
         </div>
       </AdminSectionCard>
 
-      <AdminSectionCard title="Formas de pago" index={1}>
+      <AdminSectionCard title="Formas de pago" index={1} icon={CreditCardIcon} tone="blue">
         <div className="flex flex-col gap-4">
           <label className={check}>
-            <input type="checkbox" checked={form.cardEnabled} onChange={(event) => set("cardEnabled", event.target.checked)} className="size-4 accent-orange-500" />
+            <input type="checkbox" checked={form.cardEnabled} onChange={(event) => set("cardEnabled", event.target.checked)} className="size-4 accent-[var(--dash-ink)]" />
             Tarjeta (Stripe)
           </label>
           <label className="block sm:max-w-xs">
@@ -180,7 +186,7 @@ function SettingsForm({ settings }: { settings: AdminStoreSettings | null }) {
             <span className="mt-1 block text-xs text-dash-faint">Sin pago en ese tiempo, el pedido se cancela y el stock regresa.</span>
           </label>
           <label className={check}>
-            <input type="checkbox" checked={form.transferEnabled} onChange={(event) => set("transferEnabled", event.target.checked)} className="size-4 accent-orange-500" />
+            <input type="checkbox" checked={form.transferEnabled} onChange={(event) => set("transferEnabled", event.target.checked)} className="size-4 accent-[var(--dash-ink)]" />
             Transferencia con comprobante
           </label>
           <div className={grid}>
@@ -194,7 +200,7 @@ function SettingsForm({ settings }: { settings: AdminStoreSettings | null }) {
             </label>
             <label className="block">
               <span className={adminLabelClass}>CLABE</span>
-              <input value={form.bankClabe} onChange={(event) => set("bankClabe", event.target.value)} className={adminInputClass} inputMode="numeric" maxLength={22} />
+              <input value={form.bankClabe} onChange={(event) => set("bankClabe", event.target.value)} className={`${adminInputClass} font-k-mono`} inputMode="numeric" maxLength={22} />
             </label>
             <label className="block">
               <span className={adminLabelClass}>Horas para transferir</span>
@@ -208,11 +214,11 @@ function SettingsForm({ settings }: { settings: AdminStoreSettings | null }) {
         </div>
       </AdminSectionCard>
 
-      <AdminSectionCard title="Atención" index={2}>
+      <AdminSectionCard title="Atención" index={2} icon={WhatsappIcon} tone="green">
         <div className="flex flex-col gap-4">
           <label className="block sm:max-w-xs">
             <span className={adminLabelClass}>WhatsApp de soporte y comprobantes</span>
-            <input value={form.supportWhatsapp} onChange={(event) => set("supportWhatsapp", event.target.value)} className={adminInputClass} inputMode="tel" placeholder="10 dígitos" />
+            <input value={form.supportWhatsapp} onChange={(event) => set("supportWhatsapp", event.target.value)} className={`${adminInputClass} font-k-mono`} inputMode="tel" placeholder="10 dígitos" />
             <span className="mt-1 block text-[13px] text-dash-muted">
               A este número llegan los comprobantes de transferencia (botón «Mandar comprobante») y las dudas de un pedido.
             </span>
@@ -234,7 +240,7 @@ function SettingsForm({ settings }: { settings: AdminStoreSettings | null }) {
         </div>
       </AdminSectionCard>
 
-      <AdminButton type="submit" disabled={saving} className="self-start">
+      <AdminButton type="submit" variant="dark" disabled={saving} className="self-start">
         {saving ? "Guardando…" : "Guardar ajustes"}
       </AdminButton>
     </form>

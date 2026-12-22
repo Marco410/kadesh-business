@@ -19,16 +19,28 @@ import {
   type SendAdminBroadcastEmailInput,
   type SendAdminBroadcastEmailResponse,
 } from "./email-queries";
-import { surfaceClass } from "./ui";
+import {
+  AdminButton,
+  adminInputClass,
+  adminLabelClass,
+  adminTextareaClass,
+  surfaceClass,
+} from "./ui";
+import { optionClass } from "./contentStyles";
+import { ToneIcon } from "kadesh/components/app-shell";
+import { TONE_FILL_CLASS } from "kadesh/components/app-shell/tones";
+import { FOCUS_RING_CLASS, META_CLASS } from "kadesh/components/profile/sales/clientesStyles";
+import { Mail01Icon, MailSend01Icon, UserGroupIcon } from "@hugeicons/core-free-icons";
 
-const fieldClass =
-  "h-11 w-full rounded-xl border border-dash-line bg-dash-surface px-3 text-sm text-dash-ink placeholder:text-dash-faint focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400";
+const INLINE_CODE_CLASS = "rounded-[6px] bg-dash-surface-2 px-1 py-0.5 font-k-mono text-[0.72rem] text-dash-ink";
 
-const textareaClass =
-  "w-full rounded-xl border border-dash-line bg-dash-surface px-3 py-2.5 text-sm text-dash-ink placeholder:text-dash-faint focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400";
-
-const labelClass =
-  "block text-xs font-medium text-dash-muted mb-1";
+/** Audience dot: the product tone (Negocios orange tint, Pet blue), everyone gray, specific violet. */
+const AUDIENCE_DOT: Record<AdminEmailAudience, string> = {
+  saas: TONE_FILL_CLASS.orange,
+  pet: TONE_FILL_CLASS.blue,
+  all: TONE_FILL_CLASS.gray,
+  custom: TONE_FILL_CLASS.violet,
+};
 
 const AUDIENCE_OPTIONS: Array<{
   id: AdminEmailAudience;
@@ -203,11 +215,12 @@ export default function AdminEmailsPanel({
   return (
     <div className="flex flex-col gap-6 lg:grid lg:grid-cols-2 lg:items-start lg:gap-8">
       <div className="flex flex-col gap-5">
-        <section className={cn(surfaceClass, "p-4 sm:p-5")}>
-          <h2 className="text-base font-semibold text-dash-ink">
+        <section className={cn(surfaceClass, "p-5 sm:p-6")}>
+          <h2 className={cn(META_CLASS, "flex items-center gap-2")}>
+            <ToneIcon icon={UserGroupIcon} tone="blue" size="card" />
             Destinatarios
           </h2>
-          <p className="mt-1 text-sm text-dash-muted">
+          <p className="mt-1.5 text-sm text-dash-muted">
             Elige a quién llega y con qué marca se ve el correo.
           </p>
 
@@ -222,19 +235,24 @@ export default function AdminEmailsPanel({
                 <button
                   key={option.id}
                   type="button"
+                  aria-pressed={selected}
                   onClick={() => onAudienceChange(option.id)}
                   className={cn(
-                    "min-h-11 rounded-xl border px-3 py-2.5 text-left transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400",
-                    selected
-                      ? "border-orange-500 bg-orange-500/10"
-                      : "border-dash-line hover:border-dash-line-strong",
+                    optionClass(selected),
+                    "flex min-h-11 items-start gap-2.5 rounded-[14px] px-3.5 py-2.5 text-left",
                   )}
                 >
-                  <span className="block text-sm font-semibold text-dash-ink">
-                    {option.label}
-                  </span>
-                  <span className="block text-xs text-dash-muted">
-                    {option.description}
+                  <span
+                    aria-hidden
+                    className={cn("mt-1.5 size-2 shrink-0 rounded-full", AUDIENCE_DOT[option.id])}
+                  />
+                  <span className="min-w-0">
+                    <span className="block text-sm font-semibold text-dash-ink">
+                      {option.label}
+                    </span>
+                    <span className="block text-xs text-dash-muted">
+                      {option.description}
+                    </span>
                   </span>
                 </button>
               );
@@ -243,7 +261,7 @@ export default function AdminEmailsPanel({
 
           {audience === "custom" ? (
             <div className="mt-4">
-              <label className={labelClass} htmlFor="admin-email-recipients">
+              <label className={adminLabelClass} htmlFor="admin-email-recipients">
                 Correos (uno por línea, o separados por coma)
               </label>
               <textarea
@@ -252,10 +270,10 @@ export default function AdminEmailsPanel({
                 value={emailsRaw}
                 onChange={(e) => setEmailsRaw(e.target.value)}
                 placeholder={"ana@empresa.com\nluis@correo.com"}
-                className={textareaClass}
+                className={adminTextareaClass}
               />
               {customEmails.length > 0 ? (
-                <p className="mt-1.5 text-xs text-dash-muted">
+                <p className="mt-1.5 flex flex-wrap items-center gap-1.5 font-k-mono text-[0.72rem] text-dash-muted">
                   {customEmails.length} correo
                   {customEmails.length === 1 ? "" : "s"}
                   {invalidCustom.length > 0
@@ -267,11 +285,11 @@ export default function AdminEmailsPanel({
           ) : null}
 
           <div className="mt-4">
-            <p className={labelClass}>Marca del correo</p>
+            <p className={adminLabelClass}>Marca del correo</p>
             <div
               role="group"
               aria-label="Marca"
-              className="inline-flex rounded-xl bg-dash-surface-2 p-1"
+              className="inline-flex gap-0.5 rounded-full border border-dash-line bg-dash-surface p-[3px]"
             >
               {(Object.keys(EMAIL_BRAND_PREVIEW) as EmailBrandId[]).map((id) => {
                 const selected = brand === id;
@@ -280,12 +298,14 @@ export default function AdminEmailsPanel({
                   <button
                     key={id}
                     type="button"
+                    aria-pressed={selected}
                     onClick={() => setBrand(id)}
                     className={cn(
-                      "min-h-10 rounded-lg px-4 text-sm font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400",
+                      "inline-flex min-h-10 cursor-pointer items-center rounded-full px-4 text-sm font-semibold transition-colors",
+                      FOCUS_RING_CLASS,
                       selected
-                        ? "bg-dash-surface dark:bg-dash-surface-3 text-dash-ink shadow-sm"
-                        : "text-dash-muted",
+                        ? "bg-dash-ink text-dash-on-ink"
+                        : "text-dash-soft hover:text-dash-ink",
                     )}
                   >
                     <span
@@ -301,21 +321,22 @@ export default function AdminEmailsPanel({
           </div>
         </section>
 
-        <section className={cn(surfaceClass, "p-4 sm:p-5")}>
-          <h2 className="text-base font-semibold text-dash-ink">
+        <section className={cn(surfaceClass, "p-5 sm:p-6")}>
+          <h2 className={cn(META_CLASS, "flex items-center gap-2")}>
+            <ToneIcon icon={Mail01Icon} tone="blue" size="card" />
             Contenido
           </h2>
-          <p className="mt-1 text-sm text-dash-muted">
+          <p className="mt-1.5 text-sm text-dash-muted">
             Usa párrafos separados por una línea en blanco. Negrita con{" "}
-            <code className="text-xs">**así**</code> y enlaces con{" "}
-            <code className="text-xs">[texto](https://…)</code>.
+            <code className={INLINE_CODE_CLASS}>**así**</code> y enlaces con{" "}
+            <code className={INLINE_CODE_CLASS}>[texto](https://…)</code>.
           </p>
 
           <div className="mt-4 flex flex-col gap-3">
             <Field label="Asunto" htmlFor="admin-email-subject">
               <input
                 id="admin-email-subject"
-                className={fieldClass}
+                className={adminInputClass}
                 value={subject}
                 onChange={(e) => setSubject(e.target.value)}
                 placeholder="Lo que se ve en la bandeja"
@@ -326,7 +347,7 @@ export default function AdminEmailsPanel({
             <Field label="Título (cabecera)" htmlFor="admin-email-title">
               <input
                 id="admin-email-title"
-                className={fieldClass}
+                className={adminInputClass}
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 placeholder="Título grande del correo"
@@ -338,7 +359,7 @@ export default function AdminEmailsPanel({
               <Field label="Etiqueta superior (opcional)" htmlFor="admin-email-eyebrow">
                 <input
                   id="admin-email-eyebrow"
-                  className={fieldClass}
+                  className={adminInputClass}
                   value={eyebrow}
                   onChange={(e) => setEyebrow(e.target.value)}
                   placeholder="Novedad, Aviso…"
@@ -348,7 +369,7 @@ export default function AdminEmailsPanel({
               <Field label="Vista previa bandeja (opcional)" htmlFor="admin-email-preheader">
                 <input
                   id="admin-email-preheader"
-                  className={fieldClass}
+                  className={adminInputClass}
                   value={preheader}
                   onChange={(e) => setPreheader(e.target.value)}
                   placeholder="Texto corto junto al asunto"
@@ -361,7 +382,7 @@ export default function AdminEmailsPanel({
               <textarea
                 id="admin-email-body"
                 rows={8}
-                className={textareaClass}
+                className={adminTextareaClass}
                 value={body}
                 onChange={(e) => setBody(e.target.value)}
                 placeholder={
@@ -374,7 +395,7 @@ export default function AdminEmailsPanel({
               <textarea
                 id="admin-email-callout"
                 rows={3}
-                className={textareaClass}
+                className={adminTextareaClass}
                 value={callout}
                 onChange={(e) => setCallout(e.target.value)}
                 placeholder="Dato importante con el color de la marca"
@@ -385,7 +406,7 @@ export default function AdminEmailsPanel({
               <Field label="Botón — texto (opcional)" htmlFor="admin-email-cta-label">
                 <input
                   id="admin-email-cta-label"
-                  className={fieldClass}
+                  className={adminInputClass}
                   value={ctaLabel}
                   onChange={(e) => setCtaLabel(e.target.value)}
                   placeholder="Ir al panel"
@@ -395,7 +416,7 @@ export default function AdminEmailsPanel({
               <Field label="Botón — enlace" htmlFor="admin-email-cta-url">
                 <input
                   id="admin-email-cta-url"
-                  className={fieldClass}
+                  className={adminInputClass}
                   value={ctaUrl}
                   onChange={(e) => setCtaUrl(e.target.value)}
                   placeholder="https://"
@@ -407,7 +428,7 @@ export default function AdminEmailsPanel({
             <Field label="Nota del pie (opcional)" htmlFor="admin-email-footer">
               <input
                 id="admin-email-footer"
-                className={fieldClass}
+                className={adminInputClass}
                 value={footerNote}
                 onChange={(e) => setFooterNote(e.target.value)}
                 placeholder="Recibes este correo porque…"
@@ -417,20 +438,26 @@ export default function AdminEmailsPanel({
           </div>
 
           <div className="mt-5 flex flex-col gap-2 sm:flex-row sm:justify-end">
-            <button
-              type="button"
+            {/* Ink, not orange: the top bar «Nuevo» is the screen's one orange action. */}
+            <AdminButton
+              variant="dark"
+              icon={MailSend01Icon}
               disabled={!canCompose || busy !== null}
               onClick={countRecipients}
-              className="min-h-11 rounded-xl bg-orange-500 px-5 text-sm font-semibold text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400 focus-visible:ring-offset-2"
             >
               {busy === "count" ? "Contando…" : "Revisar y enviar"}
-            </button>
+            </AdminButton>
           </div>
         </section>
       </div>
 
       <aside className="lg:sticky lg:top-24">
-        <p className="mb-2 text-xs font-medium uppercase tracking-wide text-dash-muted">
+        <p className={cn(META_CLASS, "mb-2 flex items-center gap-2")}>
+          <span
+            aria-hidden
+            className="size-2 shrink-0 rounded-full"
+            style={{ background: brandMeta.color }}
+          />
           Vista previa · {brandMeta.name}
         </p>
         <EmailPreview
@@ -474,7 +501,7 @@ function Field({
 }) {
   return (
     <div>
-      <label className={labelClass} htmlFor={htmlFor}>
+      <label className={adminLabelClass} htmlFor={htmlFor}>
         {label}
       </label>
       {children}

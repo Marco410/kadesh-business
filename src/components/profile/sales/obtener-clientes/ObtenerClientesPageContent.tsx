@@ -59,7 +59,11 @@ export default function ObtenerClientesPageContent({
           embedded ? undefined : "mx-auto max-w-7xl px-4 pb-10 sm:px-6 lg:px-8"
         }
       >
-        <ObtenerClientesSection onLeadsSyncSuccess={onLeadsSyncSuccess} inShell={embedded} />
+        <ObtenerClientesSection
+          onLeadsSyncSuccess={onLeadsSyncSuccess}
+          inShell={embedded}
+          companyName={userData?.user?.company?.name ?? null}
+        />
       </div>
     </SubscriptionProvider>
   );

@@ -94,7 +94,7 @@ export default function PetPlaceInvitationModal({
           <AdminButton variant="outline" onClick={close} disabled={sending}>
             Cancelar
           </AdminButton>
-          <AdminButton icon={WhatsappIcon} onClick={() => void send()} disabled={!canSend}>
+          <AdminButton variant="dark" icon={WhatsappIcon} onClick={() => void send()} disabled={!canSend}>
             {sending ? "Enviando…" : "Enviar"}
           </AdminButton>
         </>
@@ -107,28 +107,28 @@ export default function PetPlaceInvitationModal({
           <div className="h-40 w-full rounded-2xl dash-shimmer" />
         </div>
       ) : error ? (
-        <p className="text-sm text-red-700 dark:text-red-400">
+        <p className="text-sm font-medium text-tint-red-fg">
           {adminErrorText(error, "No se pudo cargar la vista previa.")}
         </p>
       ) : preview ? (
         <div className="flex flex-col gap-4">
           <dl className="grid grid-cols-1 gap-3 text-sm sm:grid-cols-[auto_1fr] sm:gap-x-4">
-            <dt className="text-dash-muted">Clínica</dt>
-            <dd className="font-semibold text-dash-ink break-words">
+            <dt className="font-k-mono text-[0.66rem] uppercase tracking-[0.07em] text-dash-muted sm:pt-0.5">Clínica</dt>
+            <dd className="font-k-display font-semibold text-dash-ink break-words">
               {preview.placeName ?? place?.name}
             </dd>
-            <dt className="text-dash-muted">Teléfono</dt>
-            <dd className="text-dash-ink tabular-nums">
-              {preview.phoneE164 ?? <span className="text-red-700 dark:text-red-400">No válido</span>}
+            <dt className="font-k-mono text-[0.66rem] uppercase tracking-[0.07em] text-dash-muted sm:pt-0.5">Teléfono</dt>
+            <dd className="font-k-mono text-[0.85rem] text-dash-ink tabular-nums">
+              {preview.phoneE164 ?? <span className="font-medium text-tint-red-fg">No válido</span>}
             </dd>
-            <dt className="text-dash-muted">Link</dt>
+            <dt className="font-k-mono text-[0.66rem] uppercase tracking-[0.07em] text-dash-muted sm:pt-0.5">Link</dt>
             <dd className="text-dash-ink break-all">
               {preview.link ? (
                 <a
                   href={preview.link}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-orange-600 underline-offset-2 hover:underline dark:text-orange-400"
+                  className="font-k-mono text-[0.8rem] font-semibold text-dash-ink underline decoration-dash-line-strong underline-offset-2 hover:decoration-dash-ink"
                 >
                   {preview.link}
                 </a>
@@ -141,13 +141,13 @@ export default function PetPlaceInvitationModal({
           {blocked || !preview.success ? (
             <p
               role="alert"
-              className="rounded-2xl bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:bg-amber-500/10 dark:text-amber-200"
+              className="rounded-[14px] bg-tint-amber px-4 py-3 text-sm text-tint-amber-fg"
             >
               {blocked ?? preview.message}
             </p>
           ) : null}
 
-          <figure className="rounded-2xl bg-[#e7ddd3] p-3 dark:bg-[#0b141a]">
+          <figure className="rounded-[14px] bg-[#e7ddd3] p-3 dark:bg-[#0b141a]">
             <figcaption className="sr-only">Vista previa del mensaje</figcaption>
             <div className="max-w-sm rounded-xl bg-white p-1.5 shadow-sm dark:bg-[#1f2c33]">
               {/* eslint-disable-next-line @next/next/no-img-element -- static image on Kadesh's CDN */}
@@ -172,7 +172,7 @@ export default function PetPlaceInvitationModal({
           </figure>
 
           {sendError ? (
-            <p role="alert" className="text-sm text-red-700 dark:text-red-400">
+            <p role="alert" className="text-sm font-medium text-tint-red-fg">
               {sendError}
             </p>
           ) : null}

@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useQuery } from "@apollo/client";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { ArrowLeft01Icon } from "@hugeicons/core-free-icons";
+import { FOCUS_RING_CLASS } from "kadesh/components/profile/sales/clientesStyles";
 import AdminSubscriptionEditor from "../../AdminSubscriptionEditor";
 import {
   ADMIN_TABS,
@@ -124,7 +125,7 @@ export default function AdminCompany360({ companyId }: { companyId: string }) {
     <button
       type="button"
       onClick={back}
-      className="inline-flex min-h-10 items-center gap-1.5 self-start text-sm text-dash-muted hover:text-orange-500 cursor-pointer"
+      className={`inline-flex min-h-10 cursor-pointer items-center gap-1.5 self-start rounded-full pr-2 text-sm font-medium text-dash-muted transition-colors hover:text-dash-ink ${FOCUS_RING_CLASS}`}
     >
       <HugeiconsIcon icon={ArrowLeft01Icon} size={16} />
       Clientes

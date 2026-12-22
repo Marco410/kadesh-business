@@ -12,17 +12,17 @@ export default function AuthorCard({ author }: AuthorCardProps) {
   }
 
   return (
-    <>
+    <div className="flex min-w-0 flex-1 items-center gap-3">
       <Avatar author={author} size={48} verify={author.verified} />
-      <div className="flex-1">
-        <p className="font-semibold text-[#212121] dark:text-[#ffffff]">
+      <div className="min-w-0 flex-1">
+        <p className="font-k-display font-semibold tracking-[-0.01em] text-k-ink">
           {author.name} {author.lastName}
         </p>
-        <p className="text-sm text-[#616161] dark:text-[#b0b0b0]">
+        <p className="mt-0.5 text-[0.88rem] text-k-ink-muted">
           @{author.username} | Se unió el: {formatLongDateMx(author.createdAt)}
         </p>
       </div>
-    </>
+    </div>
   );
 }
 

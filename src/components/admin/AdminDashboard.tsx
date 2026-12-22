@@ -163,7 +163,7 @@ function AdminNewMenu() {
         onClick={() => setOpen((value) => !value)}
         aria-expanded={open}
         aria-haspopup="menu"
-        className={adminButtonClass({ size: "sm", className: "size-10 px-0 md:w-auto md:px-4" })}
+        className={adminButtonClass({ size: "icon-sm", className: "text-sm md:w-auto md:px-4" })}
       >
         <HugeiconsIcon icon={Add01Icon} size={18} />
         <span className="sr-only md:not-sr-only">Nuevo</span>
@@ -348,6 +348,7 @@ function AdminDashboardContent() {
       id: navItem.id,
       label: navItem.label,
       icon: navItem.icon,
+      tone: navItem.tone,
       href: navHref(navItem),
       active: navItem.id === item.id,
       badge: navItem.badgeKey ? (counts?.[navItem.badgeKey] ?? null) : null,
@@ -381,6 +382,8 @@ function AdminDashboardContent() {
             eyebrow={tab === ADMIN_TABS.OVERVIEW ? longDate : group.title}
             title={item.label}
             description={item.description}
+            icon={item.icon}
+            tone={item.tone}
           />
         ) : null}
 

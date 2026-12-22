@@ -93,7 +93,9 @@ function waitForElement(
     const startedAt = Date.now();
     let hiddenSince: number | null = null;
     const check = () => {
-      const el = document.querySelector(selector);
+      // An anchor can exist twice (credits: sidebar on desktop, top bar on phones); use the visible one.
+      const all = Array.from(document.querySelectorAll(selector));
+      const el = all.find(isShown) ?? all[0] ?? null;
       if (el && isShown(el)) return resolve(el);
       // Existe pero oculto (menú cerrado en móvil): tras un momento se da por no disponible.
       if (el) {

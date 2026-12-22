@@ -14,6 +14,7 @@ import {
   UnsubscribeBlogVariables,
   UnsubscribeBlogResponse,
 } from 'kadesh/utils/queries';
+import { PillButton } from 'kadesh/components/brand';
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -54,51 +55,56 @@ export default function UnsubscribeBlogClient() {
     });
   };
 
+  const status = result?.success ? 'success' : result ? 'failed' : 'idle';
+
   return (
-    <div className="mx-auto max-w-md px-4 py-16 sm:px-6 lg:px-8">
-      <div className="rounded-2xl border border-[#e0e0e0] bg-[#f5f5f5] p-8 text-center dark:border-[#3a3a3a] dark:bg-[#1e1e1e]">
-        <div className="mx-auto mb-6 flex h-16 w-16 items-center justify-center rounded-full bg-[#ffffff] dark:bg-[#121212]">
+    <div className="mx-auto w-full max-w-[34rem] px-4 pb-20 pt-32 sm:px-6 lg:pb-28 lg:pt-40">
+      <div className="rounded-k-card border border-k-line bg-k-surface p-6 shadow-k-soft sm:p-9">
+        <span
+          className={`mb-6 grid size-12 place-items-center rounded-full ${
+            status === 'success'
+              ? 'bg-[#e6f4ea] text-[#1f7a3d] dark:bg-[#13261a] dark:text-[#7cc48a]'
+              : status === 'failed'
+                ? 'bg-[#fdecea] text-[#b42318] dark:bg-[#2a1412] dark:text-[#ff8a7a]'
+                : 'bg-k-tile text-k-ink'
+          }`}
+        >
           <HugeiconsIcon
             icon={
-              result?.success
+              status === 'success'
                 ? CheckmarkCircle02Icon
-                : result && !result.success
+                : status === 'failed'
                   ? Alert02Icon
                   : MailRemove02Icon
             }
-            size={32}
-            className={
-              result?.success
-                ? 'text-green-500'
-                : result && !result.success
-                  ? 'text-red-500'
-                  : 'text-[#616161] dark:text-[#b0b0b0]'
-            }
+            size={22}
+            strokeWidth={1.8}
+            aria-hidden="true"
           />
-        </div>
+        </span>
 
-        <h1 className="mb-2 text-2xl font-bold text-[#212121] dark:text-[#ffffff]">
+        <h1 className="font-k-display text-[clamp(1.75rem,4vw,2.25rem)] font-bold leading-[1.08] tracking-[-0.03em] text-k-ink text-balance">
           Cancelar suscripción al blog
         </h1>
 
         {result?.success ? (
-          <p className="text-sm font-medium text-green-600 dark:text-green-400">
+          <p role="status" className="mt-3 font-medium leading-relaxed text-[#1f7a3d] dark:text-[#7cc48a]">
             {result.message}
           </p>
         ) : (
           <>
             {result ? (
-              <p className="mb-4 text-sm font-medium text-red-600 dark:text-red-400">
+              <p role="alert" className="mt-3 font-medium leading-relaxed text-[#b42318] dark:text-[#ff8a7a]">
                 {result.message}
               </p>
             ) : (
-              <p className="mb-6 text-[#616161] dark:text-[#b0b0b0]">
+              <p className="mt-3 leading-relaxed text-k-ink-body">
                 Confirma tu correo para dejar de recibir notificaciones de nuevos artículos
                 del blog de Kadesh Negocios.
               </p>
             )}
 
-            <form className="flex flex-col gap-3" onSubmit={handleSubmit}>
+            <form className="mt-7 flex flex-col gap-3" onSubmit={handleSubmit}>
               <label htmlFor="unsubscribe-email" className="sr-only">
                 Correo electrónico
               </label>
@@ -112,26 +118,25 @@ export default function UnsubscribeBlogClient() {
                 }}
                 placeholder="Tu correo electrónico"
                 required
-                className={`w-full rounded-lg border px-4 py-3 bg-[#ffffff] dark:bg-[#121212] ${
-                  error
-                    ? 'border-red-500 dark:border-red-500'
-                    : 'border-[#e0e0e0] dark:border-[#3a3a3a]'
-                } text-[#212121] dark:text-[#ffffff] focus:outline-none focus:ring-2 focus:ring-orange-500 transition-colors`}
+                autoComplete="email"
+                className={`h-14 w-full rounded-full border-[1.5px] bg-k-canvas px-5 text-k-ink placeholder:text-k-ink-muted transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-k-accent-strong ${
+                  error ? 'border-[#c0392b] dark:border-[#ff8a7a]' : 'border-k-line focus:border-k-ink-muted'
+                }`}
                 aria-label="Correo electrónico a dar de baja"
+                aria-invalid={error ? true : undefined}
+                aria-describedby={error ? 'unsubscribe-error' : undefined}
                 disabled={loading}
               />
 
               {error && (
-                <p className="text-sm font-medium text-red-600 dark:text-red-400">{error}</p>
+                <p id="unsubscribe-error" className="text-[0.92rem] font-medium text-[#b42318] dark:text-[#ff8a7a]">
+                  {error}
+                </p>
               )}
 
-              <button
-                type="submit"
-                disabled={loading || !email.trim()}
-                className="flex items-center justify-center gap-2 rounded-lg bg-orange-500 px-6 py-3 font-semibold text-white transition-colors hover:bg-orange-600 disabled:cursor-not-allowed disabled:opacity-50"
-              >
+              <PillButton type="submit" arrow={false} disabled={loading || !email.trim()} className="w-full">
                 {loading ? 'Cancelando...' : 'Cancelar suscripción'}
-              </button>
+              </PillButton>
             </form>
           </>
         )}

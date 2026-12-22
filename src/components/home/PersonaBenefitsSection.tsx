@@ -1,13 +1,20 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
-import { motion, AnimatePresence } from "framer-motion";
+import { HugeiconsIcon } from "@hugeicons/react";
+import { Tick02Icon } from "@hugeicons/core-free-icons";
 import {
-  PRIMARY_CTA_CLASS,
-  TRIAL_CTA_HREF,
-  TRIAL_CTA_LABEL,
-} from "kadesh/components/home/landing-cta";
+  Accent,
+  BigStat,
+  ChipGroup,
+  chipPanelProps,
+  MonoMeta,
+  PillButton,
+  Section,
+  SectionHeading,
+  TILE_TITLE_CLASS,
+} from "kadesh/components/brand";
+import { TRIAL_CTA_HREF, TRIAL_CTA_LABEL } from "kadesh/components/home/landing-cta";
 
 const PERSONAS = [
   {
@@ -56,84 +63,100 @@ const PERSONAS = [
   },
 ] as const;
 
+type PersonaId = (typeof PERSONAS)[number]["id"];
+
+const GROWTH_STEPS = [
+  { month: "Mes 1", count: "500 negocios nuevos", detail: "Tu cuota mensual se activa" },
+  { month: "Mes 2", count: "500 negocios más", detail: "Sin duplicados, solo leads frescos" },
+  { month: "Mes 6", count: "+3,000 prospectos", detail: "Base sólida para tu equipo" },
+] as const;
+
+const ID_PREFIX = "persona";
+
+/**
+ * Who it is for (persona chips) next to how the base grows each month (merged from
+ * GrowthValueSection): the persona says what you get, the ink tile says how much.
+ */
 export default function PersonaBenefitsSection() {
-  const [activeId, setActiveId] =
-    useState<(typeof PERSONAS)[number]["id"]>("agencia");
-  const active = PERSONAS.find((p) => p.id === activeId) ?? PERSONAS[0];
+  const [activeId, setActiveId] = useState<PersonaId>("agencia");
+  const active = PERSONAS.find((persona) => persona.id === activeId) ?? PERSONAS[0];
 
   return (
-    <section
-      id="para-quien"
-      className="py-16 sm:py-24 bg-white dark:bg-[#121212]"
-    >
-      <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, margin: "-80px" }}
-          transition={{ duration: 0.5 }}
-          className="text-center mb-10"
-        >
-          <h2 className="text-3xl sm:text-4xl font-bold text-[#212121] dark:text-white mb-4">
-            Cuéntanos quién eres y te decimos qué necesitas
-          </h2>
-          <p className="text-[#616161] dark:text-[#b0b0b0] text-lg">
-            KADESH se adapta a agencias, freelancers, equipos de ventas y
-            consultores B2B.
-          </p>
-        </motion.div>
+    <Section id="para-quien" ariaLabelledby="para-quien-title">
+      <SectionHeading
+        id="para-quien-title"
+        title={
+          <>
+            Cuéntanos quién eres y te decimos qué <Accent>necesitas.</Accent>
+          </>
+        }
+        lead="Kadesh se adapta a agencias, freelancers, equipos de ventas y consultores B2B."
+      />
 
-        <div className="flex flex-wrap justify-center gap-2 mb-8">
-          {PERSONAS.map((persona) => {
-            const isActive = activeId === persona.id;
-            return (
-              <button
-                key={persona.id}
-                type="button"
-                onClick={() => setActiveId(persona.id)}
-                className={`px-5 py-2.5 rounded-full text-sm font-semibold transition-all border ${
-                  isActive
-                    ? "bg-orange-800 text-white border-orange-800 shadow-md"
-                    : "bg-[#f8f8f8] dark:bg-[#1e1e1e] text-[#374151] dark:text-[#e5e5e5] border-[#e0e0e0] dark:border-[#333] hover:border-orange-400/60"
-                }`}
-              >
-                {persona.label}
-              </button>
-            );
-          })}
-        </div>
-
-        <AnimatePresence mode="wait">
-          <motion.div
-            key={active.id}
-            initial={{ opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -16 }}
-            transition={{ duration: 0.25 }}
-            className="rounded-2xl border border-[#e0e0e0] dark:border-[#2a2a2a] bg-[#f8f8f8] dark:bg-[#1e1e1e] p-6 sm:p-10"
-          >
-            <h3 className="text-xl sm:text-2xl font-bold text-[#212121] dark:text-white mb-6">
-              {active.title}
-            </h3>
-            <ul className="space-y-3 mb-8">
+      <div className="grid gap-3 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
+        <div className="min-w-0 rounded-k-card border border-k-line bg-k-surface p-4 shadow-k-soft sm:p-6">
+          <ChipGroup
+            items={PERSONAS.map(({ id, label }) => ({ id, label }))}
+            value={active.id}
+            onChange={setActiveId}
+            ariaLabel="Tipo de negocio"
+            idPrefix={ID_PREFIX}
+          />
+          <div {...chipPanelProps(ID_PREFIX, active.id)} className="px-1 pb-1 pt-7 focus-visible:outline-none">
+            <h3 className={`${TILE_TITLE_CLASS} text-k-ink lg:text-[1.6rem]`}>{active.title}</h3>
+            <ul className="mt-5 space-y-3.5">
               {active.benefits.map((benefit) => (
-                <li
-                  key={benefit}
-                  className="flex items-start gap-3 text-[#424242] dark:text-[#d4d4d4]"
-                >
-                  <span className="flex-shrink-0 w-6 h-6 rounded-full bg-green-500/15 flex items-center justify-center text-green-600 dark:text-green-400 text-sm font-bold mt-0.5">
-                    ✓
+                <li key={benefit} className="flex items-start gap-3 leading-relaxed text-k-ink-body">
+                  <span aria-hidden className="mt-0.5 grid size-6 shrink-0 place-items-center rounded-full bg-k-ink text-k-on-ink">
+                    <HugeiconsIcon icon={Tick02Icon} size={13} strokeWidth={2.4} />
                   </span>
-                  <span>{benefit}</span>
+                  {benefit}
                 </li>
               ))}
             </ul>
-            <Link href={TRIAL_CTA_HREF} className={PRIMARY_CTA_CLASS}>
+            <PillButton href={TRIAL_CTA_HREF} fullWidthOnPhone className="mt-8">
               {TRIAL_CTA_LABEL}
-            </Link>
-          </motion.div>
-        </AnimatePresence>
+            </PillButton>
+          </div>
+        </div>
+
+        <article id="crece-con-kadesh" className="flex min-w-0 flex-col rounded-k-card bg-k-ink p-6 text-k-on-ink sm:p-8">
+          <BigStat
+            value="500"
+            tone="onInk"
+            label={
+              <p className="font-k-display text-[1.2rem] font-semibold leading-snug tracking-[-0.02em]">
+                negocios nuevos cada mes con Pro, sin repetidos
+              </p>
+            }
+          />
+          <p className="mt-3 leading-relaxed opacity-75">
+            <strong className="font-semibold opacity-100">¿Cuántos leads nuevos obtengo cada mes?</strong> La
+            cuota se renueva sola y el sistema evita duplicados: a los seis meses puedes acumular más de
+            3,000 prospectos distintos.
+          </p>
+          <ol className="mt-7 border-t border-[color-mix(in_srgb,var(--k-on-ink)_16%,transparent)] lg:mt-auto">
+            {GROWTH_STEPS.map((step) => (
+              <li
+                key={step.month}
+                className="grid grid-cols-[4.5rem_1fr] gap-3 border-b border-[color-mix(in_srgb,var(--k-on-ink)_16%,transparent)] py-3"
+              >
+                <MonoMeta as="span" className="pt-0.5 !text-[color-mix(in_srgb,var(--k-on-ink)_60%,transparent)]">
+                  {step.month}
+                </MonoMeta>
+                <span>
+                  <b className="block font-k-display font-semibold">{step.count}</b>
+                  <span className="text-[0.88rem] opacity-70">{step.detail}</span>
+                </span>
+              </li>
+            ))}
+          </ol>
+          <p className="mt-5 text-[0.95rem] leading-relaxed opacity-75">
+            Si contactas solo el 5% son 25 negocios al mes, y un cliente nuevo puede cubrir muchas veces el
+            costo del plan.
+          </p>
+        </article>
       </div>
-    </section>
+    </Section>
   );
 }

@@ -30,9 +30,26 @@ import {
 } from "kadesh/components/profile/sales/workspaces/queries";
 import { useWorkspaceContext } from "kadesh/components/profile/sales/workspaces/WorkspaceContext";
 import { friendlyErrorText } from "kadesh/utils/errorText";
+import {
+  MODAL_PRIMARY_CLASS,
+  MODAL_SECONDARY_CLASS,
+  SPINNER_CLASS,
+  WS_BACKDROP_CLASS,
+  WS_CHECKBOX_CLASS,
+  WS_GROUP_CLASS,
+  WS_GROUP_TITLE_CLASS,
+  WS_INPUT_CLASS,
+  WS_LABEL_CLASS,
+  WS_MODAL_DESCRIPTION_CLASS,
+  WS_MODAL_FOOTER_CLASS,
+  WS_MODAL_FORM_CLASS,
+  WS_MODAL_HEADER_CLASS,
+  WS_MODAL_PANEL_CLASS,
+  WS_MODAL_POSITION_CLASS,
+  WS_MODAL_TITLE_CLASS,
+} from "kadesh/components/profile/sales/workspaces/workspaceStyles";
 
-const inputClassName =
-  "w-full rounded-xl border border-dash-line bg-white dark:bg-[#252525] px-3 py-2.5 text-sm text-dash-ink placeholder:text-[#9ca3af] focus:ring-2 focus:ring-orange-500 focus:border-orange-500";
+const inputClassName = WS_INPUT_CLASS;
 
 type StatusRow = Pick<
   SaasWorkspaceCrmStatus,
@@ -472,7 +489,7 @@ export default function EditWorkspaceSettingsModal({
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
-        className="fixed inset-0 bg-black/50 z-[120] flex items-center justify-center p-4"
+        className={`${WS_BACKDROP_CLASS} z-[120]`}
         onClick={onClose}
       />
       <motion.div
@@ -480,41 +497,41 @@ export default function EditWorkspaceSettingsModal({
         initial={{ opacity: 0, scale: 0.96 }}
         animate={{ opacity: 1, scale: 1 }}
         exit={{ opacity: 0, scale: 0.96 }}
-        className="fixed inset-0 z-[125] flex items-center justify-center p-4 pointer-events-none"
+        className={`${WS_MODAL_POSITION_CLASS} z-[125]`}
       >
         <div
-          className="pointer-events-auto w-full max-w-lg max-h-[min(90vh,720px)] overflow-y-auto rounded-3xl border border-dash-line bg-dash-surface shadow-2xl"
+          className={`${WS_MODAL_PANEL_CLASS} sm:max-w-lg`}
           onClick={(e) => e.stopPropagation()}
           role="dialog"
           aria-modal="true"
           aria-labelledby="edit-workspace-settings-title"
         >
-          <div className="sticky top-0 z-10 border-b border-dash-line bg-dash-surface px-5 py-4">
+          <div className={`sticky top-0 z-10 bg-dash-surface ${WS_MODAL_HEADER_CLASS}`}>
             <h2
               id="edit-workspace-settings-title"
-              className="text-lg font-semibold text-dash-ink"
+              className={WS_MODAL_TITLE_CLASS}
             >
               Editar espacio de trabajo
             </h2>
-            <p className="mt-1 text-sm text-dash-muted">
+            <p className={WS_MODAL_DESCRIPTION_CLASS}>
               Nombre, visibilidad del tablero y estados CRM (nombre y color).
             </p>
           </div>
 
           {wsLoading && !ws ? (
             <div className="flex justify-center py-16">
-              <span className="size-9 animate-spin rounded-full border-2 border-orange-500 border-t-transparent" />
+              <span className={`size-9 ${SPINNER_CLASS}`} />
             </div>
           ) : !ws ? (
             <p className="p-6 text-sm text-dash-muted">
               No se pudo cargar el espacio.
             </p>
           ) : (
-            <form onSubmit={handleSubmit} className="p-5 space-y-5">
+            <form onSubmit={handleSubmit} className={`${WS_MODAL_FORM_CLASS} space-y-5`}>
               <div>
                 <label
                   htmlFor="ews-name"
-                  className="block text-sm font-medium text-dash-muted mb-1.5"
+                  className={WS_LABEL_CLASS}
                 >
                   Nombre
                 </label>
@@ -527,8 +544,8 @@ export default function EditWorkspaceSettingsModal({
                 />
               </div>
 
-              <div className="rounded-xl border border-dash-line bg-dash-surface-2 dark:bg-[#181818] p-4 space-y-3">
-                <p className="text-sm font-semibold text-dash-ink">
+              <div className={WS_GROUP_CLASS}>
+                <p className={WS_GROUP_TITLE_CLASS}>
                   Mostrar en este workspace
                 </p>
                 <label className="flex items-start gap-3 cursor-pointer select-none">
@@ -536,7 +553,7 @@ export default function EditWorkspaceSettingsModal({
                     type="checkbox"
                     checked={showTasks}
                     onChange={(e) => setShowTasks(e.target.checked)}
-                    className="mt-0.5 h-4 w-4 rounded border-dash-line accent-orange-500"
+                    className={WS_CHECKBOX_CLASS}
                   />
                   <span className="min-w-0">
                     <span className="block text-sm font-medium text-dash-ink">
@@ -552,7 +569,7 @@ export default function EditWorkspaceSettingsModal({
                     type="checkbox"
                     checked={showActivities}
                     onChange={(e) => setShowActivities(e.target.checked)}
-                    className="mt-0.5 h-4 w-4 rounded border-dash-line accent-orange-500"
+                    className={WS_CHECKBOX_CLASS}
                   />
                   <span className="min-w-0">
                     <span className="block text-sm font-medium text-dash-ink">
@@ -568,7 +585,7 @@ export default function EditWorkspaceSettingsModal({
                     type="checkbox"
                     checked={showFollowUpTasks}
                     onChange={(e) => setShowFollowUpTasks(e.target.checked)}
-                    className="mt-0.5 h-4 w-4 rounded border-dash-line accent-orange-500"
+                    className={WS_CHECKBOX_CLASS}
                   />
                   <span className="min-w-0">
                     <span className="block text-sm font-medium text-dash-ink">
@@ -584,7 +601,7 @@ export default function EditWorkspaceSettingsModal({
                     type="checkbox"
                     checked={showProposals}
                     onChange={(e) => setShowProposals(e.target.checked)}
-                    className="mt-0.5 h-4 w-4 rounded border-dash-line accent-orange-500"
+                    className={WS_CHECKBOX_CLASS}
                   />
                   <span className="min-w-0">
                     <span className="block text-sm font-medium text-dash-ink">
@@ -600,7 +617,7 @@ export default function EditWorkspaceSettingsModal({
               <div>
                 <div className="mb-3 flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between sm:gap-3">
                   <div className="min-w-0">
-                    <p className="text-sm font-semibold text-dash-ink mb-2 sm:mb-1">
+                    <p className={`${WS_GROUP_TITLE_CLASS} mb-2 sm:mb-1`}>
                       Estados CRM
                     </p>
                     <p className="text-xs text-dash-muted">
@@ -618,9 +635,9 @@ export default function EditWorkspaceSettingsModal({
                       isDeletingStatus ||
                       reorderSaving
                     }
-                    className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl border border-dash-line bg-white px-3 py-2 text-sm font-medium text-dash-ink hover:bg-dash-hover disabled:opacity-60 dark:bg-[#252525]"
+                    className={`${MODAL_SECONDARY_CLASS} self-start`}
                   >
-                    <HugeiconsIcon icon={Add01Icon} size={18} className="text-orange-500" />
+                    <HugeiconsIcon icon={Add01Icon} size={16} strokeWidth={2} />
                     Añadir estado
                   </button>
                 </div>
@@ -674,15 +691,15 @@ export default function EditWorkspaceSettingsModal({
                         setReorderInsertBefore(null);
                         reorderDropHintRef.current = { hoverId: null, insertBefore: true };
                       }}
-                      className={`relative flex flex-col gap-2 rounded-xl border bg-white p-3 transition-[box-shadow,opacity] sm:flex-row sm:items-center sm:gap-3 dark:bg-[#252525] ${
+                      className={`relative flex flex-col gap-2 rounded-2xl border bg-dash-surface p-3 transition-[box-shadow,opacity] sm:flex-row sm:items-center sm:gap-3 ${
                         draggingReorderId === row.id
-                          ? "border-orange-300/80 opacity-60 dark:border-orange-500/40"
+                          ? "border-dash-line-strong opacity-60"
                           : "border-dash-line"
                       } ${
                         draggingReorderId &&
                         reorderHoverRowId === row.id &&
                         draggingReorderId !== row.id
-                          ? "ring-2 ring-orange-500/70 ring-offset-2 ring-offset-white dark:ring-offset-[#252525]"
+                          ? "ring-2 ring-dash-ink/40 ring-offset-2 ring-offset-dash-surface"
                           : ""
                       }`}
                     >
@@ -691,7 +708,7 @@ export default function EditWorkspaceSettingsModal({
                       draggingReorderId !== row.id &&
                       reorderInsertBefore === true ? (
                         <div
-                          className="pointer-events-none absolute left-3 right-3 top-0 z-10 h-1 -translate-y-1/2 rounded-full bg-orange-500 shadow-[0_0_0_1px_rgba(249,115,22,0.35)]"
+                          className="pointer-events-none absolute left-3 right-3 top-0 z-10 h-1 -translate-y-1/2 rounded-full bg-dash-ink"
                           aria-hidden
                         />
                       ) : null}
@@ -700,7 +717,7 @@ export default function EditWorkspaceSettingsModal({
                       draggingReorderId !== row.id &&
                       reorderInsertBefore === false ? (
                         <div
-                          className="pointer-events-none absolute bottom-0 left-3 right-3 z-10 h-1 translate-y-1/2 rounded-full bg-orange-500 shadow-[0_0_0_1px_rgba(249,115,22,0.35)]"
+                          className="pointer-events-none absolute bottom-0 left-3 right-3 z-10 h-1 translate-y-1/2 rounded-full bg-dash-ink"
                           aria-hidden
                         />
                       ) : null}
@@ -723,13 +740,13 @@ export default function EditWorkspaceSettingsModal({
                           setReorderInsertBefore(null);
                           reorderDropHintRef.current = { hoverId: null, insertBefore: true };
                         }}
-                        className="flex h-10 w-10 shrink-0 cursor-grab touch-none items-center justify-center rounded-lg border border-transparent text-dash-faint hover:border-[#e0e0e0] hover:bg-dash-hover active:cursor-grabbing dark:hover:border-[#3a3a3a] disabled:cursor-not-allowed disabled:opacity-40"
+                        className="flex h-10 w-10 shrink-0 cursor-grab touch-none items-center justify-center rounded-lg border border-transparent text-dash-faint hover:border-dash-line hover:bg-dash-hover hover:text-dash-ink active:cursor-grabbing disabled:cursor-not-allowed disabled:opacity-40"
                       >
                         <HugeiconsIcon icon={DragDropVerticalIcon} size={20} />
                       </div>
                       <div className="min-w-0 flex-1 space-y-2">
                         {row.isDefault ? (
-                          <p className="text-[11px] font-medium uppercase tracking-wide text-orange-600 dark:text-orange-400">
+                          <p className="font-k-mono text-[0.64rem] font-medium uppercase tracking-[0.07em] text-dash-muted">
                             Por defecto
                           </p>
                         ) : null}
@@ -766,7 +783,7 @@ export default function EditWorkspaceSettingsModal({
                               ? "El estado por defecto no se puede eliminar"
                               : "Eliminar estado"
                           }
-                          className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-dash-line text-dash-muted hover:bg-red-50 hover:border-red-200 hover:text-red-600 disabled:pointer-events-none disabled:opacity-40 dark:hover:bg-red-950/40 dark:hover:border-red-900 dark:hover:text-red-400"
+                          className="inline-flex size-10 shrink-0 items-center justify-center rounded-full border border-dash-line text-dash-muted hover:bg-red-50 hover:border-red-200 hover:text-red-600 disabled:pointer-events-none disabled:opacity-40 dark:hover:bg-red-950/40 dark:hover:border-red-900 dark:hover:text-red-400"
                           aria-label={`Eliminar estado ${row.key}`}
                         >
                           {deletingStatusId === row.id ? (
@@ -781,18 +798,18 @@ export default function EditWorkspaceSettingsModal({
                 </ul>
               </div>
 
-              <div className="flex justify-end gap-2 border-t border-dash-line pt-4">
+              <div className={`${WS_MODAL_FOOTER_CLASS} border-t border-dash-line pt-4`}>
                 <button
                   type="button"
                   onClick={onClose}
-                  className="rounded-xl px-4 py-2 text-sm font-medium text-dash-muted hover:bg-dash-hover"
+                  className={MODAL_SECONDARY_CLASS}
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
                   disabled={saving || wsLoading || isDeletingStatus || reorderSaving}
-                  className="rounded-full dash-grad-accent px-4 py-2 text-sm font-semibold text-white hover:shadow-dash-accent-lift disabled:opacity-60 shadow-dash-accent"
+                  className={MODAL_PRIMARY_CLASS}
                 >
                   {saving ? "Guardando…" : reorderSaving ? "Guardando orden…" : "Guardar cambios"}
                 </button>
@@ -809,7 +826,7 @@ export default function EditWorkspaceSettingsModal({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-[130] bg-black/60"
+            className={`${WS_BACKDROP_CLASS} z-[130]`}
             onClick={closeAddStatusModal}
             aria-hidden
           />
@@ -818,31 +835,31 @@ export default function EditWorkspaceSettingsModal({
             initial={{ opacity: 0, scale: 0.96 }}
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0, scale: 0.96 }}
-            className="fixed inset-0 z-[135] flex items-center justify-center p-4 pointer-events-none"
+            className={`${WS_MODAL_POSITION_CLASS} z-[135]`}
           >
             <div
-              className="pointer-events-auto w-full max-w-md rounded-3xl border border-dash-line bg-dash-surface shadow-2xl"
+              className={`${WS_MODAL_PANEL_CLASS} sm:max-w-md`}
               onClick={(e) => e.stopPropagation()}
               role="dialog"
               aria-modal="true"
               aria-labelledby="ews-add-crm-status-title"
             >
-              <form onSubmit={handleConfirmAddCrmStatus} className="p-5 space-y-4">
+              <form onSubmit={handleConfirmAddCrmStatus} className={WS_MODAL_FORM_CLASS}>
                 <div>
                   <h3
                     id="ews-add-crm-status-title"
-                    className="text-lg font-semibold text-dash-ink"
+                    className={WS_MODAL_TITLE_CLASS}
                   >
                     Nuevo estado CRM
                   </h3>
-                  <p className="mt-1 text-sm text-dash-muted">
+                  <p className={WS_MODAL_DESCRIPTION_CLASS}>
                     Nombre y color. La clave interna se arma con el nombre.
                   </p>
                 </div>
                 <div>
                   <label
                     htmlFor="ews-new-crm-name"
-                    className="block text-sm font-medium text-dash-muted mb-1.5"
+                    className={WS_LABEL_CLASS}
                   >
                     Nombre
                   </label>
@@ -862,18 +879,18 @@ export default function EditWorkspaceSettingsModal({
                   disabled={creatingCrmStatus || isDeletingStatus || reorderSaving}
                   ariaLabel="Color del nuevo estado CRM"
                 />
-                <div className="flex justify-end gap-2 border-t border-dash-line pt-4">
+                <div className={`${WS_MODAL_FOOTER_CLASS} border-t border-dash-line pt-4`}>
                   <button
                     type="button"
                     onClick={closeAddStatusModal}
-                    className="rounded-xl px-4 py-2 text-sm font-medium text-dash-muted hover:bg-dash-hover"
+                    className={MODAL_SECONDARY_CLASS}
                   >
                     Cancelar
                   </button>
                   <button
                     type="submit"
                     disabled={creatingCrmStatus || isDeletingStatus || reorderSaving}
-                    className="rounded-full dash-grad-accent px-4 py-2 text-sm font-semibold text-white hover:shadow-dash-accent-lift disabled:opacity-60 shadow-dash-accent"
+                    className={MODAL_PRIMARY_CLASS}
                   >
                     {creatingCrmStatus ? "Creando…" : "Crear estado"}
                   </button>

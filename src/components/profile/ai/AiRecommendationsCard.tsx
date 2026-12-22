@@ -22,7 +22,13 @@ import { useCompanyAiLive } from "./useCompanyAiLive";
 import type { AiActionLink } from "./useAiActionLinks";
 import { buildProfileRecommendations } from "./profileRecommendations";
 import { AiTipGrid } from "./AiActionList";
-import { AiThinking } from "./AiVisuals";
+import { AiCard, AiCardHeader, AiThinking } from "./AiVisuals";
+import {
+  GHOST_BUTTON_CLASS,
+  INSET_CLASS,
+  SMALL_GHOST_BUTTON_CLASS,
+} from "./aiStyles";
+import { cn } from "kadesh/utils/cn";
 import {
   AI_PLAYBOOK_QUERY,
   COMPANY_AI_SETTINGS_QUERY,
@@ -149,95 +155,96 @@ export function AiRecommendationsCard({
     : "Sugerencias según tu perfil";
 
   return (
-    <section className="rounded-3xl border border-dash-line bg-dash-surface p-4 shadow-sm">
-      <div className="mb-3 flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <div className="flex items-center gap-2">
-            <span className="ai-urim-icon">
-              <HugeiconsIcon icon={Idea01Icon} size={20} />
-            </span>
-            <h3 className="text-base font-semibold text-dash-ink">
-              Recomendaciones para vender más
-            </h3>
-          </div>
-          <p className="mt-0.5 text-xs text-dash-faint dark:text-[#7a7a7a]">
-            {subtitle}
-          </p>
-        </div>
-        {isAiLive && fromAi ? (
-          <button
-            type="button"
-            onClick={() => void runGenerate(true)}
-            disabled={generating}
-            title={isManaged ? creditHint : undefined}
-            className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-dash-line px-2.5 py-1.5 text-xs font-medium text-dash-muted hover:border-violet-300 hover:text-violet-700 disabled:opacity-50 dark:hover:border-violet-500/50 dark:hover:text-violet-300"
-          >
-            <HugeiconsIcon
-              icon={RefreshIcon}
-              size={14}
-              className={generating ? "animate-spin" : undefined}
-            />
-            {generating ? "Regenerando…" : "Regenerar"}
-          </button>
-        ) : null}
-      </div>
-
-      {settingsQuery.loading && !company ? (
-        <div className="grid gap-3 sm:grid-cols-2">
-          <div className="h-32 dash-shimmer rounded-xl" />
-          <div className="h-32 dash-shimmer rounded-xl" />
-        </div>
-      ) : generating ? (
-        <AiThinking
-          title={`${KADESH_URIM_AI_NAME} está preparando tus recomendaciones`}
-          steps={PLAYBOOK_STEPS}
-        />
-      ) : items.length === 0 ? (
-        <div className="flex flex-col items-start gap-3 rounded-xl border border-dashed border-[#d6d6d6] p-4 dark:border-[#3a3a3a] sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-sm text-dash-muted">
-            Responde las preguntas de tu negocio y aquí verás consejos para
-            prospectar y cerrar en tu industria.
-          </p>
-          {onOpenCompanyInfo ? (
+    <AiCard>
+      <AiCardHeader
+        icon={Idea01Icon}
+        title="Recomendaciones para vender más"
+        meta={subtitle}
+        action={
+          isAiLive && fromAi ? (
             <button
               type="button"
-              onClick={onOpenCompanyInfo}
-              className="inline-flex shrink-0 items-center gap-1 rounded-full dash-grad-accent px-3.5 py-2 text-sm font-semibold text-white hover:shadow-dash-accent-lift shadow-dash-accent"
+              onClick={() => void runGenerate(true)}
+              disabled={generating}
+              title={isManaged ? creditHint : undefined}
+              aria-label={generating ? "Regenerando…" : "Regenerar"}
+              className={SMALL_GHOST_BUTTON_CLASS}
             >
-              Responder preguntas
-              <HugeiconsIcon icon={ArrowRight01Icon} size={14} />
+              <HugeiconsIcon
+                icon={RefreshIcon}
+                size={14}
+                className={
+                  generating ? "animate-spin motion-reduce:animate-none" : undefined
+                }
+              />
+              <span className="hidden sm:inline">
+                {generating ? "Regenerando…" : "Regenerar"}
+              </span>
             </button>
-          ) : null}
-        </div>
-      ) : (
-        <AiTipGrid items={items} linkFor={linkFor} />
-      )}
+          ) : null
+        }
+      />
+
+      <div className="mt-4">
+        {settingsQuery.loading && !company ? (
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div className="dash-shimmer h-32 rounded-2xl" />
+            <div className="dash-shimmer h-32 rounded-2xl" />
+          </div>
+        ) : generating ? (
+          <AiThinking
+            title={`${KADESH_URIM_AI_NAME} está preparando tus recomendaciones`}
+            steps={PLAYBOOK_STEPS}
+          />
+        ) : items.length === 0 ? (
+          <div className="flex flex-col items-start gap-3 rounded-2xl border border-dashed border-dash-line-strong p-4 sm:flex-row sm:items-center sm:justify-between">
+            <p className="text-sm text-dash-muted">
+              Responde las preguntas de tu negocio y aquí verás consejos para
+              prospectar y cerrar en tu industria.
+            </p>
+            {onOpenCompanyInfo ? (
+              <button
+                type="button"
+                onClick={onOpenCompanyInfo}
+                className={GHOST_BUTTON_CLASS}
+              >
+                Responder preguntas
+                <HugeiconsIcon icon={ArrowRight01Icon} size={14} />
+              </button>
+            ) : null}
+          </div>
+        ) : (
+          <AiTipGrid items={items} linkFor={linkFor} />
+        )}
+      </div>
 
       {isAiLive && !fromAi && !generating && items.length > 0 ? (
-        <div className="mt-4 flex flex-col gap-3 rounded-xl bg-violet-50/70 p-3 dark:bg-violet-500/10 sm:flex-row sm:items-center sm:justify-between">
+        <div className={cn(INSET_CLASS, "mt-4 flex flex-col gap-3 p-3.5 sm:flex-row sm:items-center sm:justify-between")}>
           <div className="min-w-0">
-            <p className="text-sm font-medium text-dash-ink">
+            <p className="text-sm font-semibold text-dash-ink">
               Pide recomendaciones escritas para tu negocio
             </p>
-            <p className="text-xs text-dash-muted">
+            <p className="mt-0.5 font-k-mono text-[0.7rem] text-dash-muted">
               {creditHint}
             </p>
           </div>
           <button
             type="button"
             onClick={() => void runGenerate(false)}
-            className="ai-urim-fill inline-flex shrink-0 items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-medium"
+            className={GHOST_BUTTON_CLASS}
           >
-            <HugeiconsIcon icon={SparklesIcon} size={16} />
+            <span className="ai-urim-icon">
+              <HugeiconsIcon icon={SparklesIcon} size={16} />
+            </span>
             Pedir a {KADESH_URIM_AI_NAME}
           </button>
         </div>
       ) : !isAiLive && items.length > 0 ? (
-        <p className="mt-3 text-xs text-dash-faint dark:text-[#7a7a7a]">
+        <p className="mt-3 text-xs text-dash-muted">
           Con {KADESH_URIM_AI_NAME} activa, estas recomendaciones se escriben
           para tu negocio en particular.
         </p>
       ) : null}
-    </section>
+    </AiCard>
   );
 }

@@ -1,21 +1,18 @@
 "use client";
 
-import { motion } from 'framer-motion';
 import Image from 'next/image';
 import Link from 'next/link';
-import { HugeiconsIcon } from '@hugeicons/react';
-import {
-  Image01Icon,
-} from '@hugeicons/core-free-icons';
 import type { BlogPostDetail, BlogSidebarCategory, RelatedPostsResult } from '../types';
-import { getCategoryLabel, getCategoryColors } from '../constants';
+import { getCategoryLabel } from '../constants';
 import { Routes } from 'kadesh/core/routes';
 import renderers from 'kadesh/utils/renderes';
 import { DocumentRenderer } from '@keystone-6/document-renderer';
+import { Container } from 'kadesh/components/brand';
 import PostActions from './PostActions';
 import AuthorCard from './AuthorCard';
 import CommentsSection from './CommentsSection';
 import BlogSidebar from '../BlogSidebar';
+import { ARTICLE_BODY_CLASS } from './article-body';
 import { dayKeyMx, formatLongDateMx } from 'kadesh/utils/format-date';
 
 interface BlogPostDetailProps {
@@ -26,147 +23,133 @@ interface BlogPostDetailProps {
   categories?: BlogSidebarCategory[];
 }
 
+/** Article title: a step below the display size, since post titles run long. */
+const POST_TITLE_CLASS =
+  'font-k-display font-extrabold text-[clamp(2.1rem,4.6vw,3.6rem)] leading-[1.02] tracking-[-0.035em] text-balance break-words text-k-ink';
+
+/**
+ * Post on brand v2 (read mode): title and dates on the canvas, the cover in a rounded frame below
+ * (no photo-with-scrim hero), then a ~68ch reading column with the sidebar on the right.
+ */
 export default function BlogPostDetailComponent({ post, related, categories }: BlogPostDetailProps) {
-  const categoryValue = post.category?.name || '';
-  const categoryLabel = getCategoryLabel(categoryValue);
-  const categoryColors = getCategoryColors(categoryValue);
+  const categoryLabel = getCategoryLabel(post.category?.name || '');
   const publishedAt = post.publishedAt || post.createdAt;
   // "Actualizado" solo si cae otro día que la publicación, contando días de México.
   const showUpdated = Boolean(post.updatedAt) && dayKeyMx(post.updatedAt) !== dayKeyMx(publishedAt);
 
   return (
-    <article className="min-h-screen bg-[#ffffff] dark:bg-[#121212]">
-      <nav
-        aria-label="Miga de pan"
-        className="border-b border-[#e0e0e0] px-4 pt-24 pb-3 sm:px-6 lg:px-8 dark:border-[#3a3a3a]"
-      >
-        <ol className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-2 gap-y-1 text-sm text-[#616161] dark:text-[#b0b0b0]">
-          <li>
-            <Link href={Routes.home} className="min-h-11 inline-flex items-center hover:text-orange-500">
-              Inicio
-            </Link>
-          </li>
-          <li aria-hidden="true">/</li>
-          <li>
-            <Link href={Routes.blog.index} className="min-h-11 inline-flex items-center hover:text-orange-500">
-              Blog
-            </Link>
-          </li>
-          <li aria-hidden="true">/</li>
-          <li className="break-words font-medium text-[#212121] dark:text-[#ffffff]" aria-current="page">
-            {post.title}
-          </li>
-        </ol>
-      </nav>
-
-      {/* Header con imagen */}
-      <header className="relative w-full h-150 overflow-hidden">
-        {post.image?.url ? (
-          <Image
-            src={post.image.url}
-            alt={post.title}
-            fill
-            className="object-cover"
-            priority
-          />
-        ) : (
-          <div className="absolute inset-0 bg-[#f5f5f5] dark:bg-[#1e1e1e] flex items-center justify-center">
-            <HugeiconsIcon
-              icon={Image01Icon}
-              size={128}
-              className="text-[#616161] dark:text-[#b0b0b0]"
-              strokeWidth={1.5}
-            />
-          </div>
-        )}
-        <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent" />
-        
-        <div className="absolute bottom-0 left-0 right-0 px-4 py-8 text-white sm:px-6 lg:px-8">
-          <div className="mx-auto max-w-6xl">
-            <div className="mb-4">
-              <Link
-                href={`${Routes.blog.index}?category=${post.category?.url}`}
-                className={`inline-block px-3 py-1 rounded-full text-xs font-semibold ${categoryColors.border} ${categoryColors.bg} ${categoryColors.text} dark:border-opacity-70`}
-              >
-                {categoryLabel}
+    <article className="pb-6">
+      <Container className="pt-24 lg:pt-28">
+        <nav aria-label="Miga de pan">
+          <ol className="flex flex-wrap items-center gap-x-2 text-[0.88rem] text-k-ink-muted">
+            <li>
+              <Link href={Routes.home} className="inline-flex min-h-11 items-center underline-offset-[0.2em] hover:text-k-ink hover:underline">
+                Inicio
               </Link>
-            </div>
-            <h1 className="mb-4 max-w-4xl text-balance break-words text-4xl font-bold sm:text-5xl lg:text-6xl">
+            </li>
+            <li aria-hidden="true">/</li>
+            <li>
+              <Link href={Routes.blog.index} className="inline-flex min-h-11 items-center underline-offset-[0.2em] hover:text-k-ink hover:underline">
+                Blog
+              </Link>
+            </li>
+            <li aria-hidden="true">/</li>
+            <li className="min-w-0 max-w-full truncate font-medium leading-[2.75rem] text-k-ink" aria-current="page">
               {post.title}
-            </h1>
-            <p className="text-sm">
-              <span className="font-medium">Publicado el: </span>
+            </li>
+          </ol>
+        </nav>
+
+        <header className="mt-4 max-w-[56rem] lg:mt-6">
+          <h1 className={POST_TITLE_CLASS}>{post.title}</h1>
+          <div className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-3">
+            <Link
+              href={`${Routes.blog.index}?category=${post.category?.url}`}
+              className="inline-flex h-9 items-center rounded-full bg-k-ink px-4 text-[0.85rem] font-medium text-k-on-ink hover:text-k-on-ink"
+            >
+              {categoryLabel}
+            </Link>
+            <p className="font-k-mono text-[0.72rem] uppercase leading-relaxed tracking-[0.06em] text-k-ink-muted">
+              <span>Publicado el: </span>
               {/* Hora de México fija: igual en el servidor (UTC) y en el navegador. */}
-              <time className="font-bold" dateTime={publishedAt}>
+              <time className="text-k-ink" dateTime={publishedAt}>
                 {formatLongDateMx(publishedAt)}
               </time>
               {showUpdated && (
                 <>
-                  <span className="font-medium"> · Actualizado el: </span>
-                  <time className="font-bold" dateTime={post.updatedAt}>
+                  <span> · Actualizado el: </span>
+                  <time className="text-k-ink" dateTime={post.updatedAt}>
                     {formatLongDateMx(post.updatedAt)}
                   </time>
                 </>
               )}
             </p>
           </div>
-        </div>
-      </header>
+        </header>
+
+        {post.image?.url ? (
+          <div className="relative mt-8 aspect-[16/10] overflow-hidden rounded-k-card bg-k-tile sm:aspect-[2/1] lg:mt-10 lg:rounded-k-stage">
+            <Image
+              src={post.image.url}
+              alt={post.title}
+              fill
+              sizes="(min-width: 1280px) 77.5rem, 100vw"
+              className="object-cover"
+              priority
+            />
+          </div>
+        ) : null}
+      </Container>
 
       {/* Columna de lectura (~68ch) y, a la derecha, relacionados + publicidad + categorías. */}
-      <div className="mx-auto grid max-w-6xl gap-12 px-4 py-12 sm:px-6 lg:grid-cols-[minmax(0,1fr)_20rem] lg:px-8">
-      <main className="min-w-0 max-w-[42rem]">
-        <div className="mb-8 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-end">
-          <PostActions 
+      <Container className="mt-10 grid gap-14 lg:mt-14 lg:grid-cols-[minmax(0,1fr)_20rem]">
+        <main className="min-w-0 max-w-[44rem]">
+          <div className="mb-8">
+            <PostActions
               postId={post.id}
               viewsCount={post.post_viewsCount}
               postUrl={Routes.blog.post(post.url)}
               postTitle={post.title}
-            /> 
-        </div>
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6 }}
-          className="mb-8 text-lg"
-        >
-          <DocumentRenderer document={post.content?.document ?? []} renderers={renderers} />
-        </motion.div>
-
-        <div className="mb-8 flex flex-col gap-4 border-b border-[#e0e0e0] pb-8 lg:flex-row lg:items-center dark:border-[#3a3a3a]">
-          <AuthorCard author={post.author} />
-          <PostActions 
-            postId={post.id}
-            viewsCount={post.post_viewsCount}
-            postUrl={Routes.blog.post(post.url)}
-            postTitle={post.title}
-          />
-        </div>
-
-        {post.tags && post.tags.length > 0 && (
-          <div className="flex flex-wrap gap-2 mb-8 pb-8 border-b border-[#e0e0e0] dark:border-[#3a3a3a]">
-            {post.tags.map((tag) => (
-              <span
-                key={tag.name}
-                className="px-3 py-1 rounded-full bg-[#f5f5f5] dark:bg-[#1e1e1e] text-[#616161] dark:text-[#b0b0b0] text-sm"
-              >
-                #{tag.name}
-              </span>
-            ))}
+            />
           </div>
-        )}
 
-        <CommentsSection postId={post.id} />
-      </main>
+          <div className={`mb-10 ${ARTICLE_BODY_CLASS}`}>
+            <DocumentRenderer document={post.content?.document ?? []} renderers={renderers} />
+          </div>
 
-      <BlogSidebar
-        title={related?.related ? 'Artículos relacionados' : 'Lo más reciente'}
-        posts={related?.posts ?? []}
-        categories={categories}
-        activeCategory={post.category?.url}
-      />
-      </div>
+          <div className="mb-8 flex flex-col gap-5 border-y border-k-line py-6 lg:flex-row lg:items-center">
+            <AuthorCard author={post.author} />
+            <PostActions
+              postId={post.id}
+              viewsCount={post.post_viewsCount}
+              postUrl={Routes.blog.post(post.url)}
+              postTitle={post.title}
+            />
+          </div>
+
+          {post.tags && post.tags.length > 0 && (
+            <ul aria-label="Etiquetas" className="mb-8 flex flex-wrap gap-2">
+              {post.tags.map((tag) => (
+                <li
+                  key={tag.name}
+                  className="rounded-full bg-k-tile px-3.5 py-1.5 font-k-mono text-[0.75rem] text-k-ink-body"
+                >
+                  #{tag.name}
+                </li>
+              ))}
+            </ul>
+          )}
+
+          <CommentsSection postId={post.id} />
+        </main>
+
+        <BlogSidebar
+          title={related?.related ? 'Artículos relacionados' : 'Lo más reciente'}
+          posts={related?.posts ?? []}
+          categories={categories}
+          activeCategory={post.category?.url}
+        />
+      </Container>
     </article>
   );
 }
-
