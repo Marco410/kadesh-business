@@ -37,3 +37,13 @@ Desde 2026-10-11, `AttributionTracker` guarda de dónde llegó la persona (prime
 - Del referrer solo el dominio y de la página la ruta sin query: la URL completa puede traer datos de la persona.
 - Dentro de `/panel` y `/admin` no se guarda: ya es cliente.
 - Si el back todavía no acepta `attribution` (el front salió antes), el registro se reintenta sin ese dato y no se rompe (`isAttributionArgumentError`).
+
+## Rediseño v2 (2026-12-22)
+
+Solo presentación: misma lógica de consentimiento, misma llave `kadesh-cookie-consent`, mismo gate del Meta Pixel y el mismo texto.
+
+- **Teléfono:** hoja a lo ancho pegada abajo (20 px arriba, respeta el área segura), botones a mitad y mitad. Tapa por completo el botón flotante de WhatsApp, que además se oculta en el teléfono mientras el aviso está abierto (ver `shared/README.md`), para que no se asome a medias.
+- **Desde `sm`:** tarjeta compacta abajo a la izquierda (26 rem, 20 px de radio, borde fino y sombra suave), lejos del botón de WhatsApp de la derecha.
+- **Estilo:** superficie y textos con `--dash-*` (funcionan en el sitio público y en el panel), texto en Inter, enlace a la política en tinta subrayado. Ícono de galleta en un cuadro gris (ya no naranja).
+- **Botones:** «Aceptar» píldora de tinta; «Rechazar» píldora fantasma. Sin naranja: el naranja fuerte es la acción principal de cada página y el aviso no debe competir con ella.
+- El aviso lleva `data-cookie-banner` para esa regla CSS; no lo quites.

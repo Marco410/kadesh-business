@@ -7,14 +7,19 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { EyeIcon, ViewOffIcon } from "@hugeicons/core-free-icons";
 import { Routes } from "kadesh/core/routes";
 import { friendlyErrorText } from "kadesh/utils/errorText";
+import { PillButton } from "kadesh/components/brand";
 import { useLogin } from "./hooks";
 import {
-  AUTH_BUTTON_CLASS,
   AUTH_ERROR_CLASS,
+  AUTH_EYE_BUTTON_CLASS,
   AUTH_INPUT_CLASS,
   AUTH_LABEL_CLASS,
   AUTH_LINK_CLASS,
+  AUTH_REQUIRED_CLASS,
+  AUTH_SUBMIT_CLASS,
   AUTH_SUCCESS_CLASS,
+  AUTH_TEXT_CLASS,
+  AUTH_TITLE_CLASS,
 } from "./AuthShell";
 import {
   PASSWORD_RESET_TOKEN_STATUS_QUERY,
@@ -28,8 +33,8 @@ import {
 /** Same rule as the sign-up and kadesh-back `passwordProblem`. */
 const MIN_LENGTH = 8;
 
-const TITLE_CLASS = "text-xl font-bold text-[#212121] dark:text-white";
-const TEXT_CLASS = "text-sm leading-relaxed text-[#616161] dark:text-[#b0b0b0]";
+const TITLE_CLASS = AUTH_TITLE_CLASS;
+const TEXT_CLASS = AUTH_TEXT_CLASS;
 
 /**
  * The page the emailed link opens (`/auth/restablecer?token=…`). Checks the link once, asks for
@@ -83,9 +88,9 @@ export default function ResetPasswordForm({ token }: { token: string }) {
           {login.loading || !login.error ? "Entrando a tu cuenta…" : "Ya puedes iniciar sesión con ella."}
         </div>
         {login.error && (
-          <Link href={Routes.auth.login} className={AUTH_BUTTON_CLASS}>
+          <PillButton href={Routes.auth.login} className={AUTH_SUBMIT_CLASS}>
             Iniciar sesión
-          </Link>
+          </PillButton>
         )}
       </div>
     );
@@ -100,15 +105,15 @@ export default function ResetPasswordForm({ token }: { token: string }) {
           <div role="alert" className={AUTH_ERROR_CLASS}>
             {friendlyErrorText(status.error, "No pudimos revisar el enlace. Intenta de nuevo.")}
           </div>
-          <button type="button" onClick={() => void status.refetch()} className={AUTH_BUTTON_CLASS}>
+          <PillButton onClick={() => void status.refetch()} className={AUTH_SUBMIT_CLASS}>
             Intentar de nuevo
-          </button>
+          </PillButton>
         </div>
       );
     }
     return (
-      <div className="flex items-center justify-center gap-3 py-8 text-sm text-[#616161] dark:text-[#b0b0b0]">
-        <div className="size-5 animate-spin rounded-full border-2 border-orange-500 border-b-transparent" />
+      <div className="flex items-center justify-center gap-3 py-8 text-sm text-k-ink-muted">
+        <div className="size-5 animate-spin rounded-full border-2 border-k-ink border-b-transparent" />
         Revisando el enlace…
       </div>
     );
@@ -116,8 +121,8 @@ export default function ResetPasswordForm({ token }: { token: string }) {
 
   if (linkStatus !== "valid") {
     return (
-      <div className="space-y-5">
-        <div className="space-y-2">
+      <div className="space-y-6">
+        <div className="space-y-3">
           <h1 className={TITLE_CLASS}>
             {linkStatus === "expired" ? "Este enlace ya venció" : "Este enlace ya no sirve"}
           </h1>
@@ -127,9 +132,9 @@ export default function ResetPasswordForm({ token }: { token: string }) {
               : "Puede que ya lo hayas usado, que pidieras uno más nuevo o que se haya copiado incompleto. Pide otro."}
           </p>
         </div>
-        <Link href={Routes.auth.forgotPassword()} className={AUTH_BUTTON_CLASS}>
+        <PillButton href={Routes.auth.forgotPassword()} className={AUTH_SUBMIT_CLASS}>
           Pedir otro enlace
-        </Link>
+        </PillButton>
         <p className="text-center text-sm">
           <Link href={Routes.auth.login} className={AUTH_LINK_CLASS}>
             Volver a iniciar sesión
@@ -142,8 +147,8 @@ export default function ResetPasswordForm({ token }: { token: string }) {
   const busy = saving || login.loading;
 
   return (
-    <form onSubmit={handleSubmit} noValidate className="space-y-5">
-      <div className="space-y-2">
+    <form onSubmit={handleSubmit} noValidate className="space-y-6">
+      <div className="space-y-3">
         <h1 className={TITLE_CLASS}>Crea una contraseña nueva</h1>
         <p className={TEXT_CLASS}>
           Usa al menos {MIN_LENGTH} caracteres. Al guardarla cerramos tu sesión en otros dispositivos.
@@ -158,7 +163,7 @@ export default function ResetPasswordForm({ token }: { token: string }) {
 
       <div className="space-y-2">
         <label htmlFor="reset-password" className={AUTH_LABEL_CLASS}>
-          Contraseña nueva <span className="text-red-500">*</span>
+          Contraseña nueva <span className={AUTH_REQUIRED_CLASS}>*</span>
         </label>
         <div className="relative">
           <input
@@ -171,12 +176,12 @@ export default function ResetPasswordForm({ token }: { token: string }) {
             minLength={MIN_LENGTH}
             required
             autoFocus
-            className={`${AUTH_INPUT_CLASS} pr-12`}
+            className={`${AUTH_INPUT_CLASS} pr-13`}
           />
           <button
             type="button"
             onClick={() => setShowPassword((prev) => !prev)}
-            className="absolute right-2 top-1/2 -translate-y-1/2 flex size-10 items-center justify-center rounded-md text-[#616161] dark:text-[#b0b0b0] hover:text-[#212121] dark:hover:text-white hover:bg-[#f0f0f0] dark:hover:bg-[#2a2a2a] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500"
+            className={AUTH_EYE_BUTTON_CLASS}
             aria-label={showPassword ? "Ocultar contraseña" : "Mostrar contraseña"}
           >
             <HugeiconsIcon icon={showPassword ? ViewOffIcon : EyeIcon} className="size-5" />
@@ -186,7 +191,7 @@ export default function ResetPasswordForm({ token }: { token: string }) {
 
       <div className="space-y-2">
         <label htmlFor="reset-password-confirm" className={AUTH_LABEL_CLASS}>
-          Repite la contraseña <span className="text-red-500">*</span>
+          Repite la contraseña <span className={AUTH_REQUIRED_CLASS}>*</span>
         </label>
         <input
           id="reset-password-confirm"
@@ -200,9 +205,9 @@ export default function ResetPasswordForm({ token }: { token: string }) {
         />
       </div>
 
-      <button type="submit" disabled={busy} className={AUTH_BUTTON_CLASS}>
+      <PillButton type="submit" disabled={busy} className={AUTH_SUBMIT_CLASS}>
         {busy ? "Guardando…" : "Guardar y entrar"}
-      </button>
+      </PillButton>
     </form>
   );
 }

@@ -1,46 +1,61 @@
+import Image from "next/image";
+import Link from "next/link";
 import type { ReactNode } from "react";
-import Logo from "kadesh/components/shared/Logo";
+import { BrandScope } from "kadesh/components/brand";
+import { Routes } from "kadesh/core/routes";
 import AuthPageVisual from "./AuthPageVisual";
 
 /**
- * Frame of the password pages (/auth/recuperar, /auth/restablecer): the same visual and card as
- * /auth/login (blurred behind the form on mobile, left half on desktop), with the logo on top.
+ * Frame of every /auth page (brand v2): the form column on the canvas with the Kadesh mark on
+ * top and, from `lg`, the product on stage on the right. Phones get the form only.
  */
 export default function AuthShell({ children }: { children: ReactNode }) {
   return (
-    <div className="min-h-screen flex bg-[#f5f5f5] dark:bg-[#0a0a0a] relative">
-      <div className="lg:hidden fixed inset-0 w-full h-full z-0">
-        <AuthPageVisual />
-        <div className="absolute inset-0 bg-black/50" aria-hidden />
-      </div>
-
-      <div className="hidden lg:flex lg:w-1/2 relative overflow-hidden min-h-screen">
-        <AuthPageVisual />
-      </div>
-
-      <div className="w-full lg:w-1/2 flex flex-col items-center justify-center p-6 sm:p-8 lg:p-12 relative z-10 bg-gradient-to-b from-orange-300 to-orange-50/70 dark:bg-transparent">
-        <div className="w-full max-w-md">
-          <div className="flex justify-center mb-10">
-            <Logo size={72} />
-          </div>
-          <div className="bg-white dark:bg-[#1e1e1e] rounded-2xl shadow-lg dark:shadow-2xl p-6 sm:p-8 border border-[#e0e0e0] dark:border-[#3a3a3a]">
+    <BrandScope product="negocios" className="min-h-dvh">
+      <div className="mx-auto grid min-h-dvh w-full max-w-[90rem] lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] lg:gap-4 lg:p-4">
+        <div className="flex min-w-0 flex-col px-4 pb-10 pt-5 sm:px-6 lg:px-10 lg:pb-8 lg:pt-4">
+          <Link
+            href={Routes.home}
+            aria-label="Kadesh, inicio"
+            className="flex w-fit items-center gap-2 rounded-full py-1.5"
+          >
+            <Image src="/logo.png" alt="" width={28} height={28} className="size-7 object-contain invert dark:invert-0" />
+            <span className="font-k-display text-[1.2rem] font-extrabold tracking-[-0.03em] text-k-ink">Kadesh</span>
+          </Link>
+          <main className="mx-auto flex w-full max-w-[27rem] flex-1 flex-col pt-10 sm:pt-14 lg:justify-center lg:py-12">
             {children}
-          </div>
+          </main>
         </div>
+
+        <aside aria-hidden className="hidden lg:block">
+          <div className="sticky top-4 h-[calc(100dvh-2rem)] min-h-[40rem]">
+            <AuthPageVisual />
+          </div>
+        </aside>
       </div>
-    </div>
+    </BrandScope>
   );
 }
 
-/** Styles shared by the auth forms, so the three pages read the same. */
+/** Styles shared by the auth forms, so every page reads the same (DESIGN.md public forms). */
+export const AUTH_TITLE_CLASS =
+  "font-k-display text-[2.1rem] font-extrabold leading-[1.02] tracking-[-0.035em] text-k-ink text-balance sm:text-[2.5rem]";
+export const AUTH_TEXT_CLASS = "text-[0.95rem] leading-relaxed text-k-ink-body text-pretty";
 export const AUTH_INPUT_CLASS =
-  "w-full px-4 py-3 rounded-xl border border-[#e0e0e0] dark:border-[#3a3a3a] bg-white dark:bg-[#121212] text-[#212121] dark:text-[#ffffff] placeholder:text-[#616161] dark:placeholder:text-[#b0b0b0] focus:outline-none focus:ring-2 focus:ring-orange-500 dark:focus:ring-orange-400 focus:border-transparent transition-all";
-export const AUTH_LABEL_CLASS = "block text-sm font-medium text-[#212121] dark:text-[#ffffff]";
-export const AUTH_BUTTON_CLASS =
-  "w-full bg-orange-500 hover:bg-orange-600 dark:bg-orange-500 dark:hover:bg-orange-600 text-white font-semibold text-base h-12 rounded-xl shadow-md hover:shadow-lg transition-all duration-200 flex items-center justify-center gap-2 disabled:opacity-70 disabled:cursor-not-allowed disabled:hover:bg-orange-500 dark:disabled:hover:bg-orange-500";
-export const AUTH_ERROR_CLASS =
-  "p-4 rounded-xl bg-red-50 dark:bg-red-900/30 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-300 text-sm font-medium";
-export const AUTH_SUCCESS_CLASS =
-  "p-4 rounded-xl bg-green-50 dark:bg-green-900/30 border border-green-200 dark:border-green-800 text-green-700 dark:text-green-300 text-sm font-medium";
+  "h-13 w-full rounded-2xl border-[1.5px] border-k-line bg-k-surface px-4 text-base text-k-ink placeholder:text-k-ink-muted transition-[border-color,box-shadow] duration-150 hover:border-k-ink-muted focus:border-k-ink focus:outline-none focus:ring-4 focus:ring-k-ink/10 aria-[invalid=true]:border-red-600 dark:aria-[invalid=true]:border-red-400";
+export const AUTH_LABEL_CLASS = "block text-sm font-medium text-k-ink";
+/** Required mark next to a label. */
+export const AUTH_REQUIRED_CLASS = "text-red-700 dark:text-red-400";
+/** Primary submit: the accent split pill, full width with the arrow on the right. */
+export const AUTH_SUBMIT_CLASS = "w-full justify-between!";
+const NOTICE = "rounded-2xl border p-4 text-sm font-medium leading-relaxed";
+export const AUTH_ERROR_CLASS = `${NOTICE} border-red-200 bg-red-50 text-red-800 dark:border-red-900/70 dark:bg-red-950/40 dark:text-red-300`;
+export const AUTH_SUCCESS_CLASS = `${NOTICE} border-green-200 bg-green-50 text-green-800 dark:border-green-900/70 dark:bg-green-950/40 dark:text-green-300`;
+export const AUTH_NOTICE_CLASS = `${NOTICE} border-amber-200 bg-amber-50 text-amber-900 dark:border-amber-900/70 dark:bg-amber-950/40 dark:text-amber-200`;
 export const AUTH_LINK_CLASS =
-  "font-semibold text-orange-600 hover:text-orange-700 dark:text-orange-400 dark:hover:text-orange-300 underline-offset-2 hover:underline rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500";
+  "rounded-sm font-medium text-k-ink underline decoration-k-ink/35 decoration-[1.5px] underline-offset-[3px] transition-colors hover:decoration-k-ink";
+/** Show/hide password button inside the field. */
+export const AUTH_EYE_BUTTON_CLASS =
+  "absolute right-1.5 top-1/2 flex size-10 -translate-y-1/2 items-center justify-center rounded-full text-k-ink-muted transition-colors hover:bg-k-tile hover:text-k-ink";
+/** Spinner inside a pill label while a request runs. */
+export const AUTH_SPINNER_CLASS = "size-4 shrink-0 animate-spin rounded-full border-2 border-current border-b-transparent";

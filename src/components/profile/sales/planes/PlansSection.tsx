@@ -15,9 +15,74 @@ import { Routes } from "kadesh/core/routes";
 import { cn } from "kadesh/utils/cn";
 import PlanFeatureGroups from "kadesh/components/profile/sales/planes/PlanFeatureGroups";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { ArrowLeft01Icon } from "@hugeicons/core-free-icons";
+import { ArrowLeft01Icon, ArrowRight02Icon } from "@hugeicons/core-free-icons";
 import { KADESH_URIM_AI_NAME } from "kadesh/components/profile/ai/constants";
 import { useUser } from "kadesh/utils/UserContext";
+import { PillButton } from "kadesh/components/brand";
+import { TONE_TILE_CLASS } from "kadesh/components/app-shell/tones";
+import {
+  ACCENT_PILL_CLASS,
+  ACCENT_PILL_DOT_CLASS,
+  FOCUS_RING_CLASS,
+  GHOST_PILL_CLASS,
+  META_CLASS,
+} from "kadesh/components/profile/sales/clientesStyles";
+
+/*
+ * Brand v2 (2026-12-22): surface cards (24px), Inter Tight names, a big numeral price with mono
+ * meta, ink highlight for the current / best-selling plan (no orange glow) and a single strong
+ * orange CTA per card set (the best seller's). See README → «Rediseño v2 (2026-12-22)».
+ */
+const CARD_CLASS = "relative rounded-[24px] border bg-dash-surface p-6 sm:p-7";
+/** Ink outline for the plan that leads the set: 1px border + 1px ring = 2px without a layout shift. */
+const CARD_EMPHASIS_CLASS = "border-dash-ink shadow-[0_0_0_1px_var(--dash-ink)]";
+const INK_CHIP_CLASS =
+  "inline-flex h-6 items-center whitespace-nowrap rounded-full bg-dash-ink px-2.5 font-k-mono text-[0.64rem] font-medium uppercase tracking-[0.07em] text-dash-on-ink";
+const PLAN_NAME_CLASS =
+  "font-k-display text-[1.35rem] font-bold leading-tight tracking-[-0.02em] text-dash-ink";
+const PERSONA_CLASS = "mt-1 text-[0.8rem] leading-snug text-dash-muted";
+const CREDITS_TEXT_CLASS = "mt-3 text-sm leading-relaxed text-dash-muted";
+const CREDITS_STRONG_CLASS = "font-k-display font-bold tabular-nums text-dash-ink";
+
+/** Subscribe / current-plan button. `primary` = the one strong orange split pill of the set. */
+function PlanCtaButton({
+  label,
+  primary,
+  disabled,
+  onClick,
+  className = "",
+}: {
+  label: string;
+  primary: boolean;
+  disabled?: boolean;
+  onClick: () => void;
+  className?: string;
+}) {
+  if (primary && !disabled) {
+    return (
+      <button
+        type="button"
+        onClick={onClick}
+        className={`${ACCENT_PILL_CLASS} h-12 w-full justify-between pl-5 pr-1.5 text-[0.95rem] ${className}`}
+      >
+        <span>{label}</span>
+        <span aria-hidden className={ACCENT_PILL_DOT_CLASS}>
+          <HugeiconsIcon icon={ArrowRight02Icon} size={16} strokeWidth={2} />
+        </span>
+      </button>
+    );
+  }
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={disabled}
+      className={`${GHOST_PILL_CLASS} h-12 w-full px-5 text-[0.95rem] ${className}`}
+    >
+      {label}
+    </button>
+  );
+}
 
 function formatPrice(
   cost: number,
@@ -167,21 +232,18 @@ function PlanPriceLine({
       className={cn("flex flex-col gap-1", alignClass)}
     >
       {showOldPrice && (
-        <span className="text-lg font-medium tabular-nums text-dash-muted line-through decoration-1">
+        <span className="font-k-display text-base font-semibold tabular-nums text-dash-muted line-through decoration-1">
           {formatPrice(oldPrice, currency, "monthly")}
         </span>
       )}
       <p
-        className={cn("flex items-baseline gap-1 whitespace-nowrap", rowClass)}
+        className={cn("flex flex-col gap-1.5", alignClass, rowClass)}
       >
-        <span className="text-4xl font-bold tabular-nums tracking-tight text-dash-ink">
+        <span className="whitespace-nowrap font-k-display text-[2.6rem] font-extrabold leading-none tracking-[-0.045em] tabular-nums text-dash-ink sm:text-[2.85rem]">
           {formatPrice(price, currency, "monthly")}
         </span>
-        <span className="shrink-0 text-sm font-medium text-dash-muted dark:text-[#757575]">
-          {currency}
-        </span>
-        <span className="shrink-0 text-sm text-dash-muted">
-          {periodLabel}
+        <span className="shrink-0 whitespace-nowrap font-k-mono text-[0.7rem] uppercase tracking-[0.06em] text-dash-muted">
+          {currency} {periodLabel}
         </span>
       </p>
     </div>
@@ -241,9 +303,9 @@ function BillingToggle({
 }) {
   const segmentClass = (active: boolean) =>
     cn(
-      "rounded-full px-4 py-2 text-sm font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-[#121212]",
+      `h-9 rounded-full px-4 font-k-display text-sm font-semibold tracking-[-0.01em] transition-colors ${FOCUS_RING_CLASS}`,
       active
-        ? "bg-orange-800 text-white shadow-sm"
+        ? "bg-dash-ink text-dash-on-ink"
         : "text-dash-muted hover:text-dash-ink",
     );
 
@@ -253,7 +315,7 @@ function BillingToggle({
       role="group"
       aria-label="Periodo de facturación"
     >
-      <div className="inline-flex flex-wrap items-center justify-center gap-1 rounded-full border border-dash-line bg-dash-surface-2 p-1">
+      <div className="inline-flex flex-wrap items-center justify-center gap-1 rounded-full border border-dash-line bg-dash-surface p-1">
         <button
           type="button"
           className={segmentClass(value === "monthly")}
@@ -262,7 +324,7 @@ function BillingToggle({
         >
           Mensual
         </button>
-        <span className="flex items-center gap-2 pr-1">
+        <span className="flex items-center gap-2">
           <button
             type="button"
             className={segmentClass(value === "annual")}
@@ -274,8 +336,8 @@ function BillingToggle({
         </span>
       </div>
       {value === "annual" && (
-        <span className="inline-flex items-center rounded-full bg-orange-800 px-3 py-1 text-[10px] font-bold uppercase tracking-wide text-white">
-          Ahorra 2 meses 🎁
+        <span className={`inline-flex h-6 items-center rounded-full px-2.5 font-k-mono text-[0.64rem] font-medium uppercase tracking-[0.07em] ${TONE_TILE_CLASS.green}`}>
+          Ahorra 2 meses
         </span>
       )}
     </div>
@@ -287,12 +349,15 @@ function PairedPlanCard({
   billingPeriod,
   onSubscribe,
   isCurrentPlan,
+  emphasized = false,
   showBtnStart = true,
 }: {
   pair: SaasPlanPair;
   billingPeriod: BillingPeriod;
   onSubscribe?: (plan: SaasPlanItem) => void;
   isCurrentPlan?: boolean;
+  /** Ink outline: the current plan, or the best seller when no paid plan is current. */
+  emphasized?: boolean;
   showBtnStart?: boolean;
 }) {
   const { user } = useUser();
@@ -300,7 +365,6 @@ function PairedPlanCard({
 
   const planForMeta = annual ?? monthly;
   const isActive = planForMeta?.active ?? false;
-  const highlighted = isCurrentPlan === true;
   const bestSeller =
     monthly?.bestSeller === true || annual?.bestSeller === true;
 
@@ -386,41 +450,40 @@ function PairedPlanCard({
   return (
     <div
       className={cn(
-        "relative rounded-2xl border p-6 sm:p-8",
-        highlighted
-          ? "border-orange-500 dark:border-orange-500 bg-orange-500/5 dark:bg-orange-500/10 shadow-lg shadow-orange-500/10"
-          : "border-dash-line bg-dash-surface",
+        CARD_CLASS,
+        "flex flex-col",
+        emphasized ? CARD_EMPHASIS_CLASS : "border-dash-line",
       )}
     >
       {bestSeller && (
-        <div className="absolute -top-3 left-1/2 -translate-x-1/2 rounded-full bg-orange-800 px-4 py-1 text-xs font-bold text-white">
+        <div className={`absolute -top-3 left-6 sm:left-7 ${INK_CHIP_CLASS}`}>
           MÁS VENDIDO
         </div>
       )}
       {isCurrentPlan && (
-        <div className="absolute top-3 right-3">
-          <span className="inline-flex items-center rounded-full bg-blue-500 px-2.5 py-1 text-xs font-medium text-white">
+        <div className="absolute top-4 right-4">
+          <span className={INK_CHIP_CLASS}>
             Tu plan actual
           </span>
         </div>
       )}
 
-      <div className="text-center">
-        <h3 className="text-lg font-bold text-dash-ink">
+      <div className="text-left">
+        <h3 className={cn(PLAN_NAME_CLASS, isCurrentPlan && "pr-28")}>
           {displayName}
         </h3>
         {persona && (
-          <p className="mt-1 text-xs text-dash-muted">
+          <p className={PERSONA_CLASS}>
             {persona}
           </p>
         )}
         {!isActive && !isCurrentPlan && (
-          <span className="mt-1 block text-xs text-dash-muted">
+          <span className={`mt-1.5 block ${META_CLASS}`}>
             No disponible
           </span>
         )}
 
-        <div className="mt-4 min-h-[5.5rem]">
+        <div className="mt-5 min-h-[5.5rem]">
           <AnimatePresence mode="wait">
             <motion.div
               key={`${billingPeriod}-${displayName}-${mainPrice}-${mainOldPrice ?? 0}-${annual?.cost ?? 0}`}
@@ -437,6 +500,7 @@ function PairedPlanCard({
                   currency={currency}
                   periodLabel="/ mes"
                   ariaLabel={priceAria}
+                  align="left"
                 />
               )}
               {((billingPeriod === "monthly" && !monthly) ||
@@ -446,7 +510,7 @@ function PairedPlanCard({
                 </p>
               )}
               {billingPeriod === "annual" && annual && annualDisclaimer && (
-                <p className="mx-auto mt-2 max-w-[280px] text-xs leading-relaxed text-dash-muted dark:text-[#8a8a8a]">
+                <p className="mt-2.5 max-w-[300px] text-xs leading-relaxed text-dash-muted">
                   {annualDisclaimer}
                 </p>
               )}
@@ -455,9 +519,9 @@ function PairedPlanCard({
         </div>
 
         {leadLimit != null && (
-          <p className="mt-2 text-sm text-dash-muted">
+          <p className={cn(CREDITS_TEXT_CLASS, "border-t border-dash-line pt-4")}>
             Cada mes tienes{" "}
-            <strong className="text-dash-ink dark:text-[#e0e0e0]">
+            <strong className={CREDITS_STRONG_CLASS}>
               {leadLimit}
             </strong>{" "}
             créditos al mes para extraer leads. Kadesh AI administrada usa esa
@@ -471,25 +535,19 @@ function PairedPlanCard({
         )} */}
       </div>
 
-      <div className="mt-8">
+      <div className="mt-6">
         <PlanFeatureGroups features={includedSource?.planFeatures} />
       </div>
 
       {canSubscribe && onSubscribe && user?.id && showBtnStart && (
-        <button
-          type="button"
-          onClick={() => planToSubscribe && onSubscribe(planToSubscribe)}
-          disabled={isCurrentPlan}
-          className={cn(
-            "mt-8 w-full rounded-xl px-4 py-2.5 text-sm font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-orange-500 focus:ring-offset-2 dark:focus:ring-offset-[#1e1e1e] disabled:cursor-not-allowed disabled:opacity-60",
-            highlighted
-              ? "bg-orange-800 text-white hover:bg-orange-900 dark:bg-orange-800 dark:hover:bg-orange-900"
-              : "border-2 border-orange-600 text-orange-700 hover:bg-orange-500/10 dark:border-orange-500 dark:text-orange-400 dark:hover:bg-orange-500/20",
-            isCurrentPlan && "hover:bg-orange-500 dark:hover:bg-orange-500",
-          )}
-        >
-          {getPlanCta(displayName, isCurrentPlan ?? false)}
-        </button>
+        <div className="mt-auto pt-8">
+          <PlanCtaButton
+            label={getPlanCta(displayName, isCurrentPlan ?? false)}
+            primary={bestSeller}
+            disabled={isCurrentPlan}
+            onClick={() => planToSubscribe && onSubscribe(planToSubscribe)}
+          />
+        </div>
       )}
     </div>
   );
@@ -515,40 +573,40 @@ function FreePlanLayout({
     <div className="space-y-6">
       <div className="flex items-start justify-between gap-4">
         <div>
-          <h3 className="text-lg font-bold text-dash-ink">
+          <h3 className={PLAN_NAME_CLASS}>
             Gratis
           </h3>
           {!isActive && !isCurrentPlan && (
-            <span className="mt-1 block text-xs text-dash-muted">
+            <span className={`mt-1.5 block ${META_CLASS}`}>
               No disponible
             </span>
           )}
           <p
             aria-label="Plan Gratis de Kadesh: 0 pesos durante 7 días de prueba"
-            className="mt-2 flex items-baseline gap-2"
+            className="mt-4 flex items-baseline gap-2"
           >
-            <span className="text-4xl font-bold tabular-nums tracking-tight text-dash-ink">
+            <span className="font-k-display text-[2.6rem] font-extrabold leading-none tracking-[-0.045em] tabular-nums text-dash-ink sm:text-[2.85rem]">
               $0
             </span>
-            <span className="text-base font-medium text-dash-muted">
+            <span className="font-k-mono text-[0.7rem] uppercase tracking-[0.06em] text-dash-muted">
               · 7 días
             </span>
           </p>
         </div>
         {!isCurrentPlan && (
-          <span className="shrink-0 rounded-full bg-green-700 px-3 py-1 text-xs font-bold text-white">
+          <span className={`inline-flex h-6 shrink-0 items-center rounded-full px-2.5 font-k-mono text-[0.64rem] font-medium uppercase tracking-[0.07em] ${TONE_TILE_CLASS.green}`}>
             Sin tarjeta
           </span>
         )}
       </div>
 
-      <p className="text-base leading-relaxed text-dash-soft">
+      <p className="max-w-2xl text-base leading-relaxed text-dash-soft">
         Prueba Kadesh completo durante 7 días, con {credits} créditos para
         sacar prospectos y usar {KADESH_URIM_AI_NAME}.
       </p>
 
-      <div className="rounded-xl border border-orange-500/25 bg-orange-500/5 px-4 py-3 dark:border-orange-500/30 dark:bg-orange-500/10">
-        <p className="text-sm font-semibold text-dash-ink">
+      <div className="rounded-2xl bg-dash-surface-2 px-4 py-3.5 sm:px-5">
+        <p className="font-k-display text-[0.95rem] font-bold tracking-[-0.01em] text-dash-ink">
           Todo Kadesh, sin límites de funciones.
         </p>
         <p className="mt-1 text-sm leading-relaxed text-dash-muted">
@@ -567,13 +625,10 @@ function FreePlanLayout({
       {/* Solo visitantes: quien ya tiene cuenta no necesita registrarse. Mismo texto que el botón principal de la landing. */}
       {!user?.id && (
         <div className="flex flex-col items-stretch gap-3 border-t border-dash-line pt-5 sm:flex-row sm:items-center sm:gap-4">
-          <Link
-            href={Routes.auth.register}
-            className="inline-flex h-12 items-center justify-center rounded-xl bg-orange-800 px-7 font-semibold text-white transition-colors hover:bg-orange-900 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-[#1e1e1e]"
-          >
+          <PillButton href={Routes.auth.register} size="sm" fullWidthOnPhone>
             Probar gratis 7 días
-          </Link>
-          <p className="text-center text-sm text-dash-muted sm:text-left">
+          </PillButton>
+          <p className="text-center font-k-mono text-[0.7rem] uppercase tracking-[0.06em] text-dash-muted sm:text-left">
             Sin tarjeta · Sin compromiso
           </p>
         </div>
@@ -596,7 +651,6 @@ function PlanCard({
   showBtnStart?: boolean;
 }) {
   const isActive = plan.active;
-  const highlighted = isCurrentPlan === true;
   const { user } = useUser();
 
   const persona = getPlanPersona(plan.name);
@@ -604,33 +658,34 @@ function PlanCard({
 
   const headerBlock = (
     <>
-      <div className={isVertical ? "text-center" : "text-left"}>
-        <h3 className="text-lg font-bold text-dash-ink">
+      <div className="text-left">
+        <h3 className={cn(PLAN_NAME_CLASS, isCurrentPlan && "pr-28")}>
           {plan.name}
         </h3>
         {persona && (
-          <p className="mt-1 text-xs text-dash-muted">
+          <p className={PERSONA_CLASS}>
             {persona}
           </p>
         )}
         {!isActive && !isCurrentPlan && (
-          <span className="mt-1 block text-xs text-dash-muted">
+          <span className={`mt-1.5 block ${META_CLASS}`}>
             No disponible
           </span>
         )}
-        <div className="mt-4">
+        <div className="mt-5">
           <PlanPriceLine
             price={plan.cost}
             oldPrice={plan.costOld}
             currency={plan.currency}
             periodLabel={`/${formatPeriod(plan.frequency)}`}
             ariaLabel={getPriceAriaLabel(plan)}
+            align="left"
           />
         </div>
         {plan.leadLimit != null && (
-          <p className="mt-2 text-sm text-dash-muted">
+          <p className={cn(CREDITS_TEXT_CLASS, "border-t border-dash-line pt-4")}>
             Cada mes tienes{" "}
-            <strong className="text-dash-ink dark:text-[#e0e0e0]">
+            <strong className={CREDITS_STRONG_CLASS}>
               {plan.leadLimit}
             </strong>{" "}
             créditos al mes para extraer leads. Kadesh AI administrada usa esa
@@ -644,7 +699,7 @@ function PlanCard({
         )} */}
       </div>
 
-      <div className={isVertical ? "mt-8" : undefined}>
+      <div className={isVertical ? "mt-6" : undefined}>
         <PlanFeatureGroups features={plan.planFeatures} />
       </div>
 
@@ -653,20 +708,13 @@ function PlanCard({
         plan.cost !== 0 &&
         user?.id &&
         showBtnStart && (
-          <button
-            type="button"
-            onClick={() => onSubscribe(plan)}
+          <PlanCtaButton
+            label={getPlanCta(plan.name, isCurrentPlan ?? false)}
+            primary={plan.bestSeller === true}
             disabled={isCurrentPlan}
-            className={cn(
-              "mt-8 w-full rounded-xl px-4 py-2.5 text-sm font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-orange-500 focus:ring-offset-2 dark:focus:ring-offset-[#1e1e1e] disabled:cursor-not-allowed disabled:opacity-60",
-              highlighted
-                ? "bg-orange-800 text-white hover:bg-orange-900 dark:bg-orange-800 dark:hover:bg-orange-900"
-                : "border-2 border-orange-600 text-orange-700 hover:bg-orange-500/10 dark:border-orange-500 dark:text-orange-400 dark:hover:bg-orange-500/20",
-              isCurrentPlan && "hover:bg-orange-500 dark:hover:bg-orange-500",
-            )}
-          >
-            {getPlanCta(plan.name, isCurrentPlan ?? false)}
-          </button>
+            onClick={() => onSubscribe(plan)}
+            className="mt-8"
+          />
         )}
     </>
   );
@@ -674,20 +722,18 @@ function PlanCard({
   return (
     <div
       className={cn(
-        "relative rounded-2xl border p-6 sm:p-8",
-        highlighted
-          ? "border-orange-500 dark:border-orange-500 bg-orange-500/5 dark:bg-orange-500/10 shadow-lg shadow-orange-500/10"
-          : "border-dash-line bg-dash-surface",
+        CARD_CLASS,
+        isCurrentPlan ? CARD_EMPHASIS_CLASS : "border-dash-line",
       )}
     >
       {plan.bestSeller === true && (
-        <div className="absolute -top-3 left-1/2 -translate-x-1/2 rounded-full bg-orange-800 px-4 py-1 text-xs font-bold text-white">
+        <div className={`absolute -top-3 left-6 sm:left-7 ${INK_CHIP_CLASS}`}>
           MÁS VENDIDO
         </div>
       )}
       {isCurrentPlan && (
-        <div className="absolute top-3 right-3">
-          <span className="inline-flex items-center rounded-full bg-blue-500 px-2.5 py-1 text-xs font-medium text-white">
+        <div className="absolute top-4 right-4">
+          <span className={INK_CHIP_CLASS}>
             Tu plan actual
           </span>
         </div>
@@ -705,20 +751,20 @@ function PlanCard({
         <div className="flex flex-col gap-8 sm:flex-row sm:items-start">
           <div className="flex-1 shrink-0">
             <div className="text-left">
-              <h3 className="text-lg font-bold text-dash-ink">
+              <h3 className={PLAN_NAME_CLASS}>
                 {plan.name}
               </h3>
               {persona && (
-                <p className="mt-1 text-xs text-dash-muted">
+                <p className={PERSONA_CLASS}>
                   {persona}
                 </p>
               )}
               {!isActive && !isCurrentPlan && (
-                <span className="mt-1 block text-xs text-dash-muted">
+                <span className={`mt-1.5 block ${META_CLASS}`}>
                   No disponible
                 </span>
               )}
-              <div className="mt-4">
+              <div className="mt-5">
                 <PlanPriceLine
                   price={plan.cost}
                   oldPrice={plan.costOld}
@@ -729,9 +775,9 @@ function PlanCard({
                 />
               </div>
               {plan.leadLimit != null && plan.cost !== 0 && (
-                <p className="mt-2 text-sm text-dash-muted">
+                <p className={CREDITS_TEXT_CLASS}>
                   Cada mes tienes{" "}
-                  <strong className="text-dash-ink dark:text-[#e0e0e0]">
+                  <strong className={CREDITS_STRONG_CLASS}>
                     {plan.leadLimit}
                   </strong>{" "}
                   créditos/mes. Kadesh AI administrada usa esa misma bolsa.
@@ -744,13 +790,13 @@ function PlanCard({
               )} */}
               {plan.cost === 0 && (
                 <div className="mt-2 flex flex-col gap-2">
-                  <p className="inline-block rounded-full bg-green-700 px-4 py-1 text-sm font-bold text-white">
+                  <p className={`inline-flex h-7 w-fit items-center rounded-full px-3 text-sm font-semibold ${TONE_TILE_CLASS.green}`}>
                     Prueba gratuita de 7 días
                   </p>
                   {plan.leadLimit != null && (
-                    <p className="text-xs font-semibold text-[#18653c] dark:text-green-400">
+                    <p className="text-xs font-semibold text-tint-green-fg">
                       Incluye{" "}
-                      <strong className="text-dash-ink dark:text-[#e0e0e0]">
+                      <strong className={CREDITS_STRONG_CLASS}>
                         {plan.leadLimit}
                       </strong>{" "}
                       créditos en el periodo de prueba
@@ -761,21 +807,13 @@ function PlanCard({
             </div>
 
             {isActive && onSubscribe && plan.cost !== 0 && (
-              <button
-                type="button"
-                onClick={() => onSubscribe(plan)}
+              <PlanCtaButton
+                label={getPlanCta(plan.name, isCurrentPlan ?? false)}
+                primary={plan.bestSeller === true}
                 disabled={isCurrentPlan}
-                className={cn(
-                  "mt-6 w-full rounded-xl px-4 py-2.5 text-sm font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-orange-500 focus:ring-offset-2 dark:focus:ring-offset-[#1e1e1e] disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto",
-                  highlighted
-                    ? "bg-orange-800 text-white hover:bg-orange-900 dark:bg-orange-800 dark:hover:bg-orange-900"
-                    : "border-2 border-orange-600 text-orange-700 hover:bg-orange-500/10 dark:border-orange-500 dark:text-orange-400 dark:hover:bg-orange-500/20",
-                  isCurrentPlan &&
-                    "hover:bg-orange-500 dark:hover:bg-orange-500",
-                )}
-              >
-                {getPlanCta(plan.name, isCurrentPlan ?? false)}
-              </button>
+                onClick={() => onSubscribe(plan)}
+                className="mt-6"
+              />
             )}
           </div>
           <div className="flex-1 min-w-0">
@@ -830,6 +868,11 @@ export default function PlansSection({
     (a, b) => sortKeyForPair(a) - sortKeyForPair(b),
   );
 
+  // Ink outline goes to the current paid plan; with none, to the best seller.
+  const hasCurrentPaidPlan = planPairs.some((pair) =>
+    isCurrentPlanForPair(currentPlanName, pair),
+  );
+
   const handleSubscribe = (plan: SaasPlanItem) => {
     router.push(Routes.panelPlanSubscribe(plan.id));
   };
@@ -840,7 +883,7 @@ export default function PlansSection({
         <div className="mb-6">
           <Link
             href={`${Routes.panel}?tab=clientes`}
-            className="inline-flex items-center gap-1.5 text-sm text-dash-muted hover:text-orange-700 dark:hover:text-orange-400"
+            className={`inline-flex items-center gap-1.5 rounded-full text-sm text-dash-muted transition-colors hover:text-dash-ink ${FOCUS_RING_CLASS}`}
           >
             <HugeiconsIcon icon={ArrowLeft01Icon} size={16} />
             Volver a Clientes
@@ -855,26 +898,26 @@ export default function PlansSection({
           aria-labelledby={sectionTitleId}
         >
           {sectionEyebrow && (
-            <p className="mb-3 text-sm font-semibold text-orange-800 dark:text-orange-400">
+            <p className={`mb-3 ${META_CLASS}`}>
               {sectionEyebrow}
             </p>
           )}
           {sectionHeadingLevel === "h2" ? (
             <h2
               id={sectionTitleId}
-              className="text-3xl font-bold text-dash-ink"
+              className="font-k-display text-[clamp(1.9rem,4vw,2.6rem)] font-extrabold leading-[1.02] tracking-[-0.035em] text-balance text-dash-ink"
             >
               {sectionTitle}
             </h2>
           ) : (
             <h1
               id={sectionTitleId}
-              className="text-3xl font-bold text-dash-ink"
+              className="font-k-display text-[clamp(1.9rem,4vw,2.6rem)] font-extrabold leading-[1.02] tracking-[-0.035em] text-balance text-dash-ink"
             >
               {sectionTitle}
             </h1>
           )}
-          <p className="mt-2 text-dash-muted">
+          <p className="mt-3 text-dash-muted">
             {sectionSubtitle}
           </p>
         </section>
@@ -882,18 +925,18 @@ export default function PlansSection({
 
       {loading && (
         <div className="flex justify-center py-16">
-          <span className="size-10 animate-spin rounded-full border-2 border-orange-500 border-t-transparent" />
+          <span className="size-10 animate-spin rounded-full border-2 border-dash-ink border-t-transparent motion-reduce:animate-none" />
         </div>
       )}
 
       {error && (
-        <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700 dark:border-red-800 dark:bg-red-900/20 dark:text-red-300">
+        <div className={`rounded-2xl p-4 text-sm ${TONE_TILE_CLASS.red}`}>
           No se pudieron cargar los planes. Intenta de nuevo más tarde.
         </div>
       )}
 
       {plans.length === 0 && !loading && (
-        <div className="rounded-2xl border border-dash-line bg-dash-surface-2 p-8 text-center text-dash-muted">
+        <div className="rounded-[24px] border border-dash-line bg-dash-surface-2 p-8 text-center text-dash-muted">
           No hay planes disponibles.
         </div>
       )}
@@ -908,17 +951,24 @@ export default function PlansSection({
                   onChange={setBillingPeriod}
                 />
               </div>
-              <div className="mx-auto grid max-w-5xl gap-6 sm:grid-cols-2 lg:grid-cols-3">
-                {planPairs.map((pair) => (
-                  <PairedPlanCard
-                    key={pair.baseKey}
-                    pair={pair}
-                    billingPeriod={billingPeriod}
-                    onSubscribe={handleSubscribe}
-                    isCurrentPlan={isCurrentPlanForPair(currentPlanName, pair)}
-                    showBtnStart={showBtnStart}
-                  />
-                ))}
+              <div className="mx-auto grid max-w-5xl gap-5 pt-3 sm:grid-cols-2 lg:grid-cols-3">
+                {planPairs.map((pair) => {
+                  const isCurrent = isCurrentPlanForPair(currentPlanName, pair);
+                  const isBestSeller =
+                    pair.monthly?.bestSeller === true ||
+                    pair.annual?.bestSeller === true;
+                  return (
+                    <PairedPlanCard
+                      key={pair.baseKey}
+                      pair={pair}
+                      billingPeriod={billingPeriod}
+                      onSubscribe={handleSubscribe}
+                      isCurrentPlan={isCurrent}
+                      emphasized={isCurrent || (!hasCurrentPaidPlan && isBestSeller)}
+                      showBtnStart={showBtnStart}
+                    />
+                  );
+                })}
               </div>
             </>
           )}
