@@ -2,11 +2,16 @@
 
 import { useState, type ReactNode } from "react";
 import { useLazyQuery, useQuery } from "@apollo/client";
+import type { IconSvgElement } from "@hugeicons/react";
+import { CheckListIcon, Money03Icon, ViewIcon } from "@hugeicons/core-free-icons";
+import { ToneIcon, type AppTone } from "kadesh/components/app-shell";
+import { cn } from "kadesh/utils/cn";
 import AdminStripeCheckDialog from "../AdminStripeCheckDialog";
 import { adminErrorText } from "../errors";
 import { STRIPE_PLAN_CHECK_QUERY, type StripePlanCheckResponse } from "../queries";
 import { AdminButton, AdminModal, adminInputClass, adminLabelClass, formatMoney, formatPlanFrequency } from "../ui";
 import PosFeatureListEditor from "./PosFeatureListEditor";
+import { LABEL_CLASS, optionClass } from "./posStyles";
 import {
   ADMIN_POS_PLAN_USAGE_QUERY,
   POS_TIER_LABELS,
@@ -138,51 +143,64 @@ function PlanForm({ plan, plans, shared, saving, onClose, onSave }: Props & { pl
         open
         onClose={() => !saving && checkIntent === null && onClose()}
         ariaLabel={`Editar ${plan.name ?? "plan"}`}
-        title={plan.name ?? "Plan sin nombre"}
-        subtitle={[
+        title={
+          <span className="flex items-center gap-3">
+            <ToneIcon icon={CheckListIcon} tone="amber" />
+            <span className="font-k-display">{plan.name ?? "Plan sin nombre"}</span>
+          </span>
+        }
+        subtitle={<span className="font-k-mono text-[0.72rem]">{[
           `Tamaño ${tierLabel}`,
           `${formatMoney(plan.cost, plan.currency)} ${formatPlanFrequency(plan.frequency)}`,
           customers != null ? `Negocios con este plan: ${customers.toLocaleString("es-MX")}` : null,
         ]
           .filter(Boolean)
-          .join(" · ")}
+          .join(" · ")}</span>}
         size="lg"
         footer={
           <>
             {error ? (
-              <p role="alert" className="mr-auto text-sm text-red-700 dark:text-red-400">
+              <p role="alert" className="mr-auto text-sm font-medium text-tint-red-fg">
                 {error}
               </p>
             ) : null}
             <AdminButton variant="outline" disabled={saving} onClick={onClose}>
               Cancelar
             </AdminButton>
-            <AdminButton disabled={saving || Boolean(error)} onClick={() => (needsCheck ? openCheck("save") : persist())}>
+            <AdminButton
+              variant="dark"
+              disabled={saving || Boolean(error)}
+              onClick={() => (needsCheck ? openCheck("save") : persist())}
+            >
               {saving ? "Guardando..." : needsCheck ? "Verificar y guardar" : "Guardar plan"}
             </AdminButton>
           </>
         }
       >
         <div className="flex flex-col gap-7">
-          <FormSection title="Nombre y visibilidad">
+          <FormSection icon={ViewIcon} tone="green" title="Nombre y visibilidad">
             <Field id="pos-plan-name" label="Nombre" value={name} onChange={setName} disabled={saving} />
-            <Toggle
-              label="Visible para contratar"
-              hint="Apagarlo lo quita de precios y del panel. Quien ya lo tiene lo conserva."
-              checked={active}
-              onChange={setActive}
-              disabled={saving}
-            />
-            <Toggle
-              label="Marcar como «El más elegido»"
-              hint="Lo destaca en la página de precios y en el panel."
-              checked={bestSeller}
-              onChange={setBestSeller}
-              disabled={saving}
-            />
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              <Toggle
+                label="Visible para contratar"
+                hint="Apagarlo lo quita de precios y del panel. Quien ya lo tiene lo conserva."
+                checked={active}
+                onChange={setActive}
+                disabled={saving}
+              />
+              <Toggle
+                label="Marcar como «El más elegido»"
+                hint="Lo destaca en la página de precios y en el panel."
+                checked={bestSeller}
+                onChange={setBestSeller}
+                disabled={saving}
+              />
+            </div>
           </FormSection>
 
           <FormSection
+            icon={Money03Icon}
+            tone="green"
             title="Precio"
             description="Los precios de Stripe no se editan: para cambiar el monto, crea uno nuevo en el mismo producto y pega su ID. Quien ya contrató sigue pagando el suyo."
           >
@@ -204,6 +222,7 @@ function PlanForm({ plan, plans, shared, saving, onClose, onSave }: Props & { pl
               onChange={setPriceId}
               disabled={saving}
               placeholder="price_..."
+              mono
             />
             <AdminButton
               variant="outline"
@@ -217,6 +236,8 @@ function PlanForm({ plan, plans, shared, saving, onClose, onSave }: Props & { pl
           </FormSection>
 
           <FormSection
+            icon={CheckListIcon}
+            tone="amber"
             title="Qué lo distingue"
             description={`Es el texto que se lee en precios. Los límites reales de sucursales, cajas, personal y créditos son fijos del tamaño ${tierLabel} y no cambian aquí.${
               siblings.length ? ` Se guarda también en: ${siblings.map((other) => other.name).join(", ")}.` : ""
@@ -230,11 +251,27 @@ function PlanForm({ plan, plans, shared, saving, onClose, onSave }: Props & { pl
   );
 }
 
-function FormSection({ title, description, children }: { title: string; description?: string; children: ReactNode }) {
+/** Editor block: mono title with a 22 px tinted tile (same as the Planes editor), optional help line. */
+function FormSection({
+  icon,
+  tone,
+  title,
+  description,
+  children,
+}: {
+  icon: IconSvgElement;
+  tone: AppTone;
+  title: string;
+  description?: string;
+  children: ReactNode;
+}) {
   return (
     <section>
-      <h4 className="text-[15px] font-semibold text-dash-ink">{title}</h4>
-      {description ? <p className="mt-1 text-[13px] text-dash-muted">{description}</p> : null}
+      <h4 className={cn(LABEL_CLASS, "flex items-center gap-2")}>
+        <ToneIcon icon={icon} tone={tone} size="card" />
+        {title}
+      </h4>
+      {description ? <p className="mt-1.5 text-xs leading-relaxed text-dash-muted">{description}</p> : null}
       <div className="mt-3 flex flex-col gap-3">{children}</div>
     </section>
   );
@@ -248,6 +285,7 @@ function Field({
   disabled,
   placeholder,
   numeric = false,
+  mono = false,
 }: {
   id: string;
   label: string;
@@ -256,6 +294,8 @@ function Field({
   disabled: boolean;
   placeholder?: string;
   numeric?: boolean;
+  /** Stripe ids read in mono. */
+  mono?: boolean;
 }) {
   return (
     <div>
@@ -270,7 +310,7 @@ function Field({
         placeholder={placeholder}
         disabled={disabled}
         onChange={(event) => onChange(event.target.value)}
-        className={adminInputClass}
+        className={cn(adminInputClass, mono && "font-k-mono text-sm", numeric && "font-k-display tabular-nums")}
       />
     </div>
   );
@@ -290,16 +330,16 @@ function Toggle({
   disabled: boolean;
 }) {
   return (
-    <label className="flex cursor-pointer items-start gap-3 rounded-2xl border border-dash-line bg-dash-surface-2 p-3">
+    <label className={cn(optionClass(checked), "flex min-h-11 items-start gap-3 rounded-[14px] px-3.5 py-3")}>
       <input
         type="checkbox"
         checked={checked}
         disabled={disabled}
         onChange={(event) => onChange(event.target.checked)}
-        className="mt-1 size-4 accent-orange-500"
+        className="mt-1 size-4 accent-dash-ink"
       />
       <span>
-        <span className="block text-sm font-medium text-dash-ink">{label}</span>
+        <span className="block text-sm font-semibold text-dash-ink">{label}</span>
         <span className="mt-0.5 block text-xs text-dash-muted">{hint}</span>
       </span>
     </label>
