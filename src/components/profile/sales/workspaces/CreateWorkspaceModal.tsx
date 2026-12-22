@@ -13,6 +13,23 @@ import {
 import { useWorkspaceContext } from "kadesh/components/profile/sales/workspaces/WorkspaceContext";
 import { useApplyOnKeyChange } from "kadesh/utils/useApplyOnKeyChange";
 import { friendlyErrorText } from "kadesh/utils/errorText";
+import {
+  MODAL_PRIMARY_CLASS,
+  MODAL_SECONDARY_CLASS,
+  WS_BACKDROP_CLASS,
+  WS_CHECKBOX_CLASS,
+  WS_GROUP_CLASS,
+  WS_GROUP_TITLE_CLASS,
+  WS_INPUT_CLASS,
+  WS_LABEL_CLASS,
+  WS_MODAL_DESCRIPTION_CLASS,
+  WS_MODAL_FOOTER_CLASS,
+  WS_MODAL_FORM_CLASS,
+  WS_MODAL_HEADER_CLASS,
+  WS_MODAL_PANEL_CLASS,
+  WS_MODAL_POSITION_CLASS,
+  WS_MODAL_TITLE_CLASS,
+} from "kadesh/components/profile/sales/workspaces/workspaceStyles";
 
 export interface CreateWorkspaceModalProps {
   isOpen: boolean;
@@ -95,7 +112,7 @@ export default function CreateWorkspaceModal({
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
-        className="fixed inset-0 bg-black/50 z-[120] flex items-center justify-center p-4"
+        className={`${WS_BACKDROP_CLASS} z-[120]`}
         onClick={onClose}
       />
       <motion.div
@@ -103,32 +120,32 @@ export default function CreateWorkspaceModal({
         initial={{ opacity: 0, scale: 0.96 }}
         animate={{ opacity: 1, scale: 1 }}
         exit={{ opacity: 0, scale: 0.96 }}
-        className="modal fixed inset-0 z-[125] pointer-events-none"
+        className={`${WS_MODAL_POSITION_CLASS} z-[125]`}
       >
         <div
-          className="pointer-events-auto w-full max-w-md rounded-3xl border border-dash-line bg-dash-surface shadow-2xl"
+          className={`${WS_MODAL_PANEL_CLASS} sm:max-w-md`}
           onClick={(e) => e.stopPropagation()}
           role="dialog"
           aria-modal="true"
           aria-labelledby="create-workspace-title"
         >
-          <div className="border-b border-dash-line px-5 py-4">
+          <div className={WS_MODAL_HEADER_CLASS}>
             <h2
               id="create-workspace-title"
-              className="text-lg font-semibold text-dash-ink"
+              className={WS_MODAL_TITLE_CLASS}
             >
               Nuevo espacio de trabajo
             </h2>
-            <p className="mt-1 text-sm text-dash-muted">
+            <p className={WS_MODAL_DESCRIPTION_CLASS}>
               Agrupa tareas del espacio, actividades de ventas, seguimientos y propuestas en un mismo
               contexto.
             </p>
           </div>
-          <form onSubmit={handleSubmit} className="p-5 space-y-4">
+          <form onSubmit={handleSubmit} className={WS_MODAL_FORM_CLASS}>
             <div>
               <label
                 htmlFor="ws-name"
-                className="block text-sm font-medium text-dash-muted mb-1.5"
+                className={WS_LABEL_CLASS}
               >
                 Nombre
               </label>
@@ -137,12 +154,12 @@ export default function CreateWorkspaceModal({
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="Ej. Equipo norte, Cuenta ACME…"
-                className="w-full rounded-xl border border-dash-line bg-white dark:bg-[#252525] px-3 py-2.5 text-sm text-dash-ink placeholder:text-[#9ca3af] focus:ring-2 focus:ring-orange-500 focus:border-orange-500"
+                className={WS_INPUT_CLASS}
                 autoFocus
               />
             </div>
-            <div className="rounded-xl border border-dash-line bg-dash-surface-2 dark:bg-[#181818] p-4 space-y-3">
-              <p className="text-sm font-semibold text-dash-ink">
+            <div className={WS_GROUP_CLASS}>
+              <p className={WS_GROUP_TITLE_CLASS}>
                 Mostrar en este workspace
               </p>
               <label className="flex items-start gap-3 cursor-pointer select-none">
@@ -150,7 +167,7 @@ export default function CreateWorkspaceModal({
                   type="checkbox"
                   checked={showTasks}
                   onChange={(e) => setShowTasks(e.target.checked)}
-                  className="mt-0.5 h-4 w-4 rounded border-dash-line accent-orange-500"
+                  className={WS_CHECKBOX_CLASS}
                 />
                 <span className="min-w-0">
                   <span className="block text-sm font-medium text-dash-ink">
@@ -167,7 +184,7 @@ export default function CreateWorkspaceModal({
                   type="checkbox"
                   checked={showActivities}
                   onChange={(e) => setShowActivities(e.target.checked)}
-                  className="mt-0.5 h-4 w-4 rounded border-dash-line accent-orange-500"
+                  className={WS_CHECKBOX_CLASS}
                 />
                 <span className="min-w-0">
                   <span className="block text-sm font-medium text-dash-ink">
@@ -183,7 +200,7 @@ export default function CreateWorkspaceModal({
                   type="checkbox"
                   checked={showFollowUpTasks}
                   onChange={(e) => setShowFollowUpTasks(e.target.checked)}
-                  className="mt-0.5 h-4 w-4 rounded border-dash-line accent-orange-500"
+                  className={WS_CHECKBOX_CLASS}
                 />
                 <span className="min-w-0">
                   <span className="block text-sm font-medium text-dash-ink">
@@ -199,7 +216,7 @@ export default function CreateWorkspaceModal({
                   type="checkbox"
                   checked={showProposals}
                   onChange={(e) => setShowProposals(e.target.checked)}
-                  className="mt-0.5 h-4 w-4 rounded border-dash-line accent-orange-500"
+                  className={WS_CHECKBOX_CLASS}
                 />
                 <span className="min-w-0">
                   <span className="block text-sm font-medium text-dash-ink">
@@ -211,18 +228,18 @@ export default function CreateWorkspaceModal({
                 </span>
               </label>
             </div>
-            <div className="flex justify-end gap-2 pt-2">
+            <div className={WS_MODAL_FOOTER_CLASS}>
               <button
                 type="button"
                 onClick={onClose}
-                className="rounded-xl px-4 py-2 text-sm font-medium text-dash-muted hover:bg-dash-hover"
+                className={MODAL_SECONDARY_CLASS}
               >
                 Cancelar
               </button>
               <button
                 type="submit"
                 disabled={loading || !companyId?.trim()}
-                className="rounded-full dash-grad-accent px-4 py-2 text-sm font-semibold text-white hover:shadow-dash-accent-lift disabled:opacity-60 shadow-dash-accent"
+                className={MODAL_PRIMARY_CLASS}
               >
                 {loading ? "Guardando…" : "Crear espacio"}
               </button>

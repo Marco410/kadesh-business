@@ -14,6 +14,15 @@ import { ModalPortal } from "kadesh/components/shared";
 import { hasPlanFeature } from "../helpers/plan-features";
 import { PLAN_FEATURE_KEYS } from "kadesh/constants/constans";
 import { useSubscription } from "../SubscriptionContext";
+import {
+  ACCENT_LINK_CLASS,
+  DETAIL_LABEL_CLASS,
+  MODAL_CLOSE_CLASS,
+  MODAL_HEADER_CLASS,
+  MODAL_PANEL_CLASS,
+  MODAL_TITLE_SM_CLASS,
+  SPINNER_CLASS,
+} from "./detailLeadStyles";
 
 interface ProposalDetailModalProps {
   proposalId: string | null;
@@ -52,29 +61,29 @@ export default function ProposalDetailModal({
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
-        className="fixed inset-0 bg-black/50 z-[100] flex items-center justify-center p-4"
+        className="fixed inset-0 bg-black/45 z-[100] flex items-center justify-center p-4"
         onClick={onClose}
       />
       <motion.div
         key="proposal-detail-content"
-        initial={{ opacity: 0, scale: 0.95 }}
+        initial={{ opacity: 0, scale: 0.98 }}
         animate={{ opacity: 1, scale: 1 }}
-        exit={{ opacity: 0, scale: 0.95 }}
-        transition={{ type: "spring", damping: 25, stiffness: 300 }}
+        exit={{ opacity: 0, scale: 0.98 }}
+        transition={{ duration: 0.16, ease: [0.2, 0, 0, 1] }}
         className="fixed inset-0 z-[110] flex items-center justify-center p-4 pointer-events-none"
       >
         <div
-          className="bg-[#ffffff] dark:bg-[#1e1e1e] rounded-2xl shadow-2xl max-w-md w-full max-h-[85vh] overflow-hidden pointer-events-auto border border-dash-line flex flex-col"
+          className={`${MODAL_PANEL_CLASS} max-w-md max-h-[85vh]`}
           onClick={(e) => e.stopPropagation()}
         >
-          <div className="flex justify-between items-center p-4 border-b border-dash-line bg-dash-surface-2">
-            <h4 className="text-lg font-bold text-dash-ink">
+          <div className={MODAL_HEADER_CLASS}>
+            <h4 className={MODAL_TITLE_SM_CLASS}>
               Detalle de propuesta
             </h4>
             <button
               type="button"
               onClick={onClose}
-              className="text-2xl font-bold text-dash-muted hover:text-dash-ink dark:hover:text-[#ffffff] w-8 h-8 flex items-center justify-center rounded-lg hover:bg-[#e5e5e5] dark:hover:bg-[#333]"
+              className={MODAL_CLOSE_CLASS}
               aria-label="Cerrar"
             >
               ×
@@ -83,7 +92,7 @@ export default function ProposalDetailModal({
           <div className="p-4 overflow-y-auto space-y-4">
             {loading ? (
               <div className="flex justify-center py-8">
-                <span className="animate-spin size-8 border-2 border-orange-500 border-t-transparent rounded-full" />
+                <span className={`${SPINNER_CLASS} size-8`} />
               </div>
             ) : !proposal ? (
               <p className="text-sm text-dash-muted">
@@ -92,7 +101,7 @@ export default function ProposalDetailModal({
             ) : (
               <>
                 <div>
-                  <p className="text-xs font-semibold uppercase tracking-wide text-dash-muted mb-1">
+                  <p className={DETAIL_LABEL_CLASS}>
                     Fecha envío
                   </p>
                   <p className="text-sm text-dash-ink">
@@ -100,7 +109,7 @@ export default function ProposalDetailModal({
                   </p>
                 </div>
                 <div>
-                  <p className="text-xs font-semibold uppercase tracking-wide text-dash-muted mb-1">
+                  <p className={DETAIL_LABEL_CLASS}>
                     Monto
                   </p>
                   <p className="text-sm text-dash-ink">
@@ -110,7 +119,7 @@ export default function ProposalDetailModal({
                   </p>
                 </div>
                 <div>
-                  <p className="text-xs font-semibold uppercase tracking-wide text-dash-muted mb-1">
+                  <p className={DETAIL_LABEL_CLASS}>
                     Estado
                   </p>
                   <p className="text-sm text-dash-ink">
@@ -119,7 +128,7 @@ export default function ProposalDetailModal({
                 </div>
               {proposal.product && (
                 <div>
-                  <p className="text-xs font-semibold uppercase tracking-wide text-dash-muted mb-1">
+                  <p className={DETAIL_LABEL_CLASS}>
                     Producto
                   </p>
                   <p className="text-sm text-dash-ink whitespace-pre-wrap">
@@ -129,7 +138,7 @@ export default function ProposalDetailModal({
               )}
                 {proposal.businessLead && (
                   <div>
-                    <p className="text-xs font-semibold uppercase tracking-wide text-dash-muted mb-1">
+                    <p className={DETAIL_LABEL_CLASS}>
                       Empresa
                     </p>
                     <p className="text-sm text-dash-ink">
@@ -140,19 +149,19 @@ export default function ProposalDetailModal({
 
                 {proposal.project?.id && hasProjectsFeature && (
                   <div>
-                    <p className="text-xs font-semibold uppercase tracking-wide text-dash-muted mb-1">
+                    <p className={DETAIL_LABEL_CLASS}>
                       Proyecto
                     </p>
                     <Link
                       href={Routes.panelProject(proposal.project.id)}
-                      className="text-sm text-orange-500 hover:text-orange-600 dark:text-orange-400 dark:hover:text-orange-300 font-medium hover:underline"
+                      className={`text-sm font-medium ${ACCENT_LINK_CLASS}`}
                     >
                       Ver proyecto →
                     </Link>
                   </div>
                 )}
                 <div>
-                  <p className="text-xs font-semibold uppercase tracking-wide text-dash-muted mb-1">
+                  <p className={DETAIL_LABEL_CLASS}>
                   URL / archivo
                   </p>
                   <p className="text-sm text-dash-ink whitespace-pre-wrap break-all">
@@ -161,7 +170,7 @@ export default function ProposalDetailModal({
                         href={proposal.fileOrUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="text-orange-500 hover:underline"
+                        className={ACCENT_LINK_CLASS}
                       >
                         {proposal.fileOrUrl}
                       </a>
@@ -172,7 +181,7 @@ export default function ProposalDetailModal({
                 </div>
               {proposal.notes && (
                 <div>
-                  <p className="text-xs font-semibold uppercase tracking-wide text-dash-muted mb-1">
+                  <p className={DETAIL_LABEL_CLASS}>
                     Notas
                   </p>
                   <p className="text-sm text-dash-ink whitespace-pre-wrap">
@@ -181,7 +190,7 @@ export default function ProposalDetailModal({
                 </div>
               )}
                 <div>
-                  <p className="text-xs font-semibold uppercase tracking-wide text-dash-muted mb-1">
+                  <p className={DETAIL_LABEL_CLASS}>
                     Registrado
                   </p>
                   <p className="text-sm text-dash-ink">
@@ -190,7 +199,7 @@ export default function ProposalDetailModal({
                 </div>
                 {proposal.updatedAt && (
                   <div>
-                    <p className="text-xs font-semibold uppercase tracking-wide text-dash-muted mb-1">
+                    <p className={DETAIL_LABEL_CLASS}>
                       Actualizado
                     </p>
                     <p className="text-sm text-dash-ink">

@@ -961,6 +961,60 @@ export const PIPELINE_STATUS_RING: Record<string, string> = {
   [PIPELINE_STATUS.DESCARTADO]: "neutral-500",
 };
 
+/**
+ * Brand v2 pipeline dot (Clientes list, table and board): one color per family instead of a
+ * filled chip per status. Gray = new or dropped, blue = in progress, amber = waiting on the
+ * client, green = won, red = lost. Unknown status falls back to the gray dot.
+ */
+const PIPELINE_DOT_NEW = "bg-[#9a9793]";
+const PIPELINE_DOT_WORK = "bg-[#3b82f6] dark:bg-[#60a5fa]";
+const PIPELINE_DOT_WARM = "bg-[#d97706] dark:bg-[#fbbf24]";
+const PIPELINE_DOT_WON = "bg-[#16a34a] dark:bg-[#4ade80]";
+const PIPELINE_DOT_LOST = "bg-[#dc2626] dark:bg-[#f87171]";
+
+export const PIPELINE_STATUS_DOT_FALLBACK = PIPELINE_DOT_NEW;
+
+export const PIPELINE_STATUS_DOT_CLASS: Record<string, string> = {
+  [PIPELINE_STATUS.DETECTADO]: PIPELINE_DOT_NEW,
+  [PIPELINE_STATUS.SELECCIONADO]: PIPELINE_DOT_NEW,
+  [PIPELINE_STATUS.CONTACTADO]: PIPELINE_DOT_WORK,
+  [PIPELINE_STATUS.SIN_RESPUESTA]: PIPELINE_DOT_WARM,
+  [PIPELINE_STATUS.INTERESADO]: PIPELINE_DOT_WORK,
+  [PIPELINE_STATUS.CREANDO_PROYECTO_PROPUESTA]: PIPELINE_DOT_WORK,
+  [PIPELINE_STATUS.PROPUESTA_ENVIADA]: PIPELINE_DOT_WORK,
+  [PIPELINE_STATUS.SEGUIMIENTO]: PIPELINE_DOT_WARM,
+  [PIPELINE_STATUS.EN_NEGOCIACION]: PIPELINE_DOT_WARM,
+  [PIPELINE_STATUS.PROPUESTA_ACEPTADA]: PIPELINE_DOT_WON,
+  [PIPELINE_STATUS.PROPUESTA_RECHAZADA]: PIPELINE_DOT_LOST,
+  [PIPELINE_STATUS.CERRADO_GANADO]: PIPELINE_DOT_WON,
+  [PIPELINE_STATUS.CERRADO_PERDIDO]: PIPELINE_DOT_LOST,
+  [PIPELINE_STATUS.DESCARTADO]: PIPELINE_DOT_NEW,
+};
+
+/**
+ * Color layer (2026-12-21): the same pipeline families as `PIPELINE_STATUS_DOT_CLASS`, as tint
+ * tone names (`--tint-*` tokens, see `kadesh/components/app-shell/tones.ts`). Used by the pill
+ * variant of `PipelineStatusDot` and by pipeline chips and bars. Unknown status → "gray".
+ */
+export type PipelineStatusTone = "gray" | "blue" | "amber" | "green" | "red";
+
+export const PIPELINE_STATUS_TONE: Record<string, PipelineStatusTone> = {
+  [PIPELINE_STATUS.DETECTADO]: "gray",
+  [PIPELINE_STATUS.SELECCIONADO]: "gray",
+  [PIPELINE_STATUS.CONTACTADO]: "blue",
+  [PIPELINE_STATUS.SIN_RESPUESTA]: "amber",
+  [PIPELINE_STATUS.INTERESADO]: "blue",
+  [PIPELINE_STATUS.CREANDO_PROYECTO_PROPUESTA]: "blue",
+  [PIPELINE_STATUS.PROPUESTA_ENVIADA]: "blue",
+  [PIPELINE_STATUS.SEGUIMIENTO]: "amber",
+  [PIPELINE_STATUS.EN_NEGOCIACION]: "amber",
+  [PIPELINE_STATUS.PROPUESTA_ACEPTADA]: "green",
+  [PIPELINE_STATUS.PROPUESTA_RECHAZADA]: "red",
+  [PIPELINE_STATUS.CERRADO_GANADO]: "green",
+  [PIPELINE_STATUS.CERRADO_PERDIDO]: "red",
+  [PIPELINE_STATUS.DESCARTADO]: "gray",
+};
+
 export const SALES_ACTIVITY_TYPE = {
   LLAMADA: "Llamada",
   WHATSAPP: "WhatsApp",
@@ -987,18 +1041,19 @@ export const PROJECT_STATUS = {
 
 export const PROJECT_STATUS_OPTIONS = Object.values(PROJECT_STATUS);
 
-/** Clases para badge de estado del proyecto. */
-export const PROJECT_STATUS_CLASSES: Record<string, string> = {
-  [PROJECT_STATUS.PENDIENTE]:
-    "bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-200",
-  [PROJECT_STATUS.EN_PROCESO]:
-    "bg-blue-100 text-blue-800 dark:bg-blue-900/50 dark:text-blue-200",
-  [PROJECT_STATUS.EN_REVISION]:
-    "bg-purple-100 text-purple-800 dark:bg-purple-900/50 dark:text-purple-200",
-  [PROJECT_STATUS.FINALIZADO]:
-    "bg-green-100 text-green-800 dark:bg-green-900/50 dark:text-green-200",
-  [PROJECT_STATUS.CANCELADO]:
-    "bg-neutral-100 text-neutral-600 dark:bg-neutral-700 dark:text-neutral-300",
+/**
+ * Color layer (2026-12-21): project status as a tint tone name (`--tint-*` tokens, see
+ * `kadesh/components/app-shell/tones.ts`). Pending gray, in progress blue, in review amber,
+ * finished green, cancelled red. Used by `ProjectStatusPill` (Proyectos). Unknown or empty → "gray".
+ */
+export type ProjectStatusTone = "gray" | "blue" | "amber" | "green" | "red";
+
+export const PROJECT_STATUS_TONE: Record<string, ProjectStatusTone> = {
+  [PROJECT_STATUS.PENDIENTE]: "gray",
+  [PROJECT_STATUS.EN_PROCESO]: "blue",
+  [PROJECT_STATUS.EN_REVISION]: "amber",
+  [PROJECT_STATUS.FINALIZADO]: "green",
+  [PROJECT_STATUS.CANCELADO]: "red",
 };
 
 export const FOLLOW_UP_TASK_STATUS = {
@@ -1031,6 +1086,23 @@ export const EVENT_COLORS = {
   native: "bg-violet-500",
   /** Evento que vive solo en un calendario de Google conectado. */
   google: "bg-sky-500",
+} as const;
+
+/**
+ * Brand v2 color layer (2026-12-21): tint per calendar event type, used by the full calendar
+ * (Mi Calendario) for chips, dots and layer pills. Values are `AppTone` keys
+ * (`kadesh/components/app-shell/tones.ts`). Same families as `EVENT_COLORS` and the lead detail
+ * work strip: activity = soft orange, proposal = blue, follow-up = teal (emerald → teal so it
+ * does not read as WhatsApp green), task = amber, Kadesh event = violet. Google events use gray
+ * plus a dot in their own Google calendar color. The compact calendar keeps `EVENT_COLORS`.
+ */
+export const EVENT_TONES = {
+  activity: "orange",
+  proposal: "blue",
+  followup: "teal",
+  task: "amber",
+  native: "violet",
+  google: "gray",
 } as const;
 
 export const EVENT_LABELS = {
@@ -1210,6 +1282,22 @@ export const QUOTATION_STATUS_COLORS = {
   [QUOTATION_STATUS.EXPIRED]:
     "bg-yellow-100 text-yellow-800 dark:bg-yellow-900/50 dark:text-yellow-200",
 } as const satisfies Record<QuotationStatus, string>;
+
+/**
+ * Color layer (2026-12-21): quotation status as a tint tone name (`--tint-*` tokens, see
+ * `kadesh/components/app-shell/tones.ts`). Draft gray, sent blue, accepted green, rejected red,
+ * expired amber. Used by the panel's Cotizaciones pills; `QUOTATION_STATUS_COLORS` stays for
+ * Operaciones. Unknown or empty status → "gray".
+ */
+export type QuotationStatusTone = "gray" | "blue" | "green" | "red" | "amber";
+
+export const QUOTATION_STATUS_TONE: Record<QuotationStatus, QuotationStatusTone> = {
+  [QUOTATION_STATUS.DRAFT]: "gray",
+  [QUOTATION_STATUS.SENT]: "blue",
+  [QUOTATION_STATUS.ACCEPTED]: "green",
+  [QUOTATION_STATUS.REJECTED]: "red",
+  [QUOTATION_STATUS.EXPIRED]: "amber",
+};
 
 export const QUOTATION_DISCOUNT_TYPE = {
   NONE: "none",

@@ -21,6 +21,22 @@ import { sileo } from "sileo";
 import { formatDateShort } from "kadesh/utils/format-date";
 import ActivityDetailModal from "./ActivityDetailModal";
 import { ModalPortal } from "kadesh/components/shared";
+import {
+  FORM_LABEL_CLASS,
+  INPUT_CLASS,
+  MODAL_CLOSE_CLASS,
+  MODAL_HEADER_CLASS,
+  MODAL_PANEL_CLASS,
+  MODAL_PRIMARY_CLASS,
+  MODAL_SECONDARY_CLASS,
+  MODAL_SECTION_LABEL_CLASS,
+  MODAL_TABLE_HEAD_ROW_CLASS,
+  MODAL_TABLE_WRAP_CLASS,
+  MODAL_TH_CLASS,
+  MODAL_TITLE_CLASS,
+  REQUIRED_MARK_CLASS,
+  SPINNER_CLASS,
+} from "./detailLeadStyles";
 
 const ACTIVITY_TYPE_OPTIONS = Object.values(SALES_ACTIVITY_TYPE);
 
@@ -151,28 +167,28 @@ export default function RegisterActivityModal({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 bg-black/50 z-[80] flex items-center justify-center p-4"
+            className="fixed inset-0 bg-black/45 z-[80] flex items-center justify-center p-4"
             onClick={onClose}
           />
           <motion.div
-            initial={{ opacity: 0, scale: 0.9 }}
+            initial={{ opacity: 0, scale: 0.98 }}
             animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0, scale: 0.9 }}
-            transition={{ type: "spring", damping: 25, stiffness: 300 }}
+            exit={{ opacity: 0, scale: 0.98 }}
+            transition={{ duration: 0.16, ease: [0.2, 0, 0, 1] }}
             className="fixed inset-0 z-[90] flex items-center justify-center p-4 pointer-events-none"
           >
             <div
-              className="bg-[#ffffff] dark:bg-[#1e1e1e] rounded-2xl shadow-2xl max-w-2xl w-full max-h-[min(90vh,760px)] flex flex-col overflow-hidden pointer-events-auto border border-dash-line"
+              className={`${MODAL_PANEL_CLASS} max-w-2xl max-h-[min(90vh,760px)]`}
               onClick={(e) => e.stopPropagation()}
             >
-              <div className="flex justify-between items-start p-6 pb-4 border-b border-dash-line">
-                <h3 className="text-xl font-bold text-dash-ink pr-4">
+              <div className={MODAL_HEADER_CLASS}>
+                <h3 className={`${MODAL_TITLE_CLASS} pr-4`}>
                   Registrar actividad
                 </h3>
                 <button
                   type="button"
                   onClick={onClose}
-                  className="text-2xl font-bold text-dash-muted hover:text-dash-ink dark:hover:text-[#ffffff] transition-colors flex-shrink-0 w-8 h-8 flex items-center justify-center rounded-lg hover:bg-dash-hover"
+                  className={MODAL_CLOSE_CLASS}
                   disabled={submitting}
                   aria-label="Cerrar"
                 >
@@ -181,32 +197,32 @@ export default function RegisterActivityModal({
               </div>
 
               <div className="px-6 pb-6 pt-4 flex-1 overflow-y-auto min-h-0">
-                <p className="text-xs font-semibold uppercase tracking-wide text-dash-muted mb-2">
+                <p className={`${MODAL_SECTION_LABEL_CLASS} mb-2`}>
                   Actividades registradas
                 </p>
                 {activitiesLoading ? (
                   <div className="flex justify-center py-6">
-                    <span className="animate-spin size-8 border-2 border-orange-500 border-t-transparent rounded-full" />
+                    <span className={`${SPINNER_CLASS} size-8`} />
                   </div>
                 ) : activities.length === 0 ? (
                   <p className="text-sm text-dash-muted py-4">
                     Aún no hay actividades para este lead.
                   </p>
                 ) : (
-                  <div className="rounded-lg border border-dash-line overflow-hidden">
+                  <div className={MODAL_TABLE_WRAP_CLASS}>
                     <table className="w-full text-sm border-collapse">
                       <thead>
-                        <tr className="bg-dash-surface-2 border-b border-dash-line">
-                          <th className="text-left px-3 py-2 font-semibold text-dash-ink whitespace-nowrap">
+                        <tr className={MODAL_TABLE_HEAD_ROW_CLASS}>
+                          <th className={`text-left ${MODAL_TH_CLASS}`}>
                             Fecha
                           </th>
-                          <th className="text-left px-3 py-2 font-semibold text-dash-ink whitespace-nowrap">
+                          <th className={`text-left ${MODAL_TH_CLASS}`}>
                             Tipo
                           </th>
-                          <th className="text-left px-3 py-2 font-semibold text-dash-ink whitespace-nowrap max-w-[120px]">
+                          <th className={`text-left ${MODAL_TH_CLASS} max-w-[120px]`}>
                             Resultado
                           </th>
-                          <th className="text-left px-3 py-2 font-semibold text-dash-ink whitespace-nowrap max-w-[140px]">
+                          <th className={`text-left ${MODAL_TH_CLASS} max-w-[140px]`}>
                             Comentarios
                           </th>
                         </tr>
@@ -246,7 +262,7 @@ export default function RegisterActivityModal({
                 )}
 
               <div className="border-t border-dash-line pt-4">
-                <p className="text-xs font-semibold uppercase tracking-wide text-dash-muted mb-3">
+                <p className={`${MODAL_SECTION_LABEL_CLASS} mb-3`}>
                   Nueva actividad
                 </p>
               </div>
@@ -255,16 +271,16 @@ export default function RegisterActivityModal({
                 <div>
                   <label
                     htmlFor="activity-type"
-                    className="block text-sm font-medium text-dash-muted mb-1.5"
+                    className={FORM_LABEL_CLASS}
                   >
-                    Tipo <span className="text-red-500">*</span>
+                    Tipo <span className={REQUIRED_MARK_CLASS}>*</span>
                   </label>
                   <select
                     id="activity-type"
                     required
                     value={type}
                     onChange={(e) => setType(e.target.value)}
-                    className="w-full rounded-lg border border-dash-line bg-white dark:bg-[#2a2a2a] px-3 py-2 text-dash-ink text-sm focus:ring-2 focus:ring-orange-500 focus:border-orange-500"
+                    className={INPUT_CLASS}
                   >
                     {ACTIVITY_TYPE_OPTIONS.map((opt) => (
                       <option key={opt} value={opt}>
@@ -277,9 +293,9 @@ export default function RegisterActivityModal({
                 <div>
                   <label
                     htmlFor="activity-date"
-                    className="block text-sm font-medium text-dash-muted mb-1.5"
+                    className={FORM_LABEL_CLASS}
                   >
-                    Fecha y hora <span className="text-red-500">*</span>
+                    Fecha y hora <span className={REQUIRED_MARK_CLASS}>*</span>
                   </label>
                   <input
                     id="activity-date"
@@ -287,16 +303,16 @@ export default function RegisterActivityModal({
                     required
                     value={activityDate}
                     onChange={(e) => setActivityDate(e.target.value)}
-                    className="w-full rounded-lg border border-dash-line bg-white dark:bg-[#2a2a2a] px-3 py-2 text-dash-ink text-sm focus:ring-2 focus:ring-orange-500 focus:border-orange-500"
+                    className={INPUT_CLASS}
                   />
                 </div>
 
                 <div>
                   <label
                     htmlFor="activity-result"
-                    className="block text-sm font-medium text-dash-muted mb-1.5"
+                    className={FORM_LABEL_CLASS}
                   >
-                    Resultado de la interacción <span className="text-red-500">*</span>
+                    Resultado de la interacción <span className={REQUIRED_MARK_CLASS}>*</span>
                   </label>
                   <input
                     id="activity-result"
@@ -305,16 +321,16 @@ export default function RegisterActivityModal({
                     required
                     onChange={(e) => setResult(e.target.value)}
                     placeholder="Ej. Cliente interesado, pendiente de cotización"
-                    className="w-full rounded-lg border border-dash-line bg-white dark:bg-[#2a2a2a] px-3 py-2 text-dash-ink text-sm placeholder-[#9ca3af] focus:ring-2 focus:ring-orange-500 focus:border-orange-500"
+                    className={INPUT_CLASS}
                   />
                 </div>
 
                 <div>
                   <label
                     htmlFor="activity-comments"
-                    className="block text-sm font-medium text-dash-muted mb-1.5"
+                    className={FORM_LABEL_CLASS}
                   >
-                    Comentarios <span className="text-red-500">*</span>
+                    Comentarios <span className={REQUIRED_MARK_CLASS}>*</span>
                   </label>
                   <textarea
                     id="activity-comments"
@@ -323,7 +339,7 @@ export default function RegisterActivityModal({
                     rows={3}
                     required
                     placeholder="Notas adicionales..."
-                    className="w-full rounded-lg border border-dash-line bg-white dark:bg-[#2a2a2a] px-3 py-2 text-dash-ink text-sm placeholder-[#9ca3af] focus:ring-2 focus:ring-orange-500 focus:border-orange-500 resize-y min-h-[80px]"
+                    className={`${INPUT_CLASS} resize-y min-h-[80px]`}
                   />
                 </div>
 
@@ -332,14 +348,14 @@ export default function RegisterActivityModal({
                     type="button"
                     onClick={onClose}
                     disabled={submitting}
-                    className="px-4 py-2.5 border-2 border-dash-line text-dash-ink font-semibold rounded-lg hover:bg-dash-hover transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                    className={MODAL_SECONDARY_CLASS}
                   >
                     Cancelar
                   </button>
                   <button
                     type="submit"
                     disabled={submitting}
-                    className="px-4 py-2.5 dash-grad-accent text-white font-semibold rounded-full hover:shadow-dash-accent-lift focus:ring-2 focus:ring-orange-500 focus:ring-offset-2 dark:focus:ring-offset-[#1e1e1e] disabled:opacity-50 disabled:cursor-not-allowed shadow-dash-accent"
+                    className={MODAL_PRIMARY_CLASS}
                   >
                     {submitting ? "Guardando..." : "Registrar"}
                   </button>

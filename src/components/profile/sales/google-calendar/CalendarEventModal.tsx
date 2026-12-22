@@ -15,10 +15,26 @@ import { localDateKey } from "./dates";
 import { useGoogleCalendarAccounts } from "./useGoogleCalendarAccounts";
 import { accountDisplayLabel, calendarDisplayName } from "./labels";
 import { friendlyErrorText } from "kadesh/utils/errorText";
+import { HugeiconsIcon } from "@hugeicons/react";
+import { Delete02Icon, Location01Icon } from "@hugeicons/core-free-icons";
+import { cn } from "kadesh/utils/cn";
+import { TONE_TILE_CLASS } from "kadesh/components/app-shell";
+import { EVENT_LABELS, EVENT_TONES } from "kadesh/constants/constans";
+import { FOCUS_RING_CLASS, META_CLASS } from "kadesh/components/profile/sales/clientesStyles";
+import {
+  FORM_LABEL_CLASS,
+  INPUT_CLASS,
+  MODAL_BACKDROP_CLASS,
+  MODAL_CLOSE_CLASS,
+  MODAL_HEADER_CLASS,
+  MODAL_PANEL_CLASS,
+  MODAL_PRIMARY_CLASS,
+  MODAL_TITLE_CLASS,
+} from "kadesh/components/profile/sales/detail_lead/detailLeadStyles";
 
-const INPUT_CLASS =
-  "w-full rounded-lg border border-dash-line bg-white px-3 py-2 text-sm text-dash-ink outline-none focus:border-orange-500 dark:bg-[#252525]";
-const LABEL_CLASS = "mb-1 block text-xs font-semibold text-dash-muted";
+/** Brand v2 (same language as the lead-detail modals). */
+const LABEL_CLASS = FORM_LABEL_CLASS;
+const DANGER_PILL_CLASS = `inline-flex h-10 w-full items-center justify-center gap-2 rounded-full border-[1.5px] border-dash-line-strong bg-dash-surface px-5 font-k-display text-sm font-semibold tracking-[-0.01em] text-tint-red-fg transition-colors hover:border-current ${FOCUS_RING_CLASS}`;
 
 interface CalendarEventModalProps {
   isOpen: boolean;
@@ -192,7 +208,7 @@ function ModalBody({
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
-        className="fixed inset-0 z-[100] bg-black/50"
+        className={cn("fixed inset-0 z-[100]", MODAL_BACKDROP_CLASS)}
         onClick={onClose}
       />
       <motion.div
@@ -204,17 +220,17 @@ function ModalBody({
         className="pointer-events-none fixed inset-0 z-[110] flex items-center justify-center p-4"
       >
         <div
-          className="pointer-events-auto flex max-h-[90vh] w-full max-w-md flex-col overflow-hidden rounded-3xl border border-dash-line bg-dash-surface shadow-2xl"
+          className={cn(MODAL_PANEL_CLASS, "max-h-[90vh] max-w-md")}
           onClick={(e) => e.stopPropagation()}
         >
-          <div className="flex items-center justify-between border-b border-dash-line bg-dash-surface-2 p-4">
-            <h4 className="text-lg font-bold text-dash-ink">
+          <div className={MODAL_HEADER_CLASS}>
+            <h4 className={MODAL_TITLE_CLASS}>
               {event ? "Detalle del evento" : "Nuevo evento"}
             </h4>
             <button
               type="button"
               onClick={onClose}
-              className="flex size-8 items-center justify-center rounded-lg text-2xl font-bold text-dash-muted hover:bg-[#e5e5e5] dark:hover:bg-[#333]"
+              className={MODAL_CLOSE_CLASS}
               aria-label="Cerrar"
             >
               ×
@@ -222,24 +238,36 @@ function ModalBody({
           </div>
 
           {event ? (
-            <div className="space-y-4 overflow-y-auto p-4">
+            <div className="space-y-4 overflow-y-auto px-5 py-5 sm:px-6">
               <div>
-                <p className="text-base font-semibold text-dash-ink">
+                {/* Color layer: same violet chip as the Kadesh events in the calendar. */}
+                <span
+                  className={cn(
+                    "inline-flex rounded-full px-2 py-0.5 text-[11px] font-semibold",
+                    TONE_TILE_CLASS[EVENT_TONES.native],
+                  )}
+                >
+                  {EVENT_LABELS.native}
+                </span>
+                <p className="mt-2 font-k-display text-lg font-semibold leading-snug tracking-[-0.01em] text-dash-ink">
                   {event.title}
                 </p>
-                <p className="mt-1 text-sm capitalize text-dash-muted">
+                <p className="mt-1 text-sm text-dash-muted first-letter:uppercase">
                   {whenLabel}
                 </p>
               </div>
               {event.location ? (
-                <p className="text-sm text-dash-ink dark:text-[#e0e0e0]">📍 {event.location}</p>
+                <p className="flex items-center gap-1.5 text-sm text-dash-ink">
+                  <HugeiconsIcon icon={Location01Icon} size={16} className="shrink-0 text-dash-muted" aria-hidden />
+                  {event.location}
+                </p>
               ) : null}
               {event.description ? (
-                <p className="whitespace-pre-wrap text-sm text-dash-ink dark:text-[#e0e0e0]">
+                <p className="whitespace-pre-wrap text-sm leading-relaxed text-dash-ink">
                   {event.description}
                 </p>
               ) : null}
-              <p className="text-xs text-dash-faint">
+              <p className="text-xs text-dash-muted">
                 {event.googleLinks.length > 0
                   ? `Enviado a ${event.googleLinks.filter((l) => l.lastPushStatus === "success").length} de ${event.googleLinks.length} calendarios de Google.`
                   : "No se envió a Google (no hay calendarios seleccionados)."}
@@ -247,13 +275,14 @@ function ModalBody({
               <button
                 type="button"
                 onClick={() => setConfirmDelete(true)}
-                className="w-full rounded-xl border border-red-500/40 px-4 py-2.5 text-sm font-semibold text-red-600 transition-colors hover:bg-red-500/10 dark:text-red-400"
+                className={DANGER_PILL_CLASS}
               >
+                <HugeiconsIcon icon={Delete02Icon} size={16} aria-hidden />
                 Eliminar evento
               </button>
             </div>
           ) : (
-            <form onSubmit={handleSubmit} className="space-y-4 overflow-y-auto p-4">
+            <form onSubmit={handleSubmit} className="space-y-4 overflow-y-auto px-5 py-5 sm:px-6">
               <div>
                 <label className={LABEL_CLASS} htmlFor="calendar-event-title">
                   Título
@@ -268,12 +297,12 @@ function ModalBody({
                 />
               </div>
 
-              <label className="flex cursor-pointer items-center gap-2 text-sm text-dash-ink dark:text-[#e0e0e0]">
+              <label className="flex cursor-pointer items-center gap-2 text-sm text-dash-ink">
                 <input
                   type="checkbox"
                   checked={allDay}
                   onChange={(e) => handleAllDayChange(e.target.checked)}
-                  className="size-4 accent-orange-500"
+                  className="size-4 accent-dash-ink"
                 />
                 Todo el día
               </label>
@@ -305,7 +334,7 @@ function ModalBody({
                 </div>
               </div>
               {!allDay ? (
-                <p className="-mt-2 text-xs text-dash-faint">Sin fin, el evento dura 1 hora.</p>
+                <p className="-mt-2 text-xs text-dash-muted">Sin fin, el evento dura 1 hora.</p>
               ) : null}
 
               <div>
@@ -331,33 +360,34 @@ function ModalBody({
                 />
               </div>
 
-              <fieldset className="rounded-lg border border-dash-line p-3">
-                <legend className="px-1 text-xs font-semibold text-dash-muted">
+              <fieldset className="rounded-2xl border border-dash-line p-3.5">
+                <legend className={cn(META_CLASS, "px-1")}>
                   Enviar a Google Calendar
                 </legend>
                 {targetGroups.length === 0 ? (
-                  <p className="text-xs text-dash-faint">
+                  <p className="text-xs text-dash-muted">
                     No tienes calendarios de Google visibles. El evento se guardará solo en Kadesh.
                   </p>
                 ) : (
                   <div className="space-y-2.5">
                     {targetGroups.map(({ account, calendars }) => (
                       <div key={account.id}>
-                        <p className="mb-1 truncate text-[11px] text-dash-faint">
+                        <p className="mb-1.5 truncate text-[11px] text-dash-muted">
                           {accountDisplayLabel(account)}
                         </p>
-                        <div className="flex flex-wrap gap-1.5">
+                        <div className="flex flex-wrap gap-2">
                           {calendars.map((calendar) => {
                             const on = !unchecked.has(calendar.id);
                             const color = calendar.colorHex ?? "#039be5";
                             return (
                               <label
                                 key={calendar.id}
-                                className={`inline-flex max-w-full cursor-pointer select-none items-center gap-2 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-colors ${
+                                className={cn(
+                                  "inline-flex h-8 max-w-full cursor-pointer select-none items-center gap-2 rounded-full border px-3 text-xs font-medium transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[#a8561f] dark:has-[:focus-visible]:outline-[#ffa366]",
                                   on
-                                    ? "border-dash-line bg-white text-dash-ink dark:bg-[#2a2a2a]"
-                                    : "border-dashed border-dash-line-strong text-dash-faint dark:border-[#444]"
-                                }`}
+                                    ? "border-dash-ink bg-dash-ink text-dash-on-ink"
+                                    : "border-dash-line-strong bg-dash-surface text-dash-muted hover:border-dash-ink",
+                                )}
                               >
                                 <input
                                   type="checkbox"
@@ -367,15 +397,9 @@ function ModalBody({
                                 />
                                 <span
                                   aria-hidden
-                                  className="flex size-4 shrink-0 items-center justify-center rounded border-2"
+                                  className="size-2.5 shrink-0 rounded-full border-2"
                                   style={{ borderColor: color, backgroundColor: on ? color : "transparent" }}
-                                >
-                                  {on ? (
-                                    <svg viewBox="0 0 12 12" className="size-3 text-white" fill="none" stroke="currentColor" strokeWidth="2.2">
-                                      <path d="M2.5 6.2 5 8.7l4.5-5" strokeLinecap="round" strokeLinejoin="round" />
-                                    </svg>
-                                  ) : null}
-                                </span>
+                                />
                                 <span className="truncate">{calendarDisplayName(account, calendar)}</span>
                               </label>
                             );
@@ -387,12 +411,12 @@ function ModalBody({
                 )}
               </fieldset>
 
-              {error ? <p className="text-sm text-red-600 dark:text-red-400">{error}</p> : null}
+              {error ? <p className="rounded-xl bg-tint-red px-3 py-2 text-sm text-tint-red-fg">{error}</p> : null}
 
               <button
                 type="submit"
                 disabled={creating}
-                className="w-full rounded-full dash-grad-accent px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:shadow-dash-accent-lift disabled:opacity-60 shadow-dash-accent"
+                className={cn(MODAL_PRIMARY_CLASS, "w-full")}
               >
                 {creating ? "Guardando…" : "Crear evento"}
               </button>

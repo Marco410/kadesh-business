@@ -23,6 +23,12 @@ import {
 } from "../queries";
 import { ModalPortal } from "kadesh/components/shared";
 import { friendlyErrorText } from "kadesh/utils/errorText";
+import {
+  MODAL_CLOSE_CLASS,
+  MODAL_HEADER_CLASS,
+  MODAL_PANEL_CLASS,
+  MODAL_TITLE_CLASS,
+} from "./detailLeadStyles";
 
 interface CreateProjectModalProps {
   proposalId: string | null;
@@ -144,7 +150,7 @@ export default function CreateProjectModal({
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.2, ease: motionEase }}
-            className="fixed inset-0 z-[95] bg-black/50"
+            className="fixed inset-0 z-[95] bg-black/45"
             onClick={handleClose}
           />
           <motion.div
@@ -159,14 +165,14 @@ export default function CreateProjectModal({
               role="dialog"
               aria-modal="true"
               aria-labelledby="create-project-lead-title"
-              className="pointer-events-auto flex max-h-[min(88vh,640px)] w-full max-w-lg flex-col overflow-hidden rounded-3xl border border-dash-line bg-dash-surface shadow-2xl"
+              className={`${MODAL_PANEL_CLASS} max-w-lg max-h-[min(88vh,640px)]`}
               onClick={(e) => e.stopPropagation()}
             >
-              <div className="flex items-start justify-between gap-3 border-b border-dash-line bg-dash-surface-2 px-5 py-4">
+              <div className={MODAL_HEADER_CLASS}>
                 <div className="min-w-0">
                   <h2
                     id="create-project-lead-title"
-                    className="text-lg font-bold text-dash-ink"
+                    className={MODAL_TITLE_CLASS}
                   >
                     Nuevo proyecto
                   </h2>
@@ -177,7 +183,7 @@ export default function CreateProjectModal({
                 <button
                   type="button"
                   onClick={handleClose}
-                  className="flex size-8 shrink-0 items-center justify-center rounded-lg text-dash-muted hover:bg-[#e5e5e5] hover:text-dash-ink dark:hover:bg-[#333]"
+                  className={MODAL_CLOSE_CLASS}
                   aria-label="Cerrar"
                 >
                   <HugeiconsIcon icon={Cancel01Icon} size={18} />

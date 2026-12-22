@@ -175,7 +175,6 @@ export default function LeadDetailCalendar({
       eventsByDate={eventsByDate}
       title="Calendario de este cliente"
       variant="compact"
-      className="clientes-row-in"
     />
   );
 }

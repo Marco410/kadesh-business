@@ -8,8 +8,9 @@ import AppTopBar, { type AppCrumb } from "./AppTopBar";
 import { useSidebarCollapsed } from "./useSidebarCollapsed";
 
 /**
- * Shell de los paneles internos (hoy Operaciones; después el panel de clientes): menú lateral
- * agrupado, barra superior flotante y contenido a todo el ancho, sobre los tokens `dash-*`.
+ * Shell de los paneles internos (Operaciones y el panel de clientes), en brand v2: menú lateral
+ * agrupado con línea a la derecha, barra superior de vidrio de lado a lado y contenido a todo el
+ * ancho, sobre los tokens `dash-*` (mismos neutros que `--k-*`).
  *
  * - Escritorio (`lg`): grid con el menú fijo a la izquierda.
  * - Móvil: el menú es un cajón. Se cierra con Escape, el ✕, el velo o al elegir una sección;
@@ -25,6 +26,7 @@ export default function AppShell({
   showNotifications = false,
   collapsibleStorageKey,
   navDataTour,
+  sidebarFooter,
   children,
 }: {
   brandTitle: string;
@@ -37,6 +39,8 @@ export default function AppShell({
   collapsibleStorageKey?: string;
   /** Ancla de tutorial para todo el menú. */
   navDataTour?: string;
+  /** Pie del menú lateral (p. ej. créditos). Sin él, la tarjeta de usuario. */
+  sidebarFooter?: (state: { collapsed: boolean }) => ReactNode;
   children: ReactNode;
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
@@ -77,7 +81,7 @@ export default function AppShell({
       <div
         className={cn(
           "kd-dash font-dash min-h-dvh lg:grid lg:transition-[grid-template-columns] lg:duration-300",
-          collapsed ? "lg:grid-cols-[84px_minmax(0,1fr)]" : "lg:grid-cols-[272px_minmax(0,1fr)]",
+          collapsed ? "lg:grid-cols-[84px_minmax(0,1fr)]" : "lg:grid-cols-[264px_minmax(0,1fr)]",
         )}
       >
         <a
@@ -97,6 +101,7 @@ export default function AppShell({
           collapsed={collapsed}
           onToggleCollapsed={collapsibleStorageKey ? () => setCollapsed(!collapsed) : undefined}
           navDataTour={navDataTour}
+          footer={sidebarFooter}
         />
 
         <div
@@ -119,7 +124,7 @@ export default function AppShell({
           <main
             id="app-content"
             tabIndex={-1}
-            className="w-full px-4 pb-16 pt-5 focus:outline-none sm:px-6 lg:pb-20 lg:pl-2 lg:pr-6 lg:pt-7"
+            className="w-full px-4 pb-16 pt-5 focus:outline-none sm:px-6 lg:px-8 lg:pb-20 lg:pt-8"
           >
             {children}
           </main>

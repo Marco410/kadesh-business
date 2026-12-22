@@ -33,17 +33,35 @@ import {
 import { useGoogleCalendarAccounts } from "./useGoogleCalendarAccounts";
 import { accountDisplayLabel, calendarDisplayName } from "./labels";
 import { friendlyErrorText } from "kadesh/utils/errorText";
+import { cn } from "kadesh/utils/cn";
+import { DashAvatar, TONE_TILE_CLASS } from "kadesh/components/app-shell";
+import {
+  FIELD_CLASS,
+  FOCUS_RING_CLASS,
+  GHOST_PILL_CLASS,
+  META_CLASS,
+} from "kadesh/components/profile/sales/clientesStyles";
+import {
+  MODAL_ROW_BUTTON_CLASS,
+  MODAL_ROW_BUTTON_INK_CLASS,
+  SPINNER_CLASS,
+} from "kadesh/components/profile/sales/detail_lead/detailLeadStyles";
 
 const DEFAULT_COLOR = "#039be5";
 
-const BUTTON_PRIMARY =
-  "inline-flex items-center justify-center gap-2 rounded-full dash-grad-accent px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:shadow-dash-accent-lift disabled:cursor-not-allowed disabled:opacity-60 shadow-dash-accent";
-const BUTTON_SECONDARY =
-  "inline-flex items-center justify-center gap-2 rounded-xl border border-dash-line px-4 py-2.5 text-sm font-semibold text-dash-ink transition-colors hover:bg-dash-hover disabled:cursor-not-allowed disabled:opacity-60 dark:text-[#e0e0e0]";
-const BUTTON_SMALL =
-  "rounded-lg border border-dash-line bg-dash-surface px-3 py-1.5 text-xs font-semibold text-dash-ink transition-colors hover:bg-dash-hover disabled:cursor-not-allowed disabled:opacity-60 dark:text-[#e0e0e0]";
-const BUTTON_SMALL_PRIMARY =
-  "rounded-full dash-grad-accent px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:shadow-dash-accent-lift disabled:cursor-not-allowed disabled:opacity-60 shadow-dash-accent";
+/**
+ * Brand v2: the screen's one strong-orange action is «Nuevo evento», so connecting Google is a
+ * secondary bordered pill with the Google logo.
+ */
+const BUTTON_CONNECT = cn(GHOST_PILL_CLASS, "h-10 pr-4 pl-2.5 text-sm");
+const BUTTON_SECONDARY = cn(GHOST_PILL_CLASS, "h-10 px-4 text-sm");
+/** Row actions: ghost; «Reconectar» in ink (the row's main action); «Desconectar» red text. */
+const BUTTON_SMALL = cn(MODAL_ROW_BUTTON_CLASS, "disabled:cursor-not-allowed disabled:opacity-60");
+const BUTTON_SMALL_PRIMARY = cn(MODAL_ROW_BUTTON_INK_CLASS, "disabled:cursor-not-allowed disabled:opacity-60");
+const BUTTON_DANGER = `inline-flex items-center gap-1 rounded-full border border-dash-line-strong bg-dash-surface px-2.5 py-1 text-xs font-medium text-tint-red-fg transition-colors hover:border-current ${FOCUS_RING_CLASS}`;
+
+/** Status pill by tint: connected green, revoked/expired amber, sync error red. */
+const STATUS_PILL_CLASS = "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold";
 
 /** Registros del CRM que se pueden enviar a cada calendario. */
 const PUSH_OPTIONS: { flag: GooglePushFlag; label: string }[] = [
@@ -63,11 +81,11 @@ function Switch({ on }: { on: boolean }) {
     <span
       aria-hidden
       className={`relative h-5 w-9 shrink-0 rounded-full transition-colors ${
-        on ? "bg-orange-500" : "bg-[#c9c9c9] dark:bg-[#555]"
+        on ? "bg-dash-ink" : "bg-dash-line-strong"
       }`}
     >
       <span
-        className={`absolute top-0.5 size-4 rounded-full bg-white shadow transition-all ${
+        className={`absolute top-0.5 size-4 rounded-full bg-dash-surface shadow transition-all ${
           on ? "left-[18px]" : "left-0.5"
         }`}
       />
@@ -225,10 +243,8 @@ export default function GoogleCalendarConnectionsPanel({
   ) => (
     <li
       key={calendar.id}
-      className={`rounded-lg border transition-colors ${
-        calendar.isSelected
-          ? "border-orange-500/40 bg-orange-500/5"
-          : "border-dash-line bg-dash-surface"
+      className={`rounded-xl border bg-dash-surface transition-colors ${
+        calendar.isSelected ? "border-dash-line-strong" : "border-dash-line"
       }`}
     >
       <button
@@ -236,7 +252,7 @@ export default function GoogleCalendarConnectionsPanel({
         role="switch"
         aria-checked={calendar.isSelected}
         onClick={() => handleToggle(calendar.id, !calendar.isSelected)}
-        className="flex w-full items-center gap-3 px-3 py-2.5 text-left"
+        className={cn("flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left", FOCUS_RING_CLASS)}
       >
         <span
           className="size-3 shrink-0 rounded-full"
@@ -248,30 +264,30 @@ export default function GoogleCalendarConnectionsPanel({
             {calendarDisplayName(account, calendar)}
           </span>
           {calendar.isPrimary ? (
-            <span className="text-[11px] text-dash-faint">Principal</span>
+            <span className="font-k-mono text-[10px] uppercase tracking-[0.07em] text-dash-faint">Principal</span>
           ) : null}
         </span>
-        <span className="hidden text-xs text-dash-faint sm:inline">
+        <span className="hidden font-k-mono text-[11px] text-dash-muted sm:inline">
           {calendar.isSelected ? "Visible" : "Oculto"}
         </span>
         <Switch on={calendar.isSelected} />
       </button>
 
       {calendar.isSelected ? (
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 border-t border-orange-500/20 px-3 py-2">
-          <span className="text-[11px] font-semibold uppercase tracking-wide text-dash-faint">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 border-t border-dash-line px-3 py-2">
+          <span className={META_CLASS}>
             Kadesh envía aquí
           </span>
           {PUSH_OPTIONS.map(({ flag, label }) => (
             <label
               key={flag}
-              className="inline-flex cursor-pointer items-center gap-1.5 text-xs text-dash-ink dark:text-[#e0e0e0]"
+              className="inline-flex cursor-pointer items-center gap-1.5 text-xs text-dash-ink"
             >
               <input
                 type="checkbox"
                 checked={calendar[flag]}
                 onChange={(e) => handlePushFlag(calendar.id, flag, e.target.checked)}
-                className="size-3.5 accent-orange-500"
+                className="size-3.5 accent-dash-ink"
               />
               {label}
             </label>
@@ -284,16 +300,18 @@ export default function GoogleCalendarConnectionsPanel({
   return (
     <section
       data-tour="calendar-google-accounts"
-      className="w-full rounded-xl border border-dash-line bg-dash-surface p-4 shadow-sm sm:p-5"
+      className="w-full rounded-[20px] border border-dash-line bg-dash-surface p-4 sm:p-5"
     >
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="flex min-w-0 items-start gap-3">
-          <GoogleCalendarLogo className="size-11 shrink-0" />
+          <span className="grid size-11 shrink-0 place-items-center rounded-[14px] bg-dash-surface-2">
+            <GoogleCalendarLogo className="size-7" />
+          </span>
           <div className="min-w-0">
-            <h3 className="text-base font-semibold text-dash-ink">
+            <h3 className="font-k-display text-lg font-bold tracking-[-0.015em] text-dash-ink">
               Cuentas y calendarios de Google
             </h3>
-            <p className="mt-1 max-w-xl text-sm text-dash-muted">
+            <p className="mt-1 max-w-xl text-sm leading-relaxed text-dash-muted">
               Activa los calendarios que quieres ver. En cada uno decide qué envía Kadesh
               automáticamente; los eventos que creas a mano eligen su calendario al crearlos.
             </p>
@@ -305,8 +323,11 @@ export default function GoogleCalendarConnectionsPanel({
             data-tour="calendar-google-connect"
             onClick={() => handleConnect("personal")}
             disabled={gettingUrl}
-            className={BUTTON_PRIMARY}
+            className={BUTTON_CONNECT}
           >
+            <span className="grid size-6 shrink-0 place-items-center rounded-full bg-dash-surface-2">
+              <GoogleCalendarLogo className="size-4" />
+            </span>
             Conectar mi cuenta
           </button>
           {canManageCompanyAccount ? (
@@ -325,11 +346,11 @@ export default function GoogleCalendarConnectionsPanel({
       <div className="mt-5 space-y-3">
         {loading && manageableAccounts.length === 0 ? (
           <div className="flex justify-center py-6">
-            <span className="size-6 animate-spin rounded-full border-2 border-orange-500 border-t-transparent" />
+            <span className={cn("size-6", SPINNER_CLASS)} />
           </div>
         ) : manageableAccounts.length === 0 ? (
-          <div className="rounded-lg border border-dashed border-dash-line px-4 py-6 text-center">
-            <p className="text-sm font-medium text-dash-ink">
+          <div className="rounded-2xl border border-dashed border-dash-line-strong px-4 py-7 text-center">
+            <p className="font-k-display text-base font-semibold tracking-[-0.01em] text-dash-ink">
               Aún no conectas una cuenta de Google
             </p>
             <p className="mt-1 text-xs text-dash-muted">
@@ -345,13 +366,12 @@ export default function GoogleCalendarConnectionsPanel({
             const rows = search
               ? account.calendars.filter((c) => c.calendarName.toLowerCase().includes(search))
               : account.calendars;
-            const accent = account.calendars.find((c) => c.isPrimary)?.colorHex ?? "#f97316";
             const hiddenCount = account.calendars.length - visibleCount;
 
             return (
               <article
                 key={account.id}
-                className="overflow-hidden rounded-xl border border-dash-line bg-dash-surface-2"
+                className="overflow-hidden rounded-2xl border border-dash-line bg-dash-surface-2"
               >
                 <div className="flex flex-wrap items-center gap-3 p-3 sm:p-4">
                   <button
@@ -359,15 +379,14 @@ export default function GoogleCalendarConnectionsPanel({
                     onClick={() => account.isActive && toggleExpanded(account.id)}
                     aria-expanded={expanded}
                     disabled={!account.isActive}
-                    className="flex min-w-0 flex-1 items-center gap-3 rounded-lg text-left disabled:cursor-default"
+                    className={cn("flex min-w-0 flex-1 items-center gap-3 rounded-xl text-left disabled:cursor-default", FOCUS_RING_CLASS)}
                   >
-                    <span
-                      className="flex size-10 shrink-0 items-center justify-center rounded-full text-sm font-bold uppercase text-white"
-                      style={{ backgroundColor: accent }}
-                      aria-hidden
-                    >
-                      {account.googleAccountEmail.charAt(0)}
-                    </span>
+                    <DashAvatar
+                      name={account.googleAccountEmail}
+                      size="md"
+                      tone="person"
+                      toneKey={account.id}
+                    />
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-sm font-semibold text-dash-ink">
                         {accountDisplayLabel(account)}
@@ -378,23 +397,23 @@ export default function GoogleCalendarConnectionsPanel({
                         </span>
                       ) : null}
                       <span className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs">
-                        <span className="rounded bg-orange-500/10 px-1.5 py-0.5 font-medium text-orange-600 dark:text-orange-400">
+                        <span className={cn(STATUS_PILL_CLASS, TONE_TILE_CLASS.gray)}>
                           {account.scopeType === "company" ? "Empresa" : "Personal"}
                         </span>
                         {account.isActive ? (
                           <>
-                            <span className="inline-flex items-center gap-1 text-emerald-600 dark:text-emerald-400">
-                              <HugeiconsIcon icon={CheckmarkCircle02Icon} size={13} />
+                            <span className={cn(STATUS_PILL_CLASS, TONE_TILE_CLASS.green)}>
+                              <HugeiconsIcon icon={CheckmarkCircle02Icon} size={12} />
                               Conectada
                             </span>
-                            <span className="text-dash-faint">
+                            <span className="text-dash-muted">
                               {visibleCount} de {account.calendars.length} visibles
                               {!expanded && hiddenCount > 0 ? " · toca para ver todos" : ""}
                             </span>
                           </>
                         ) : (
-                          <span className="inline-flex items-center gap-1 text-red-600 dark:text-red-400">
-                            <HugeiconsIcon icon={Alert02Icon} size={13} />
+                          <span className={cn(STATUS_PILL_CLASS, TONE_TILE_CLASS.amber)}>
+                            <HugeiconsIcon icon={Alert02Icon} size={12} />
                             Desconectada por Google
                           </span>
                         )}
@@ -436,7 +455,7 @@ export default function GoogleCalendarConnectionsPanel({
                     <button
                       type="button"
                       onClick={() => setAccountToDisconnect(account)}
-                      className="rounded-lg border border-red-500/40 px-3 py-1.5 text-xs font-semibold text-red-600 transition-colors hover:bg-red-500/10 dark:text-red-400"
+                      className={BUTTON_DANGER}
                     >
                       Desconectar
                     </button>
@@ -444,7 +463,8 @@ export default function GoogleCalendarConnectionsPanel({
                 </div>
 
                 {account.lastSyncError && account.isActive ? (
-                  <p className="border-t border-dash-line px-4 py-2 text-xs text-red-600 dark:text-red-400">
+                  <p className="mx-3 mb-3 flex items-start gap-2 rounded-xl bg-tint-red px-3 py-2 text-xs text-tint-red-fg sm:mx-4">
+                    <HugeiconsIcon icon={Alert02Icon} size={14} className="mt-px shrink-0" />
                     {account.lastSyncError}
                   </p>
                 ) : null}
@@ -463,7 +483,7 @@ export default function GoogleCalendarConnectionsPanel({
                           setSearchByAccount((prev) => ({ ...prev, [account.id]: e.target.value }))
                         }
                         placeholder={`Buscar entre ${account.calendars.length} calendarios…`}
-                        className="mb-3 w-full rounded-lg border border-dash-line bg-dash-surface px-3 py-2 text-sm text-dash-ink outline-none focus:border-orange-500"
+                        className={cn(FIELD_CLASS, "mb-3")}
                       />
                     ) : null}
 

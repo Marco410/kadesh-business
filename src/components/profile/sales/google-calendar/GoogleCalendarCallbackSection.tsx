@@ -15,6 +15,14 @@ import {
   type ConnectGoogleCalendarAccountVariables,
 } from "./queries";
 import { friendlyErrorText } from "kadesh/utils/errorText";
+import { cn } from "kadesh/utils/cn";
+import { TONE_TILE_CLASS } from "kadesh/components/app-shell";
+import { META_CLASS } from "kadesh/components/profile/sales/clientesStyles";
+import {
+  MODAL_PRIMARY_CLASS,
+  SPINNER_CLASS,
+} from "kadesh/components/profile/sales/detail_lead/detailLeadStyles";
+import GoogleCalendarLogo from "./GoogleCalendarLogo";
 
 type Status = "working" | "success" | "error";
 
@@ -86,35 +94,42 @@ export default function GoogleCalendarCallbackSection() {
   }, [userLoading, user, searchParams, connect, router]);
 
   return (
-    <div className="rounded-3xl border border-dash-line bg-dash-surface p-8 text-center shadow-sm">
-      {status === "working" ? (
-        <span className="mx-auto block size-10 animate-spin rounded-full border-2 border-orange-500 border-t-transparent" />
-      ) : (
-        <div
-          className={`mx-auto flex size-16 items-center justify-center rounded-full ${
-            status === "success"
-              ? "bg-green-500/15 text-green-600 dark:bg-green-500/20 dark:text-green-400"
-              : "bg-red-500/15 text-red-600 dark:bg-red-500/20 dark:text-red-400"
-          }`}
-        >
-          <HugeiconsIcon
-            icon={status === "success" ? CheckmarkCircle02Icon : Alert02Icon}
-            size={40}
-          />
-        </div>
-      )}
-      <h1 className="mt-6 text-2xl font-bold text-dash-ink">
+    <div className="rounded-[20px] border border-dash-line bg-dash-surface p-6 text-center sm:p-8">
+      <p className={cn(META_CLASS, "flex items-center justify-center gap-2")}>
+        <GoogleCalendarLogo className="size-4" />
+        Google Calendar
+      </p>
+      <div className="mt-6">
+        {status === "working" ? (
+          <span className={cn("mx-auto block size-10", SPINNER_CLASS)} />
+        ) : (
+          // Color layer: success green, failure red (tints).
+          <div
+            className={cn(
+              "mx-auto grid size-16 place-items-center rounded-[20px]",
+              status === "success" ? TONE_TILE_CLASS.green : TONE_TILE_CLASS.red,
+            )}
+          >
+            <HugeiconsIcon
+              icon={status === "success" ? CheckmarkCircle02Icon : Alert02Icon}
+              size={32}
+              strokeWidth={1.8}
+            />
+          </div>
+        )}
+      </div>
+      <h1 className="mt-6 font-k-display text-[1.75rem] leading-tight font-extrabold tracking-[-0.03em] text-dash-ink">
         {status === "success"
           ? "Cuenta conectada"
           : status === "error"
             ? "No se pudo conectar"
             : "Conectando Google Calendar"}
       </h1>
-      <p className="mt-2 text-dash-muted">{message}</p>
+      <p className="mt-2 text-sm leading-relaxed text-dash-muted">{message}</p>
       {status !== "working" ? (
         <Link
           href={Routes.panelCalendar}
-          className="mt-8 inline-block w-full rounded-full dash-grad-accent px-6 py-3 text-center text-sm font-semibold text-white hover:shadow-dash-accent-lift shadow-dash-accent"
+          className={cn(MODAL_PRIMARY_CLASS, "mt-8 w-full")}
         >
           Ir a mi calendario
         </Link>

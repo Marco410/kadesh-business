@@ -27,6 +27,23 @@ import { sileo } from "sileo";
 import { formatDateShort } from "kadesh/utils/format-date";
 import FollowUpDetailModal from "./FollowUpDetailModal";
 import { ModalPortal } from "kadesh/components/shared";
+import {
+  FORM_LABEL_CLASS,
+  INPUT_CLASS,
+  MODAL_CLOSE_CLASS,
+  MODAL_HEADER_CLASS,
+  MODAL_PANEL_CLASS,
+  MODAL_PRIMARY_CLASS,
+  MODAL_ROW_BUTTON_CLASS,
+  MODAL_SECONDARY_CLASS,
+  MODAL_SECTION_LABEL_CLASS,
+  MODAL_TABLE_HEAD_ROW_CLASS,
+  MODAL_TABLE_WRAP_CLASS,
+  MODAL_TH_CLASS,
+  MODAL_TITLE_CLASS,
+  REQUIRED_MARK_CLASS,
+  SPINNER_CLASS,
+} from "./detailLeadStyles";
 
 const FOLLOW_UP_STATUS_OPTIONS = Object.values(FOLLOW_UP_TASK_STATUS);
 const TASK_PRIORITY_OPTIONS = Object.values(TASK_PRIORITY);
@@ -198,28 +215,28 @@ export default function RegisterFollowUpModal({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 bg-black/50 z-[80] flex items-center justify-center p-4"
+            className="fixed inset-0 bg-black/45 z-[80] flex items-center justify-center p-4"
             onClick={onClose}
           />
           <motion.div
-            initial={{ opacity: 0, scale: 0.9 }}
+            initial={{ opacity: 0, scale: 0.98 }}
             animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0, scale: 0.9 }}
-            transition={{ type: "spring", damping: 25, stiffness: 300 }}
+            exit={{ opacity: 0, scale: 0.98 }}
+            transition={{ duration: 0.16, ease: [0.2, 0, 0, 1] }}
             className="fixed inset-0 z-[90] flex items-center justify-center p-4 pointer-events-none"
           >
             <div
-              className="bg-[#ffffff] dark:bg-[#1e1e1e] rounded-2xl shadow-2xl max-w-2xl w-full max-h-[min(90vh,760px)] flex flex-col overflow-hidden pointer-events-auto border border-dash-line"
+              className={`${MODAL_PANEL_CLASS} max-w-2xl max-h-[min(90vh,760px)]`}
               onClick={(e) => e.stopPropagation()}
             >
-              <div className="flex justify-between items-start p-6 pb-4 border-b border-dash-line">
-                <h3 className="text-xl font-bold text-dash-ink pr-4">
+              <div className={MODAL_HEADER_CLASS}>
+                <h3 className={`${MODAL_TITLE_CLASS} pr-4`}>
                   Programar seguimiento
                 </h3>
                 <button
                   type="button"
                   onClick={onClose}
-                  className="text-2xl font-bold text-dash-muted hover:text-dash-ink dark:hover:text-[#ffffff] transition-colors flex-shrink-0 w-8 h-8 flex items-center justify-center rounded-lg hover:bg-dash-hover"
+                  className={MODAL_CLOSE_CLASS}
                   disabled={submitting}
                   aria-label="Cerrar"
                 >
@@ -228,35 +245,35 @@ export default function RegisterFollowUpModal({
               </div>
 
               <div className="px-6 pb-6 pt-4 flex-1 overflow-y-auto min-h-0">
-                <p className="text-xs font-semibold uppercase tracking-wide text-dash-muted mb-2">
+                <p className={`${MODAL_SECTION_LABEL_CLASS} mb-2`}>
                   Seguimientos programados
                 </p>
                 {tasksLoading ? (
                   <div className="flex justify-center py-6">
-                    <span className="animate-spin size-8 border-2 border-orange-500 border-t-transparent rounded-full" />
+                    <span className={`${SPINNER_CLASS} size-8`} />
                   </div>
                 ) : tasks.length === 0 ? (
                   <p className="text-sm text-dash-muted py-4">
                     Aún no hay seguimientos para este lead.
                   </p>
                 ) : (
-                  <div className="rounded-lg border border-dash-line overflow-hidden">
+                  <div className={MODAL_TABLE_WRAP_CLASS}>
                     <table className="w-full text-sm border-collapse">
                       <thead>
-                        <tr className="bg-dash-surface-2 border-b border-dash-line">
-                          <th className="text-left px-3 py-2 font-semibold text-dash-ink whitespace-nowrap">
+                        <tr className={MODAL_TABLE_HEAD_ROW_CLASS}>
+                          <th className={`text-left ${MODAL_TH_CLASS}`}>
                             Fecha programada
                           </th>
-                          <th className="text-left px-3 py-2 font-semibold text-dash-ink whitespace-nowrap">
+                          <th className={`text-left ${MODAL_TH_CLASS}`}>
                             Estado
                           </th>
-                          <th className="text-left px-3 py-2 font-semibold text-dash-ink whitespace-nowrap">
+                          <th className={`text-left ${MODAL_TH_CLASS}`}>
                             Prioridad
                           </th>
-                          <th className="text-left px-3 py-2 font-semibold text-dash-ink whitespace-nowrap max-w-[140px]">
+                          <th className={`text-left ${MODAL_TH_CLASS} max-w-[140px]`}>
                             Notas
                           </th>
-                          <th className="text-right px-3 py-2 font-semibold text-dash-ink whitespace-nowrap w-[100px]">
+                          <th className={`text-right ${MODAL_TH_CLASS} w-[100px]`}>
                             Acciones
                           </th>
                         </tr>
@@ -276,7 +293,7 @@ export default function RegisterFollowUpModal({
                             }}
                             className={`border-b border-dash-line hover:bg-dash-hover cursor-pointer transition-colors ${
                               editingTask?.id === t.id
-                                ? "bg-orange-50 dark:bg-orange-950/30 ring-inset ring-2 ring-orange-500/50"
+                                ? "bg-[color-mix(in_srgb,#f7945e_9%,transparent)]"
                                 : ""
                             }`}
                           >
@@ -302,7 +319,7 @@ export default function RegisterFollowUpModal({
                               <button
                                 type="button"
                                 onClick={() => fillFormForEdit(t)}
-                                className="inline-flex items-center gap-1 px-2 py-1 rounded border border-dash-line bg-white dark:bg-[#2a2a2a] text-dash-ink text-xs font-medium hover:bg-dash-hover transition-colors"
+                                className={MODAL_ROW_BUTTON_CLASS}
                               >
                                 Editar
                               </button>
@@ -321,7 +338,7 @@ export default function RegisterFollowUpModal({
               />
 
               <div className="border-t border-dash-line pt-4">
-                <p className="text-xs font-semibold uppercase tracking-wide text-dash-muted mb-3">
+                <p className={`${MODAL_SECTION_LABEL_CLASS} mb-3`}>
                   {isEditing ? "Editar seguimiento" : "Nueva programación"}
                 </p>
               </div>
@@ -330,9 +347,9 @@ export default function RegisterFollowUpModal({
                 <div>
                   <label
                     htmlFor="followup-scheduledDate"
-                    className="block text-sm font-medium text-dash-muted mb-1.5"
+                    className={FORM_LABEL_CLASS}
                   >
-                    Fecha programada <span className="text-red-500">*</span>
+                    Fecha programada <span className={REQUIRED_MARK_CLASS}>*</span>
                   </label>
                   <input
                     id="followup-scheduledDate"
@@ -340,14 +357,14 @@ export default function RegisterFollowUpModal({
                     required
                     value={scheduledDate}
                     onChange={(e) => setScheduledDate(e.target.value)}
-                    className="w-full rounded-lg border border-dash-line bg-white dark:bg-[#2a2a2a] px-3 py-2 text-dash-ink text-sm focus:ring-2 focus:ring-orange-500 focus:border-orange-500"
+                    className={INPUT_CLASS}
                   />
                 </div>
 
                 <div>
                   <label
                     htmlFor="followup-status"
-                    className="block text-sm font-medium text-dash-muted mb-1.5"
+                    className={FORM_LABEL_CLASS}
                   >
                     Estado
                   </label>
@@ -355,7 +372,7 @@ export default function RegisterFollowUpModal({
                     id="followup-status"
                     value={status}
                     onChange={(e) => setStatus(e.target.value)}
-                    className="w-full rounded-lg border border-dash-line bg-white dark:bg-[#2a2a2a] px-3 py-2 text-dash-ink text-sm focus:ring-2 focus:ring-orange-500 focus:border-orange-500"
+                    className={INPUT_CLASS}
                   >
                     {FOLLOW_UP_STATUS_OPTIONS.map((opt) => (
                       <option key={opt} value={opt}>
@@ -368,7 +385,7 @@ export default function RegisterFollowUpModal({
                 <div>
                   <label
                     htmlFor="followup-priority"
-                    className="block text-sm font-medium text-dash-muted mb-1.5"
+                    className={FORM_LABEL_CLASS}
                   >
                     Prioridad
                   </label>
@@ -376,7 +393,7 @@ export default function RegisterFollowUpModal({
                     id="followup-priority"
                     value={priority}
                     onChange={(e) => setPriority(e.target.value)}
-                    className="w-full rounded-lg border border-dash-line bg-white dark:bg-[#2a2a2a] px-3 py-2 text-dash-ink text-sm focus:ring-2 focus:ring-orange-500 focus:border-orange-500"
+                    className={INPUT_CLASS}
                   >
                     {TASK_PRIORITY_OPTIONS.map((opt) => (
                       <option key={opt} value={opt}>
@@ -389,7 +406,7 @@ export default function RegisterFollowUpModal({
                 <div>
                   <label
                     htmlFor="followup-notes"
-                    className="block text-sm font-medium text-dash-muted mb-1.5"
+                    className={FORM_LABEL_CLASS}
                   >
                     Notas
                   </label>
@@ -399,7 +416,7 @@ export default function RegisterFollowUpModal({
                     onChange={(e) => setNotes(e.target.value)}
                     rows={3}
                     placeholder="Notas del seguimiento..."
-                    className="w-full rounded-lg border border-dash-line bg-white dark:bg-[#2a2a2a] px-3 py-2 text-dash-ink text-sm placeholder-[#9ca3af] focus:ring-2 focus:ring-orange-500 focus:border-orange-500 resize-y min-h-[80px]"
+                    className={`${INPUT_CLASS} resize-y min-h-[80px]`}
                   />
                 </div>
 
@@ -408,7 +425,7 @@ export default function RegisterFollowUpModal({
                     type="button"
                     onClick={onClose}
                     disabled={submitting}
-                    className="px-4 py-2.5 border-2 border-dash-line text-dash-ink font-semibold rounded-lg hover:bg-dash-hover transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                    className={MODAL_SECONDARY_CLASS}
                   >
                     Cancelar
                   </button>
@@ -423,7 +440,7 @@ export default function RegisterFollowUpModal({
                         setNotes("");
                       }}
                       disabled={submitting}
-                      className="px-4 py-2.5 border-2 border-dash-line text-dash-ink font-semibold rounded-lg hover:bg-dash-hover transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                      className={MODAL_SECONDARY_CLASS}
                     >
                       Cancelar edición
                     </button>
@@ -431,7 +448,7 @@ export default function RegisterFollowUpModal({
                   <button
                     type="submit"
                     disabled={submitting}
-                    className="px-4 py-2.5 dash-grad-accent text-white font-semibold rounded-full hover:shadow-dash-accent-lift focus:ring-2 focus:ring-orange-500 focus:ring-offset-2 dark:focus:ring-offset-[#1e1e1e] disabled:opacity-50 disabled:cursor-not-allowed shadow-dash-accent"
+                    className={MODAL_PRIMARY_CLASS}
                   >
                     {submitting
                       ? "Guardando..."

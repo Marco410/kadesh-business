@@ -4,7 +4,6 @@ import { useState } from "react";
 import { useQuery } from "@apollo/client";
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
-  Add01Icon,
   Calendar02Icon,
   FileAttachmentIcon,
   MessageEditIcon,
@@ -35,6 +34,7 @@ import { useWorkspaceContext } from "kadesh/components/profile/sales/workspaces/
 import { PLAN_FEATURE_KEYS } from "kadesh/constants/constans";
 import { hasPlanFeature } from "../helpers/plan-features";
 import { useSubscription } from "../SubscriptionContext";
+import { WorkStatCell } from "./LeadDetailCard";
 
 export interface LeadCrmActionsProps {
   leadId: string;
@@ -49,8 +49,8 @@ const ACTION_CARDS = [
     cta: "Registrar",
     feature: PLAN_FEATURE_KEYS.SALES_ACTIVITIES,
     icon: MessageEditIcon,
-    tone:
-      "border-orange-200/80 dark:border-orange-500/25 from-orange-500/12 dark:from-orange-500/15 ring-orange-500/10 dark:ring-orange-400/10 text-orange-600 dark:text-orange-400",
+    // Color layer: same colors as the calendar legend below (EVENT_COLORS).
+    tone: "orange",
   },
   {
     key: "proposal" as const,
@@ -58,8 +58,7 @@ const ACTION_CARDS = [
     cta: "Registrar",
     feature: PLAN_FEATURE_KEYS.PROPOSALS,
     icon: FileAttachmentIcon,
-    tone:
-      "border-blue-200/80 dark:border-blue-500/25 from-blue-500/12 dark:from-blue-500/15 ring-blue-500/10 dark:ring-blue-400/10 text-blue-600 dark:text-blue-400",
+    tone: "blue",
   },
   {
     key: "followup" as const,
@@ -67,8 +66,8 @@ const ACTION_CARDS = [
     cta: "Programar",
     feature: PLAN_FEATURE_KEYS.FOLLOW_UP_TASKS,
     icon: Calendar02Icon,
-    tone:
-      "border-emerald-200/80 dark:border-emerald-500/25 from-emerald-500/12 dark:from-emerald-500/15 ring-emerald-500/10 dark:ring-emerald-400/10 text-emerald-600 dark:text-emerald-400",
+    // Calendar uses emerald; teal keeps it apart from WhatsApp green.
+    tone: "teal",
   },
   {
     key: "whatsapp" as const,
@@ -76,8 +75,7 @@ const ACTION_CARDS = [
     cta: "Abrir chat",
     feature: PLAN_FEATURE_KEYS.WHATSAPP,
     icon: WhatsappIcon,
-    tone:
-      "border-[#25D366]/40 dark:border-[#25D366]/30 from-[#25D366]/12 dark:from-[#25D366]/15 ring-[#25D366]/10 dark:ring-[#25D366]/10 text-[#1ebe57] dark:text-[#25D366]",
+    tone: "green",
   },
 ] as const;
 
@@ -188,51 +186,19 @@ export default function LeadCrmActions({
           subscription?.planFeatures,
           card.feature
         );
-        const count = counts[card.key];
-        const className = `flex min-w-0 items-center gap-2.5 rounded-xl border bg-gradient-to-br to-transparent px-3 py-2.5 text-left shadow-sm ring-1 ring-inset transition-[transform,border-color] duration-150 ease-[cubic-bezier(0.2,0,0,1)] ${card.tone} ${
-          enabled
-            ? "hover:-translate-y-px hover:border-orange-400/40 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500"
-            : "opacity-50 cursor-not-allowed"
-        }`;
-
-        const body = (
-          <>
-            <HugeiconsIcon icon={card.icon} size={18} className="shrink-0" />
-            <span className="min-w-0 flex-1">
-              <span className="block truncate text-[11px] font-medium text-dash-muted">
-                {card.label}
-              </span>
-              <span className="tabular-nums text-lg font-bold leading-none text-dash-ink">
-                {count}
-              </span>
-            </span>
-            {enabled ? (
-              <span className="inline-flex shrink-0 items-center gap-1 rounded-md bg-white/70 px-2 py-1 text-xs font-semibold dark:bg-black/25">
-                <HugeiconsIcon icon={Add01Icon} size={14} />
-                {card.cta}
-              </span>
-            ) : null}
-          </>
-        );
-
-        if (!enabled) {
-          return (
-            <div key={card.key} className={className}>
-              {body}
-            </div>
-          );
-        }
-
         return (
-          <button
+          <WorkStatCell
             key={card.key}
-            type="button"
-            onClick={() => openModal(card.key)}
-            className={className}
-            aria-label={`${card.cta} ${card.label.toLowerCase()}`}
-          >
-            {body}
-          </button>
+            label={card.label}
+            count={counts[card.key]}
+            icon={card.icon}
+            tone={card.tone}
+            cta={card.cta}
+            ariaLabel={`${card.cta} ${card.label.toLowerCase()}`}
+            onAction={enabled ? () => openModal(card.key) : undefined}
+            // Last of five cells: full row on the 2-column phone grid.
+            className={card.key === "whatsapp" ? "col-span-2 md:col-span-1" : undefined}
+          />
         );
       })}
       <RegisterActivityModal

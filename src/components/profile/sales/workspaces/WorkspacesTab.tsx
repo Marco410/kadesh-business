@@ -9,9 +9,10 @@ import {
   Add01Icon,
   ArrowRight01Icon,
   DashboardSquare01Icon,
-  Edit02Icon,
   FolderIcon,
+  Settings02Icon,
   UserMultiple02Icon,
+  WorkIcon,
 } from "@hugeicons/core-free-icons";
 import {
   USER_COMPANY_CATEGORIES_QUERY,
@@ -23,6 +24,14 @@ import { useUser } from "kadesh/utils/UserContext";
 import { can } from "kadesh/components/profile/usuarios/can";
 import { PERMISSION_KEYS } from "kadesh/components/profile/usuarios/permissions";
 import { HoverTooltip } from "kadesh/components/shared";
+import { ToneIcon } from "kadesh/components/app-shell";
+import {
+  ACCENT_PILL_CLASS,
+  ACCENT_PILL_DOT_CLASS,
+  FOCUS_RING_CLASS,
+  GHOST_PILL_CLASS,
+  META_CLASS,
+} from "kadesh/components/profile/sales/workspaces/workspaceStyles";
 import WorkspaceSwitcher from "kadesh/components/profile/sales/workspaces/WorkspaceSwitcher";
 import WorkspaceDashboard from "kadesh/components/profile/sales/workspaces/WorkspaceDashboard";
 import WorkspaceMembersModal from "kadesh/components/profile/sales/workspaces/members/WorkspaceMembersModal";
@@ -135,30 +144,60 @@ export default function WorkspacesTab({
     () => isAdminCompany,
   );
 
+  const workspaceName = workspaceDetailData?.saasWorkspace?.name ?? null;
+  const statusCount = workspaceDetailData?.saasWorkspace?.crmStatuses?.length ?? 0;
+  const headerMeta = currentWorkspaceId
+    ? [
+        workspaceName ?? "Espacio de trabajo",
+        workspaceDetailData
+          ? `${workspaceMembers.length} ${workspaceMembers.length === 1 ? "miembro" : "miembros"}`
+          : null,
+        workspaceDetailData
+          ? `${statusCount} ${statusCount === 1 ? "estado" : "estados"}`
+          : null,
+      ]
+        .filter(Boolean)
+        .join(" · ")
+    : [
+        "General · Todos los registros",
+        workspacesListData
+          ? `${workspacePickerList.length} ${workspacePickerList.length === 1 ? "espacio" : "espacios"}`
+          : null,
+      ]
+        .filter(Boolean)
+        .join(" · ");
+
+  const showManageActions = Boolean(currentWorkspaceId) && (canManageMembers || isAdminCompany);
+
   return (
-    <div className="space-y-8">
-      <div>
-        <h2 className="text-xl font-semibold text-dash-ink">
-          Espacios de trabajo
-        </h2>
-        <p className="mt-1 text-sm text-dash-muted max-w-2xl">
+    <div className="min-w-0 space-y-6">
+      <div className="min-w-0">
+        <div className="flex items-center gap-3 sm:gap-3.5">
+          {/* Color layer: section tone and icon = the sidebar's (Espacios de trabajo = gray). */}
+          <ToneIcon icon={WorkIcon} tone="gray" size="page" />
+          <h2 className="font-k-display text-[clamp(2rem,3.4vw,2.75rem)] leading-none font-extrabold tracking-[-0.035em] text-dash-ink">
+            Espacios de trabajo
+          </h2>
+        </div>
+        <p className={`${META_CLASS} mt-2.5 text-[0.7rem]`}>{headerMeta}</p>
+        <p className="mt-2 max-w-2xl text-sm leading-relaxed text-dash-muted">
           Organiza tareas, actividades, seguimientos y propuestas por equipo o cliente. El
           selector también aplica en Ventas y Calendario cuando un espacio está
           activo.
         </p>
       </div>
 
-      <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
-        <div className="flex min-w-0 flex-wrap items-center gap-3">
+      <div className="flex flex-wrap items-center gap-3">
           <WorkspaceSwitcher
             enabled
+            className="w-full min-w-0 sm:w-auto"
             onRequestCreate={
               canCreateWorkspace ? onRequestCreateWorkspace : undefined
             }
           />
           {currentWorkspaceId && workspaceMembers.length > 0 && (
             <div
-              className="flex items-center pl-1"
+              className="flex items-center"
               aria-label="Miembros del espacio"
             >
               <div className="flex -space-x-2">
@@ -174,33 +213,37 @@ export default function WorkspacesTab({
                       size={32}
                       showNativeTitle={false}
                       imageUrl={member.profileImage?.url}
+                      toneKey={member.id}
                     />
                   </HoverTooltip>
                 ))}
               </div>
             </div>
           )}
-        </div>
-        {currentWorkspaceId && (canManageMembers || isAdminCompany) && (
-          <div className="flex flex-wrap items-center gap-2">
+        {showManageActions && (
+          <div className="ml-auto flex items-center gap-2">
             {isAdminCompany || canManageMembers ? (
               <button
                 type="button"
                 onClick={() => setEditWorkspaceOpen(true)}
-                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-dash-line bg-dash-surface px-4 py-2.5 text-sm font-medium text-dash-ink shadow-sm hover:border-orange-500/40 transition-colors"
+                aria-label="Editar espacio de trabajo"
+                title="Editar espacio de trabajo"
+                className={`${GHOST_PILL_CLASS} size-11 text-sm sm:h-11 sm:w-auto sm:px-4`}
               >
-                <HugeiconsIcon icon={Edit02Icon} size={18} />
-                Editar espacio de trabajo
+                <HugeiconsIcon icon={Settings02Icon} size={18} strokeWidth={1.8} />
+                <span className="hidden sm:inline">Editar espacio de trabajo</span>
               </button>
             ) : null}
             {canManageMembers ? (
               <button
                 type="button"
                 onClick={() => setMembersOpen(true)}
-                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-dash-line bg-dash-surface px-4 py-2.5 text-sm font-medium text-dash-ink shadow-sm hover:border-orange-500/40 transition-colors"
+                aria-label="Gestionar miembros"
+                title="Gestionar miembros"
+                className={`${GHOST_PILL_CLASS} size-11 text-sm sm:h-11 sm:w-auto sm:px-4`}
               >
-                <HugeiconsIcon icon={UserMultiple02Icon} size={18} />
-                Gestionar miembros
+                <HugeiconsIcon icon={UserMultiple02Icon} size={18} strokeWidth={1.8} />
+                <span className="hidden sm:inline">Gestionar miembros</span>
               </button>
             ) : null}
           </div>
@@ -208,14 +251,12 @@ export default function WorkspacesTab({
       </div>
 
       {!currentWorkspaceId ? (
-        <div className="rounded-2xl border border-dashed border-dash-line-strong dark:border-[#404040] bg-dash-surface-2 dark:bg-[#181818] p-5 sm:p-7">
-          <div className="mb-5 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+        <div className="rounded-[20px] border border-dash-line bg-dash-surface p-4 sm:p-6">
+          <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
             <div className="flex min-w-0 gap-3.5">
-              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-orange-500/10 text-orange-600 dark:bg-orange-500/15 dark:text-orange-400">
-                <HugeiconsIcon icon={DashboardSquare01Icon} size={22} />
-              </span>
+              <ToneIcon icon={DashboardSquare01Icon} tone="gray" size="page" />
               <div className="min-w-0">
-                <p className="text-sm font-semibold text-dash-ink">
+                <p className="font-k-display text-lg font-bold tracking-[-0.015em] text-dash-ink">
                   Vista general activa
                 </p>
                 <p className="mt-1 max-w-xl text-sm leading-relaxed text-dash-muted">
@@ -225,7 +266,7 @@ export default function WorkspacesTab({
               </div>
             </div>
             {workspacePickerList.length > 0 && (
-              <span className="inline-flex shrink-0 self-start rounded-full border border-dash-line bg-dash-surface px-3 py-1 text-xs font-medium text-dash-muted">
+              <span className={`${META_CLASS} shrink-0 self-start sm:pt-1.5`}>
                 {workspacePickerList.length}{" "}
                 {workspacePickerList.length === 1 ? "espacio" : "espacios"}
               </span>
@@ -237,25 +278,23 @@ export default function WorkspacesTab({
               {[0, 1].map((i) => (
                 <div
                   key={i}
-                  className="flex animate-pulse items-center gap-3 rounded-xl border border-dash-line bg-dash-surface p-4 dark:border-[#2e2e2e]"
+                  className="flex items-center gap-3 rounded-2xl border border-dash-line p-3.5"
                 >
-                  <div className="h-10 w-10 shrink-0 rounded-xl bg-dash-surface-3 dark:bg-[#2e2e2e]" />
+                  <div className="size-10 shrink-0 rounded-xl dash-shimmer" />
                   <div className="min-w-0 flex-1 space-y-2">
-                    <div className="h-4 w-32 rounded bg-dash-surface-3 dark:bg-[#2e2e2e]" />
-                    <div className="h-3 w-20 rounded bg-dash-surface-3 dark:bg-[#2e2e2e]" />
+                    <div className="h-4 w-32 rounded-full dash-shimmer" />
+                    <div className="h-3 w-20 rounded-full dash-shimmer" />
                   </div>
                 </div>
               ))}
             </div>
           ) : workspacePickerList.length === 0 ? (
-            <div className="flex flex-col items-center rounded-xl border border-dash-line bg-dash-surface px-6 py-10 text-center dark:border-[#2e2e2e]">
-              <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-orange-500/10 text-orange-600 dark:text-orange-400">
-                <HugeiconsIcon icon={FolderIcon} size={24} />
-              </span>
-              <p className="mt-4 text-sm font-semibold text-dash-ink">
+            <div className="flex flex-col items-center rounded-2xl border border-dashed border-dash-line-strong px-6 py-10 text-center">
+              <ToneIcon icon={FolderIcon} tone="gray" size="page" />
+              <p className="mt-4 font-k-display text-xl font-bold tracking-[-0.02em] text-dash-ink">
                 Aún no tienes espacios de trabajo
               </p>
-              <p className="mt-1 max-w-sm text-sm text-dash-muted">
+              <p className="mt-1.5 max-w-sm text-sm text-dash-muted">
                 Crea uno para organizar tareas, actividades, seguimientos y propuestas por equipo o
                 cliente.
               </p>
@@ -263,10 +302,12 @@ export default function WorkspacesTab({
                 <button
                   type="button"
                   onClick={onRequestCreateWorkspace}
-                  className="mt-5 inline-flex min-h-11 items-center justify-center gap-2 rounded-full dash-grad-accent px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:shadow-dash-accent-lift focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500/50 shadow-dash-accent"
+                  className={`${ACCENT_PILL_CLASS} mt-5 h-11 pr-1 pl-[18px] text-[0.95rem]`}
                 >
-                  <HugeiconsIcon icon={Add01Icon} size={18} />
                   Crear espacio de trabajo
+                  <span aria-hidden="true" className={ACCENT_PILL_DOT_CLASS}>
+                    <HugeiconsIcon icon={Add01Icon} size={17} strokeWidth={2} />
+                  </span>
                 </button>
               )}
             </div>
@@ -278,20 +319,20 @@ export default function WorkspacesTab({
                   type="button"
                   role="listitem"
                   onClick={() => setCurrentWorkspaceId(w.id)}
-                  className="group flex w-full items-center gap-3 rounded-xl border border-dash-line bg-dash-surface p-3.5 text-left shadow-sm transition-all duration-150 hover:border-orange-400/60 hover:bg-orange-500/[0.02] hover:shadow-md hover:shadow-orange-500/5 dark:border-[#2e2e2e] dark:hover:border-orange-500/40 dark:hover:bg-orange-500/[0.04] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500/50 sm:gap-4 sm:p-4"
+                  className={`group flex w-full items-center gap-3 rounded-2xl border border-dash-line bg-dash-surface p-3 text-left transition-[border-color,box-shadow] duration-150 hover:border-dash-ink hover:shadow-[0_6px_18px_-10px_rgba(0,0,0,0.35)] sm:gap-4 sm:p-3.5 ${FOCUS_RING_CLASS}`}
                 >
-                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-orange-500/10 text-orange-600 transition-colors group-hover:bg-orange-500/15 dark:text-orange-400">
-                    <HugeiconsIcon icon={FolderIcon} size={20} />
+                  <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-tint-gray text-tint-gray-fg">
+                    <HugeiconsIcon icon={FolderIcon} size={20} strokeWidth={1.8} />
                   </span>
                   <span className="min-w-0 flex-1">
                     <p className="truncate text-sm font-semibold text-dash-ink">
                       {w.name}
                     </p>
-                    <p className="mt-0.5 text-xs text-dash-faint transition-colors group-hover:text-orange-600/80 dark:group-hover:text-orange-400/80">
+                    <p className="mt-0.5 text-xs text-dash-muted">
                       Abrir espacio de trabajo
                     </p>
                   </span>
-                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-dash-line bg-dash-surface-2 text-dash-faint transition-all duration-150 group-hover:translate-x-0.5 group-hover:border-orange-400/40 group-hover:bg-orange-500/10 group-hover:text-orange-600 dark:group-hover:border-orange-500/30 dark:group-hover:bg-orange-500/10 dark:group-hover:text-orange-400">
+                  <span className="grid size-9 shrink-0 place-items-center rounded-full border border-dash-line text-dash-muted transition-[transform,background-color,color,border-color] duration-150 group-hover:translate-x-0.5 group-hover:border-dash-ink group-hover:bg-dash-ink group-hover:text-dash-on-ink">
                     <HugeiconsIcon icon={ArrowRight01Icon} size={16} />
                   </span>
                 </button>
@@ -308,7 +349,6 @@ export default function WorkspacesTab({
           canReassignAssignee={canManageMembers || isAdminCompany}
         />
       )}
-
       <WorkspaceMembersModal
         isOpen={membersOpen}
         onClose={() => setMembersOpen(false)}

@@ -4,6 +4,7 @@ import React, { useState, useRef, useEffect, useLayoutEffect, useCallback, useMe
 import { useTheme } from "next-themes";
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
+  ArrowDown01Icon,
   Cancel01Icon,
   CenterFocusIcon,
   CheckmarkCircle02Icon,
@@ -15,6 +16,7 @@ import {
   Radar01Icon,
   Search01Icon,
   StarIcon,
+  ZapIcon,
 } from "@hugeicons/core-free-icons";
 import {
   GOOGLE_PLACE_CATEGORIES,
@@ -51,6 +53,16 @@ import {
 import { readLeadMapView, writeLeadMapView } from "./leadMapView";
 import { useFitLeadMapStage } from "./useFitLeadMapStage";
 import { friendlyErrorText } from "kadesh/utils/errorText";
+import { cn } from "kadesh/utils/cn";
+import { TONE_TILE_CLASS, ToneIcon } from "kadesh/components/app-shell";
+import {
+  ACCENT_PILL_CLASS,
+  ACCENT_PILL_DOT_CLASS,
+  FIELD_CLASS,
+  FOCUS_RING_CLASS,
+  GHOST_PILL_CLASS,
+  META_CLASS,
+} from "../clientesStyles";
 
 const GOOGLE_CATEGORY_OPTIONS: AutocompleteOption[] =
   GOOGLE_PLACE_CATEGORIES.map((opt) => ({
@@ -245,18 +257,30 @@ const LEAD_SOURCE_TOGGLE = [
 const CUSTOM_SEARCH_MIN_LENGTH = 2;
 const CUSTOM_SEARCH_MAX_LENGTH = 80;
 
-const FOCUS_RING =
-  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-600 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-[#1e1e1e]";
+const FOCUS_RING = FOCUS_RING_CLASS;
 
 const MOTION_EASE: [number, number, number, number] = [0.2, 0, 0, 1];
 
+/** Segment button (brand v2): the selected one sits on an ink pill (`SEGMENT_PILL_CLASS`). */
 function segmentClass(isActive: boolean) {
-  return `relative inline-flex items-center justify-center gap-1.5 cursor-pointer rounded-lg px-3 py-2 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-60 ${FOCUS_RING} ${
-    isActive
-      ? "text-orange-700 dark:text-orange-300"
-      : "text-dash-soft hover:bg-[#f8f8f8] dark:hover:bg-white/5"
+  return `relative inline-flex h-9 items-center justify-center gap-1.5 cursor-pointer rounded-full px-3.5 font-k-display text-sm font-semibold tracking-[-0.01em] transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-60 ${FOCUS_RING} ${
+    isActive ? "text-dash-on-ink" : "text-dash-soft hover:text-dash-ink"
   }`;
 }
+
+/** Ink pill behind the selected segment (moves with `layoutId`). */
+const SEGMENT_PILL_CLASS = "absolute inset-0 z-0 rounded-full bg-dash-ink";
+
+/** Segmented control track. */
+const SEGMENT_TRACK_CLASS =
+  "relative inline-flex w-full rounded-full bg-dash-surface-2 p-1 sm:w-auto sm:shrink-0";
+
+/** Floating control on the map (zoom, location, CDMX): surface circle with border and soft shadow. */
+const MAP_FAB_CLASS = `flex size-11 cursor-pointer items-center justify-center rounded-full border border-dash-line bg-dash-surface text-dash-ink shadow-dash transition-colors duration-150 hover:bg-dash-surface-2 disabled:cursor-not-allowed disabled:opacity-50 ${FOCUS_RING}`;
+
+/** Small mono chip for search stats («14 nuevos», «4 ya estaban en Kadesh»). */
+const STAT_CHIP_CLASS =
+  "inline-flex items-center rounded-full px-2.5 py-1 text-xs font-semibold tabular-nums";
 
 function getWiderRadius(
   current: number,
@@ -477,22 +501,33 @@ declare global {
 }
 
 /**
- * Alto y forma del mapa: a pantalla completa bajo la barra del sitio (ruta suelta) o dentro del
- * shell de paneles (`/panel`): de orilla a orilla en móvil y tarjeta redondeada en escritorio.
+ * Height and shape of the map. Standalone route: full screen under the site bar. Inside the panel
+ * shell (`/panel`, brand v2): under the page header, a 20px surface card with border. The fit hook
+ * sets the stage height to what is left of the window; the stage's bottom padding keeps the card
+ * off the window edge, and the card fills the rest (`h-full`). On phones the header and the
+ * stacked search island take room, so the stage keeps at least 44rem (the page scrolls a little).
  */
 const MAP_STAGE_CLASS = {
   fullscreen: "relative left-1/2 right-1/2 -ml-[50vw] -mr-[50vw] h-[calc(100dvh-7.75rem)] w-screen",
+  shell: "relative h-[calc(100dvh-12rem)] min-h-[44rem] pb-4 sm:min-h-[30rem] sm:pb-6",
+} as const;
+
+const MAP_CARD_CLASS = {
+  fullscreen: "relative h-full overflow-visible bg-dash-surface-2",
   shell:
-    "relative -mx-4 -mt-5 h-[calc(100dvh-4.1rem)] sm:-mx-6 lg:mx-0 lg:mt-0 lg:h-[calc(100dvh-7.25rem)] lg:rounded-3xl lg:border lg:border-dash-line lg:shadow-dash",
+    "relative h-full overflow-visible rounded-[20px] border border-dash-line bg-dash-surface-2 shadow-dash",
 } as const;
 
 export default function ObtenerClientesSection({
   onLeadsSyncSuccess,
   inShell = false,
+  companyName = null,
 }: {
   onLeadsSyncSuccess?: () => void | Promise<void>;
   /** Dentro de `PanelShell` (menú lateral y barra de los paneles). */
   inShell?: boolean;
+  /** Company name for the page header meta (already loaded by the page; no extra request). */
+  companyName?: string | null;
 } = {}) {
   const [searchMode, setSearchMode] = useState<"category" | "custom">(
     "category",
@@ -1219,7 +1254,7 @@ export default function ObtenerClientesSection({
     return (
       <div className="flex justify-center py-20" role="status">
         <span
-          className="size-10 rounded-full border-2 border-orange-500 border-t-transparent motion-safe:animate-spin"
+          className="size-10 rounded-full border-2 border-dash-line-strong border-t-dash-ink motion-safe:animate-spin"
           aria-hidden
         />
         <span className="sr-only">Cargando</span>
@@ -1240,16 +1275,64 @@ export default function ObtenerClientesSection({
     );
   }
 
+  const stageVariant = inShell ? "shell" : "fullscreen";
+  const searchStatChips = stats
+    ? [
+        stats.alreadyInDb > 0 && stats.created > 0
+          ? { key: "created", text: `${stats.created} nuevos`, tone: TONE_TILE_CLASS.teal }
+          : null,
+        stats.alreadyInDb > 0
+          ? {
+              key: "already",
+              text: `${stats.alreadyInDb} ya estaban en Kadesh`,
+              tone: TONE_TILE_CLASS.gray,
+            }
+          : null,
+        stats.source === "google" && stats.skippedLowRating > 0
+          ? {
+              key: "skipped",
+              text: `${stats.skippedLowRating} omitidos por rating`,
+              tone: TONE_TILE_CLASS.amber,
+            }
+          : null,
+      ].filter((chip): chip is { key: string; text: string; tone: string } => chip != null)
+    : [];
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-5 sm:space-y-6">
+      {inShell && (
+        <header className="min-w-0">
+          <div className="flex items-center gap-3 sm:gap-3.5">
+            {/* Color layer: section tone and icon = the sidebar's (Extracción B2B = orange tint). */}
+            <ToneIcon icon={ZapIcon} tone="orange" size="page" />
+            <h2 className="font-k-display text-[clamp(2rem,3.4vw,2.75rem)] leading-none font-extrabold tracking-[-0.035em] text-dash-ink">
+              Extracción B2B
+            </h2>
+          </div>
+          <p className={cn(META_CLASS, "mt-2.5 text-[0.7rem]")}>
+            {companyName ?? "Tu empresa"}
+            {categoryStats.total > 0 ? (
+              <>
+                {" · "}
+                <span className="tabular-nums">
+                  {categoryStats.total.toLocaleString("es-MX")}
+                </span>{" "}
+                clientes obtenidos
+              </>
+            ) : null}
+          </p>
+        </header>
+      )}
+
       <div
         ref={setMapStage}
-        className={`${MAP_STAGE_CLASS[inShell ? "shell" : "fullscreen"]} overflow-visible bg-[#eef3f8] dark:bg-[#1e2a3a]`}
+        className={MAP_STAGE_CLASS[stageVariant]}
         aria-label="Búsqueda de leads en mapa"
       >
+      <div className={MAP_CARD_CLASS[stageVariant]}>
         <div
           ref={mapContainerRef}
-          className={`lead-exploration-map absolute inset-0 z-0 h-full w-full overflow-hidden ${inShell ? "lg:rounded-3xl " : ""}${
+          className={`lead-exploration-map absolute inset-0 z-0 h-full w-full overflow-hidden ${inShell ? "rounded-[19px] " : ""}${
             themeMounted && isDarkMapTheme(resolvedTheme)
               ? "lead-exploration-map--night"
               : "lead-exploration-map--standard"
@@ -1264,7 +1347,10 @@ export default function ObtenerClientesSection({
           {!mapVisualReady && (
             <motion.div
               key="lead-map-loading"
-              className="absolute inset-0 z-[1] flex items-center justify-center overflow-hidden bg-[#e8eef4] dark:bg-[#1e2a3a]"
+              className={cn(
+                "absolute inset-0 z-[1] flex items-center justify-center overflow-hidden bg-dash-surface-2",
+                inShell && "rounded-[19px]",
+              )}
               role="status"
               aria-live="polite"
               aria-busy="true"
@@ -1275,14 +1361,10 @@ export default function ObtenerClientesSection({
                 reduceMotion ? { duration: 0 } : { duration: 0.45, ease: MOTION_EASE }
               }
             >
-              <div
-                className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(247,148,94,0.18),transparent_58%)] dark:bg-[radial-gradient(ellipse_at_center,rgba(224,124,58,0.16),transparent_55%)]"
-                aria-hidden
-              />
               <div className="relative flex flex-col items-center gap-4 px-6 text-center">
                 <div className="relative flex size-36 items-center justify-center" aria-hidden>
-                  <span className="lead-map-loading-ring absolute size-32 rounded-full border-2 border-dashed border-[#e07c3a]/55" />
-                  <span className="lead-map-loading-ring lead-map-loading-ring--inner absolute size-[4.5rem] rounded-full border border-dashed border-[#f7945e]/70" />
+                  <span className="lead-map-loading-ring absolute size-32 rounded-full border-2 border-dashed border-dash-line-strong" />
+                  <span className="lead-map-loading-ring lead-map-loading-ring--inner absolute size-[4.5rem] rounded-full border border-dashed border-dash-line-strong" />
                   <svg
                     className="lead-map-loading-pin relative"
                     xmlns="http://www.w3.org/2000/svg"
@@ -1300,9 +1382,7 @@ export default function ObtenerClientesSection({
                     <circle cx="18" cy="15" r="3" fill="#f7945e" />
                   </svg>
                 </div>
-                <p className="text-sm font-medium text-dash-soft">
-                  Cargando mapa…
-                </p>
+                <p className={cn(META_CLASS, "text-[0.68rem]")}>Cargando mapa…</p>
                 <AnimatePresence>
                   {showMapReload && (
                     <motion.button
@@ -1312,7 +1392,7 @@ export default function ObtenerClientesSection({
                       exit={reduceMotion ? undefined : { opacity: 0 }}
                       transition={motionTransition}
                       onClick={() => window.location.reload()}
-                      className={`inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full dash-grad-accent px-5 text-sm font-semibold text-white hover:shadow-dash-accent-lift  shadow-dash-accent${FOCUS_RING}`}
+                      className={cn(GHOST_PILL_CLASS, "h-11 px-5 text-sm")}
                     >
                       Recargar
                     </motion.button>
@@ -1323,97 +1403,117 @@ export default function ObtenerClientesSection({
           )}
         </AnimatePresence>
 
-        <div className="pointer-events-none absolute inset-x-0 top-0 z-20 px-4 pt-4 sm:pt-6">
+        <div className="pointer-events-none absolute inset-x-0 top-0 z-20 px-2.5 pt-2.5 sm:px-4 sm:pt-4">
           <motion.div
-            className="pointer-events-auto relative isolate mx-auto w-full max-w-6xl"
+            className="pointer-events-none relative isolate mx-auto w-full max-w-6xl"
             initial={reduceMotion ? false : { opacity: 0, y: -12 }}
             animate={{ opacity: 1, y: 0 }}
             transition={motionTransition}
           >
             <div
-              className="overflow-visible rounded-2xl border border-dash-line bg-white/95 p-2 shadow-sm backdrop-blur-md dark:bg-[#1e1e1e]/95"
+              className="pointer-events-auto overflow-visible rounded-[18px] border border-dash-line bg-dash-surface p-2 shadow-dash"
               role="search"
               aria-busy={isLoading}
             >
-              <div className="flex min-w-0 flex-col gap-2 overflow-visible sm:flex-row sm:items-center">
-                <div
-                  className="relative inline-flex w-full rounded-xl bg-dash-surface-2 p-0.5 dark:bg-[#121212] sm:w-auto sm:shrink-0"
-                  role="group"
-                  aria-label="Fuente de búsqueda"
-                >
-                  {LEAD_SOURCE_TOGGLE.map((option) => {
-                    const isActive = leadSource === option.id;
-                    return (
-                      <button
-                        key={option.id}
-                        type="button"
-                        onClick={() => selectLeadSource(option.id)}
-                        disabled={isLoading}
-                        aria-pressed={isActive}
-                        className={`flex-1 sm:flex-none ${segmentClass(isActive)}`}
-                      >
-                        {isActive && (
-                          <motion.span
-                            layoutId="lead-source-pill"
-                            className="absolute inset-0 z-0 rounded-lg bg-orange-50 dark:bg-orange-500/15"
-                            transition={motionTransition}
-                          />
-                        )}
-                        <span className="relative z-10 inline-flex items-center gap-1.5">
-                          <option.Mark size={16} />
-                          {option.label}
-                        </span>
-                      </button>
-                    );
-                  })}
+              <div className="flex min-w-0 flex-col gap-2 overflow-visible xl:flex-row xl:items-center">
+                <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:items-center">
+                  <div
+                    className={SEGMENT_TRACK_CLASS}
+                    role="group"
+                    aria-label="Fuente de búsqueda"
+                  >
+                    {LEAD_SOURCE_TOGGLE.map((option) => {
+                      const isActive = leadSource === option.id;
+                      return (
+                        <button
+                          key={option.id}
+                          type="button"
+                          onClick={() => selectLeadSource(option.id)}
+                          disabled={isLoading}
+                          aria-pressed={isActive}
+                          className={`flex-1 pl-1.5 sm:flex-none ${segmentClass(isActive)}`}
+                        >
+                          {isActive && (
+                            <motion.span
+                              layoutId="lead-source-pill"
+                              className={SEGMENT_PILL_CLASS}
+                              transition={motionTransition}
+                            />
+                          )}
+                          <span className="relative z-10 inline-flex items-center gap-2">
+                            {/* Color layer: Google Maps = blue tint, INEGI = teal tint (as in Clientes). */}
+                            <span
+                              aria-hidden
+                              className={cn(
+                                "inline-grid size-[26px] place-items-center rounded-full",
+                                option.id === "google"
+                                  ? TONE_TILE_CLASS.blue
+                                  : TONE_TILE_CLASS.teal,
+                              )}
+                            >
+                              <option.Mark size={15} />
+                            </span>
+                            {option.label}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  <div
+                    className={SEGMENT_TRACK_CLASS}
+                    role="group"
+                    aria-label="Tipo de búsqueda"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSearchMode("category");
+                        setCustomSearch("");
+                      }}
+                      disabled={isLoading}
+                      aria-pressed={searchMode === "category"}
+                      className={`flex-1 sm:flex-none ${segmentClass(searchMode === "category")}`}
+                    >
+                      {searchMode === "category" && (
+                        <motion.span
+                          layoutId="search-mode-pill"
+                          className={SEGMENT_PILL_CLASS}
+                          transition={motionTransition}
+                        />
+                      )}
+                      <span className="relative z-10">Categoría</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSearchMode("custom");
+                        setCategory("");
+                      }}
+                      disabled={isLoading}
+                      aria-pressed={searchMode === "custom"}
+                      className={`flex-1 sm:flex-none ${segmentClass(searchMode === "custom")}`}
+                    >
+                      {searchMode === "custom" && (
+                        <motion.span
+                          layoutId="search-mode-pill"
+                          className={SEGMENT_PILL_CLASS}
+                          transition={motionTransition}
+                        />
+                      )}
+                      <span className="relative z-10">Búsqueda libre</span>
+                    </button>
+                  </div>
                 </div>
 
-                <div
-                  className="relative inline-flex w-full rounded-xl border border-dash-line bg-dash-surface-2 p-0.5 dark:bg-[#121212] sm:w-auto sm:shrink-0"
-                  role="group"
-                  aria-label="Tipo de búsqueda"
-                >
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSearchMode("category");
-                      setCustomSearch("");
-                    }}
-                    disabled={isLoading}
-                    aria-pressed={searchMode === "category"}
-                    className={`flex-1 sm:flex-none ${segmentClass(searchMode === "category")}`}
-                  >
-                    {searchMode === "category" && (
-                      <motion.span
-                        layoutId="search-mode-pill"
-                        className="absolute inset-0 z-0 rounded-lg bg-orange-50 dark:bg-orange-500/15"
-                        transition={motionTransition}
-                      />
-                    )}
-                    <span className="relative z-10">Categoría</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSearchMode("custom");
-                      setCategory("");
-                    }}
-                    disabled={isLoading}
-                    aria-pressed={searchMode === "custom"}
-                    className={`flex-1 sm:flex-none ${segmentClass(searchMode === "custom")}`}
-                  >
-                    {searchMode === "custom" && (
-                      <motion.span
-                        layoutId="search-mode-pill"
-                        className="absolute inset-0 z-0 rounded-lg bg-orange-50 dark:bg-orange-500/15"
-                        transition={motionTransition}
-                      />
-                    )}
-                    <span className="relative z-10">Búsqueda libre</span>
-                  </button>
-                </div>
-
-                <div className="relative z-40 flex min-w-0 flex-1 items-center gap-2 overflow-visible rounded-xl px-2 focus-within:bg-orange-50/60 dark:focus-within:bg-orange-500/10 sm:px-3">
+                <div className="flex min-w-0 flex-1 flex-col gap-2 sm:flex-row sm:items-center">
+                <div className="relative z-40 flex h-11 min-w-0 flex-1 items-center gap-2 overflow-visible rounded-full border border-dash-line-strong bg-dash-surface pl-3.5 pr-2 transition-colors duration-150 focus-within:border-dash-ink">
+                  <HugeiconsIcon
+                    icon={Search01Icon}
+                    size={17}
+                    className="shrink-0 text-dash-muted"
+                    aria-hidden
+                  />
                   {searchMode === "category" ? (
                     <Autocomplete
                       id="obtener-clientes-category"
@@ -1425,17 +1525,12 @@ export default function ObtenerClientesSection({
                       placeholder="Buscar categoría..."
                       disabled={isLoading}
                       disableBrowserAutocomplete
-                      className="min-w-0 flex-1 overflow-visible [&>label]:sr-only [&>label]:mb-0 [&_input]:border-0 [&_input]:bg-transparent [&_input]:px-0 [&_input]:py-2 [&_input]:text-sm [&_input]:shadow-none [&_input]:focus:ring-0 dark:[&_input]:bg-transparent"
+                      className="min-w-0 flex-1 overflow-visible [&>label]:sr-only [&>label]:mb-0 [&_input]:border-0 [&_input]:bg-transparent [&_input]:px-0 [&_input]:py-2 [&_input]:pr-8 [&_input]:text-sm [&_input]:text-dash-ink [&_input]:shadow-none [&_input]:placeholder:text-dash-faint [&_input]:focus:ring-0 dark:[&_input]:bg-transparent"
+                      dropdownClassName="!mt-2.5 -left-10 !w-[calc(100%+3rem)] !rounded-2xl !border-dash-line !bg-dash-surface p-1 !shadow-dash-lift [&>button]:rounded-xl [&>button]:!bg-transparent [&>button]:text-sm [&>button]:!text-dash-ink [&>button:hover]:!bg-dash-surface-2"
                     />
                   ) : (
                     <label className="flex min-w-0 flex-1 items-center gap-2">
                       <span className="sr-only">Búsqueda libre</span>
-                      <HugeiconsIcon
-                        icon={Search01Icon}
-                        size={18}
-                        className="shrink-0 text-dash-muted"
-                        aria-hidden
-                      />
                       <input
                         type="text"
                         value={customSearch}
@@ -1454,7 +1549,7 @@ export default function ObtenerClientesSection({
                         data-lpignore="true"
                         data-1p-ignore
                         data-form-type="other"
-                        className="min-w-0 flex-1 border-0 bg-transparent text-sm text-dash-ink placeholder:text-[#616161] focus:outline-none focus:ring-0 dark:placeholder:text-[#b0b0b0]"
+                        className="min-w-0 flex-1 border-0 bg-transparent text-sm text-dash-ink placeholder:text-dash-faint focus:outline-none focus:ring-0"
                         maxLength={CUSTOM_SEARCH_MAX_LENGTH}
                         onKeyDown={(e) => {
                           if (e.key === "Enter") void runSync();
@@ -1468,26 +1563,40 @@ export default function ObtenerClientesSection({
                   <label className="sr-only" htmlFor="obtener-clientes-radius">
                     Radio de búsqueda
                   </label>
-                  <select
-                    id="obtener-clientes-radius"
-                    value={radiusKm}
-                    onChange={(e) => setRadiusKm(Number(e.target.value))}
-                    disabled={isLoading}
-                    className={`cursor-pointer rounded-xl border-0 bg-transparent py-2 pl-2 pr-6 text-sm font-semibold text-dash-ink ${FOCUS_RING} disabled:cursor-not-allowed disabled:opacity-60`}
-                  >
-                    {radiusOptions.map((km) => (
-                      <option key={km} value={km}>
-                        A {km} km
-                      </option>
-                    ))}
-                  </select>
+                  <div className="relative shrink-0">
+                    <select
+                      id="obtener-clientes-radius"
+                      value={radiusKm}
+                      onChange={(e) => setRadiusKm(Number(e.target.value))}
+                      disabled={isLoading}
+                      className={`h-11 cursor-pointer appearance-none rounded-full border border-dash-line-strong bg-dash-surface pl-3.5 pr-8 sm:pl-4 sm:pr-9 font-k-display text-sm font-semibold tracking-[-0.01em] text-dash-ink transition-colors duration-150 hover:border-dash-ink ${FOCUS_RING} disabled:cursor-not-allowed disabled:opacity-60`}
+                    >
+                      {radiusOptions.map((km) => (
+                        <option key={km} value={km}>
+                          A {km} km
+                        </option>
+                      ))}
+                    </select>
+                    <HugeiconsIcon
+                      icon={ArrowDown01Icon}
+                      size={16}
+                      className="pointer-events-none absolute top-1/2 right-2.5 -translate-y-1/2 text-dash-muted sm:right-3"
+                      aria-hidden
+                    />
+                  </div>
 
                   {showRatingFilters && (
                     <div ref={filtersPopoverRef} className="relative shrink-0">
                       <button
                         type="button"
                         onClick={() => setShowAdvancedFilters((v) => !v)}
-                        className={`relative flex size-11 cursor-pointer items-center justify-center rounded-xl border border-dash-line bg-dash-surface text-dash-ink transition-colors duration-150 hover:bg-orange-50 dark:hover:bg-[#2a2a2a] ${FOCUS_RING}`}
+                        className={cn(
+                          "relative flex size-11 cursor-pointer items-center justify-center rounded-full border transition-colors duration-150",
+                          FOCUS_RING,
+                          filtersActive
+                            ? "border-dash-ink bg-dash-ink text-dash-on-ink"
+                            : "border-dash-line-strong bg-dash-surface text-dash-ink hover:border-dash-ink",
+                        )}
                         aria-expanded={showAdvancedFilters}
                         aria-controls="obtener-clientes-advanced-filters"
                         aria-label={
@@ -1498,15 +1607,9 @@ export default function ObtenerClientesSection({
                       >
                         <HugeiconsIcon
                           icon={FilterHorizontalIcon}
-                          size={20}
+                          size={19}
                           aria-hidden
                         />
-                        {filtersActive && (
-                          <span
-                            className="absolute right-1.5 top-1.5 size-2 rounded-full bg-orange-500"
-                            aria-hidden
-                          />
-                        )}
                       </button>
 
                       <AnimatePresence>
@@ -1519,9 +1622,10 @@ export default function ObtenerClientesSection({
                             animate={{ opacity: 1, y: 0 }}
                             exit={{ opacity: 0, y: -8 }}
                             transition={motionTransition}
-                            className="absolute right-0 top-full z-30 mt-2 w-72 rounded-3xl border border-dash-line bg-dash-surface p-4 shadow-sm"
+                            className="absolute right-0 top-full z-30 mt-2 w-72 max-w-[calc(100vw-2.5rem)] rounded-[20px] border border-dash-line bg-dash-surface p-4 shadow-dash-lift"
                           >
-                            <h3 className="mb-4 text-sm font-semibold text-dash-ink">
+                            <h3 className={cn(META_CLASS, "mb-4 flex items-center gap-2")}>
+                              <ToneIcon icon={StarIcon} tone="amber" size="card" />
                               Calificación y reseñas
                             </h3>
 
@@ -1534,7 +1638,12 @@ export default function ObtenerClientesSection({
                                   >
                                     Calificación mínima
                                   </label>
-                                  <span className="text-sm font-semibold text-orange-600 dark:text-orange-400">
+                                  <span
+                                    className={cn(
+                                      "font-k-mono text-xs font-medium tabular-nums",
+                                      minRating > 0 ? "text-tint-amber-fg" : "text-dash-muted",
+                                    )}
+                                  >
                                     {minRating > 0
                                       ? `${minRating}+`
                                       : "Sin filtro"}
@@ -1551,7 +1660,7 @@ export default function ObtenerClientesSection({
                                     setMinRating(Number(e.target.value))
                                   }
                                   disabled={isLoading}
-                                  className="h-2 w-full cursor-pointer appearance-none rounded-full bg-dash-surface-3 accent-orange-500"
+                                  className="h-2 w-full cursor-pointer appearance-none rounded-full bg-dash-surface-3 accent-[var(--dash-ink)]"
                                 />
                                 <div className="mt-2 flex gap-1">
                                   {[1, 2, 3, 4, 5].map((star) => {
@@ -1570,10 +1679,10 @@ export default function ObtenerClientesSection({
                                         disabled={isLoading}
                                         aria-pressed={isActive}
                                         aria-label={`Mínimo ${star} estrellas`}
-                                        className={`inline-flex size-11 cursor-pointer items-center justify-center rounded-xl border transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-60 ${FOCUS_RING} ${
+                                        className={`inline-flex size-11 cursor-pointer items-center justify-center rounded-xl transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-60 ${FOCUS_RING} ${
                                           isActive
-                                            ? "border-orange-200 bg-orange-50 text-orange-600 dark:border-orange-900/40 dark:bg-orange-500/15 dark:text-orange-400"
-                                            : "border-dash-line bg-transparent text-dash-muted hover:bg-[#f8f8f8] dark:hover:bg-[#2a2a2a]"
+                                            ? TONE_TILE_CLASS.amber
+                                            : "border border-dash-line bg-transparent text-dash-muted hover:bg-dash-hover"
                                         }`}
                                       >
                                         <HugeiconsIcon
@@ -1605,7 +1714,7 @@ export default function ObtenerClientesSection({
                                   }
                                   disabled={isLoading}
                                   placeholder="Ej. 10, 50, 100"
-                                  className={`w-full rounded-xl border border-dash-line bg-dash-surface-2 px-3 py-2 text-sm text-dash-ink dark:bg-[#121212] ${FOCUS_RING}`}
+                                  className={FIELD_CLASS}
                                 />
                               </div>
                             </div>
@@ -1615,114 +1724,243 @@ export default function ObtenerClientesSection({
                     </div>
                   )}
 
-                  <motion.button
+                  <button
                     type="button"
                     onClick={() => void runSync()}
                     disabled={isLoading}
                     data-tour="extraccion-buscar-leads"
-                    whileHover={reduceMotion ? undefined : { scale: 1.03 }}
-                    whileTap={reduceMotion ? undefined : { scale: 0.97 }}
-                    className={`inline-flex min-h-11 flex-1 cursor-pointer items-center justify-center gap-2 rounded-full dash-grad-accent px-4 py-2.5 text-sm font-semibold text-white transition-colors duration-150 hover:shadow-dash-accent-lift disabled:cursor-not-allowed disabled:opacity-70 sm:flex-none  shadow-dash-accent${FOCUS_RING}`}
+                    className={cn(
+                      ACCENT_PILL_CLASS,
+                      "h-11 min-w-0 flex-1 justify-between gap-2 pr-1 pl-4 text-[0.9rem] disabled:!opacity-80 sm:flex-none sm:gap-2.5 sm:pl-[18px] sm:text-[0.95rem]",
+                    )}
                   >
-                    <motion.span
-                      animate={
-                        isLoading && !reduceMotion
-                          ? { rotate: 360 }
-                          : { rotate: 0 }
-                      }
-                      transition={
-                        isLoading && !reduceMotion
-                          ? { duration: 0.9, repeat: Infinity, ease: "linear" }
-                          : { duration: 0 }
-                      }
-                      className="inline-flex"
-                    >
-                      <HugeiconsIcon
-                        icon={Radar01Icon}
-                        size={16}
-                        className="text-white"
-                        aria-hidden
-                      />
-                    </motion.span>
                     <span className="whitespace-nowrap">
                       {isLoading ? "Buscando…" : "Buscar leads"}
                     </span>
-                  </motion.button>
+                    <span className={ACCENT_PILL_DOT_CLASS}>
+                      <motion.span
+                        animate={
+                          isLoading && !reduceMotion
+                            ? { rotate: 360 }
+                            : { rotate: 0 }
+                        }
+                        transition={
+                          isLoading && !reduceMotion
+                            ? { duration: 0.9, repeat: Infinity, ease: "linear" }
+                            : { duration: 0 }
+                        }
+                        className="inline-flex"
+                      >
+                        <HugeiconsIcon
+                          icon={Radar01Icon}
+                          size={16}
+                          strokeWidth={2}
+                          aria-hidden
+                        />
+                      </motion.span>
+                    </span>
+                  </button>
+                </div>
                 </div>
               </div>
             </div>
 
-            <p className="pointer-events-none mt-2 text-center text-sm font-medium text-dash-soft">
+            <p className="pointer-events-none mx-auto mt-2 w-fit max-w-full rounded-2xl border border-dash-line bg-dash-surface px-3 py-1.5 text-center text-xs font-medium text-dash-soft shadow-dash sm:rounded-full">
               {leadSource === "inegi"
                 ? "Haz clic en el mapa para mover el centro. En INEGI el radio es 2 o 5 km; no hay calificación ni reseñas."
                 : "Haz clic en el mapa para mover el centro de búsqueda."}
             </p>
+
+            {/* Result notice: left, right under the search island, so it never covers the
+                category panel (bottom left), the map tools (right) or the chat (bottom right). */}
+            <AnimatePresence>
+              {showResultPanel && (
+                <motion.div
+                  key="lead-search-result"
+                  className="pointer-events-auto mt-2 max-h-[50vh] w-[min(22rem,calc(100%-3.5rem))] overflow-y-auto"
+                  initial={reduceMotion ? false : { opacity: 0, x: -20 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  exit={reduceMotion ? undefined : { opacity: 0, x: -12 }}
+                  transition={motionTransition}
+                  role="status"
+                  aria-live="polite"
+                >
+                  <div className="rounded-[20px] border border-dash-line bg-dash-surface p-4 shadow-dash-lift">
+                    <div className="flex items-start gap-3">
+                      {/* Color layer: leads added = green (done), nothing new = amber (try again). */}
+                      <span
+                        className={cn(
+                          "flex size-10 shrink-0 items-center justify-center rounded-[13px]",
+                          showZeroResultsHint || addedCount === 0
+                            ? TONE_TILE_CLASS.amber
+                            : TONE_TILE_CLASS.green,
+                        )}
+                      >
+                        <HugeiconsIcon
+                          icon={
+                            showZeroResultsHint
+                              ? Location01Icon
+                              : CheckmarkCircle02Icon
+                          }
+                          size={20}
+                          strokeWidth={1.8}
+                          aria-hidden
+                        />
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-start justify-between gap-2">
+                          <h3 className="pt-0.5 font-k-display text-[0.98rem] leading-snug font-bold tracking-[-0.015em] text-dash-ink">
+                            {showZeroResultsHint
+                              ? "No se encontraron negocios nuevos en esta zona"
+                              : addedCount > 0
+                                ? `${addedCount === 1 ? "1 lead" : `${addedCount} leads`} de ${activeSearchLabel} ${addedCount === 1 ? "agregado" : "agregados"}`
+                                : "No hay leads nuevos en esta búsqueda"}
+                          </h3>
+                          <button
+                            type="button"
+                            onClick={() => setResultDismissed(true)}
+                            className={`-mt-2 -mr-2 flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full text-dash-muted transition-colors duration-150 hover:bg-dash-hover hover:text-dash-ink ${FOCUS_RING}`}
+                            aria-label="Cerrar resultado"
+                          >
+                            <HugeiconsIcon
+                              icon={Cancel01Icon}
+                              size={18}
+                              aria-hidden
+                            />
+                          </button>
+                        </div>
+
+                        {secondarySearchStats && !showZeroResultsHint && (
+                          <p className="mt-2 flex flex-wrap gap-1.5">
+                            <span className="sr-only">{secondarySearchStats}</span>
+                            {searchStatChips.map((chip) => (
+                              <span
+                                key={chip.key}
+                                aria-hidden
+                                className={cn(STAT_CHIP_CLASS, chip.tone)}
+                              >
+                                {chip.text}
+                              </span>
+                            ))}
+                          </p>
+                        )}
+
+                        {showZeroResultsHint && (
+                          <p className="mt-1 text-sm text-dash-soft">
+                            Prueba otro giro o haz clic en otra zona del mapa.
+                          </p>
+                        )}
+
+                        {(showZeroResultsHint &&
+                          (widerRadiusKm != null || filtersActive)) ||
+                        addedCount > 0 ? (
+                          <div className="mt-3 flex flex-wrap gap-2">
+                            {showZeroResultsHint && widerRadiusKm != null && (
+                              <button
+                                type="button"
+                                onClick={() => setRadiusKm(widerRadiusKm)}
+                                className={cn(GHOST_PILL_CLASS, "h-10 px-4 text-sm")}
+                              >
+                                Ampliar a {widerRadiusKm} km
+                              </button>
+                            )}
+                            {showZeroResultsHint && filtersActive && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setMinRating(0);
+                                  setMinReviews(0);
+                                }}
+                                className={cn(GHOST_PILL_CLASS, "h-10 px-4 text-sm")}
+                              >
+                                Quitar filtros
+                              </button>
+                            )}
+                            {addedCount > 0 && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  router.push(`${Routes.panel}?tab=clientes`)
+                                }
+                                className={cn(GHOST_PILL_CLASS, "h-10 px-4 text-sm")}
+                              >
+                                <HugeiconsIcon
+                                  icon={MentoringIcon}
+                                  size={16}
+                                  aria-hidden
+                                />
+                                Ver en Clientes
+                              </button>
+                            )}
+                          </div>
+                        ) : null}
+                      </div>
+                    </div>
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
           </motion.div>
         </div>
 
         <motion.div
-          className="absolute bottom-28 right-4 z-20 flex flex-col gap-2 sm:bottom-auto sm:right-6 sm:top-1/2 sm:-translate-y-1/2"
+          className="absolute bottom-28 right-3 z-20 flex flex-col items-center gap-2 sm:bottom-auto sm:right-4 sm:top-1/2 sm:-translate-y-1/2"
           initial={reduceMotion ? false : { opacity: 0, x: 12 }}
           animate={{ opacity: 1, x: 0 }}
           transition={{ ...motionTransition, delay: reduceMotion ? 0 : 0.08 }}
         >
-          <motion.button
-            type="button"
-            onClick={() => mapRef.current?.zoomIn()}
-            disabled={!leafletReady}
-            whileHover={reduceMotion ? undefined : { scale: 1.06 }}
-            whileTap={reduceMotion ? undefined : { scale: 0.94 }}
-            className={`flex size-11 cursor-pointer items-center justify-center rounded-full border border-dash-line bg-dash-surface text-dash-ink shadow-sm transition-colors duration-150 hover:bg-orange-50 hover:text-orange-600 disabled:cursor-not-allowed disabled:opacity-50 dark:hover:bg-[#2a2a2a] ${FOCUS_RING}`}
-            title="Acercar"
-            aria-label="Acercar"
-          >
-            <HugeiconsIcon icon={PlusSignIcon} size={20} aria-hidden />
-          </motion.button>
-          <motion.button
-            type="button"
-            onClick={() => mapRef.current?.zoomOut()}
-            disabled={!leafletReady}
-            whileHover={reduceMotion ? undefined : { scale: 1.06 }}
-            whileTap={reduceMotion ? undefined : { scale: 0.94 }}
-            className={`flex size-11 cursor-pointer items-center justify-center rounded-full border border-dash-line bg-dash-surface text-dash-ink shadow-sm transition-colors duration-150 hover:bg-orange-50 hover:text-orange-600 disabled:cursor-not-allowed disabled:opacity-50 dark:hover:bg-[#2a2a2a] ${FOCUS_RING}`}
-            title="Alejar"
-            aria-label="Alejar"
-          >
-            <HugeiconsIcon icon={MinusSignIcon} size={20} aria-hidden />
-          </motion.button>
-          <motion.button
+          <div className="flex flex-col overflow-hidden rounded-full border border-dash-line bg-dash-surface shadow-dash">
+            <button
+              type="button"
+              onClick={() => mapRef.current?.zoomIn()}
+              disabled={!leafletReady}
+              className={`flex size-11 cursor-pointer items-center justify-center text-dash-ink transition-colors duration-150 hover:bg-dash-surface-2 disabled:cursor-not-allowed disabled:opacity-50 ${FOCUS_RING}`}
+              title="Acercar"
+              aria-label="Acercar"
+            >
+              <HugeiconsIcon icon={PlusSignIcon} size={19} aria-hidden />
+            </button>
+            <span className="mx-2.5 h-px bg-dash-line" aria-hidden />
+            <button
+              type="button"
+              onClick={() => mapRef.current?.zoomOut()}
+              disabled={!leafletReady}
+              className={`flex size-11 cursor-pointer items-center justify-center text-dash-ink transition-colors duration-150 hover:bg-dash-surface-2 disabled:cursor-not-allowed disabled:opacity-50 ${FOCUS_RING}`}
+              title="Alejar"
+              aria-label="Alejar"
+            >
+              <HugeiconsIcon icon={MinusSignIcon} size={19} aria-hidden />
+            </button>
+          </div>
+          <button
             type="button"
             onClick={goToMyLocation}
             disabled={locatingUser || !leafletReady}
-            whileHover={reduceMotion ? undefined : { scale: 1.06 }}
-            whileTap={reduceMotion ? undefined : { scale: 0.94 }}
-            className={`flex size-11 cursor-pointer items-center justify-center rounded-full border border-dash-line bg-dash-surface text-dash-ink shadow-sm transition-colors duration-150 hover:bg-orange-50 hover:text-orange-600 disabled:cursor-not-allowed disabled:opacity-50 dark:hover:bg-[#2a2a2a] ${FOCUS_RING}`}
+            className={MAP_FAB_CLASS}
             title="Centrar en mi ubicación"
             aria-label="Centrar en mi ubicación"
           >
             <HugeiconsIcon
               icon={CenterFocusIcon}
-              size={22}
+              size={20}
               className={
                 locatingUser
-                  ? "text-orange-500 motion-safe:animate-pulse"
+                  ? "text-tint-blue-fg motion-safe:animate-pulse"
                   : undefined
               }
               aria-hidden
             />
-          </motion.button>
-          <motion.button
+          </button>
+          <button
             type="button"
             onClick={centerOnMexicoCity}
             disabled={!leafletReady}
-            whileHover={reduceMotion ? undefined : { scale: 1.06 }}
-            whileTap={reduceMotion ? undefined : { scale: 0.94 }}
-            className={`flex size-11 cursor-pointer items-center justify-center rounded-full border border-dash-line bg-dash-surface text-sm font-semibold text-dash-ink shadow-sm transition-colors duration-150 hover:bg-orange-50 hover:text-orange-600 disabled:cursor-not-allowed disabled:opacity-50 dark:hover:bg-[#2a2a2a] ${FOCUS_RING}`}
+            className={cn(MAP_FAB_CLASS, "font-k-mono text-[0.62rem] font-semibold tracking-[0.04em]")}
             title="Centrar en Ciudad de México"
             aria-label="Centrar en Ciudad de México"
           >
             CDMX
-          </motion.button>
+          </button>
         </motion.div>
 
         <LeadMapCategoryPanel
@@ -1733,140 +1971,13 @@ export default function ObtenerClientesSection({
           onHideAll={hideAllMapCategories}
         />
 
-        <AnimatePresence>
-          {showResultPanel && (
-            <motion.div
-              key="lead-search-result"
-              className="absolute left-4 top-1/2 z-20 w-[min(22rem,calc(100%-5.5rem))] max-h-[calc(100%-8rem)] overflow-y-auto sm:left-6"
-              initial={reduceMotion ? false : { opacity: 0, x: -20, y: "-50%" }}
-              animate={{ opacity: 1, x: 0, y: "-50%" }}
-              exit={
-                reduceMotion ? undefined : { opacity: 0, x: -12, y: "-50%" }
-              }
-              transition={motionTransition}
-              role="status"
-              aria-live="polite"
-            >
-              <div className="rounded-3xl border border-dash-line bg-dash-surface p-4 shadow-sm">
-                <div className="flex items-start gap-3">
-                  <span
-                    className={`flex size-11 shrink-0 items-center justify-center rounded-xl ${
-                      showZeroResultsHint
-                        ? "bg-orange-50 text-orange-600 dark:bg-orange-500/15 dark:text-orange-400"
-                        : "bg-orange-50 text-orange-600 dark:bg-orange-500/15 dark:text-orange-400"
-                    }`}
-                  >
-                    <HugeiconsIcon
-                      icon={
-                        showZeroResultsHint
-                          ? Location01Icon
-                          : CheckmarkCircle02Icon
-                      }
-                      size={22}
-                      aria-hidden
-                    />
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-start justify-between gap-2">
-                      <h3 className="text-sm font-semibold tracking-tight text-dash-ink">
-                        {showZeroResultsHint
-                          ? "No se encontraron negocios nuevos en esta zona"
-                          : addedCount > 0
-                            ? `${addedCount === 1 ? "1 lead" : `${addedCount} leads`} de ${activeSearchLabel} ${addedCount === 1 ? "agregado" : "agregados"}`
-                            : "No hay leads nuevos en esta búsqueda"}
-                      </h3>
-                      <button
-                        type="button"
-                        onClick={() => setResultDismissed(true)}
-                        className={`-mr-1 flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-xl text-dash-muted transition-colors duration-150 hover:bg-[#f8f8f8] dark:hover:bg-[#2a2a2a] ${FOCUS_RING}`}
-                        aria-label="Cerrar resultado"
-                      >
-                        <HugeiconsIcon
-                          icon={Cancel01Icon}
-                          size={18}
-                          aria-hidden
-                        />
-                      </button>
-                    </div>
-
-                    {secondarySearchStats && !showZeroResultsHint && (
-                      <p className="mt-1 text-sm text-dash-soft">
-                        {secondarySearchStats}
-                      </p>
-                    )}
-
-                    {showZeroResultsHint && (
-                      <p className="mt-1 text-sm text-dash-soft">
-                        Prueba otro giro o haz clic en otra zona del mapa.
-                      </p>
-                    )}
-
-                    {(showZeroResultsHint &&
-                      (widerRadiusKm != null || filtersActive)) ||
-                    addedCount > 0 ? (
-                      <div className="mt-3 flex flex-wrap gap-2">
-                        {showZeroResultsHint && widerRadiusKm != null && (
-                          <button
-                            type="button"
-                            onClick={() => setRadiusKm(widerRadiusKm)}
-                            className={`cursor-pointer rounded-xl border border-dash-line bg-dash-surface px-3 py-2 text-sm font-semibold text-dash-ink transition-colors duration-150 hover:bg-[#f8f8f8] dark:hover:bg-[#2a2a2a] ${FOCUS_RING}`}
-                          >
-                            Ampliar a {widerRadiusKm} km
-                          </button>
-                        )}
-                        {showZeroResultsHint && filtersActive && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setMinRating(0);
-                              setMinReviews(0);
-                            }}
-                            className={`cursor-pointer rounded-xl border border-dash-line bg-dash-surface px-3 py-2 text-sm font-semibold text-dash-ink transition-colors duration-150 hover:bg-[#f8f8f8] dark:hover:bg-[#2a2a2a] ${FOCUS_RING}`}
-                          >
-                            Quitar filtros
-                          </button>
-                        )}
-                        {addedCount > 0 && (
-                          <motion.button
-                            type="button"
-                            onClick={() =>
-                              router.push(`${Routes.panel}?tab=clientes`)
-                            }
-                            whileHover={
-                              reduceMotion ? undefined : { scale: 1.03 }
-                            }
-                            whileTap={
-                              reduceMotion ? undefined : { scale: 0.97 }
-                            }
-                            className={`inline-flex cursor-pointer items-center gap-2 rounded-full dash-grad-accent px-3 py-2 text-sm font-semibold text-white transition-colors duration-150 hover:shadow-dash-accent-lift  shadow-dash-accent${FOCUS_RING}`}
-                          >
-                            <HugeiconsIcon
-                              icon={MentoringIcon}
-                              size={16}
-                              aria-hidden
-                            />
-                            Ver en Clientes
-                          </motion.button>
-                        )}
-                      </div>
-                    ) : null}
-                  </div>
-                </div>
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
+      </div>
       </div>
 
-      {stats && hasSearched && (
-        <p className="text-center text-sm text-dash-muted">
-          Última búsqueda: {stats.created}{" "}
-          {stats.created === 1 ? "nuevo" : "nuevos"}
-          {secondarySearchStats ? ` · ${secondarySearchStats}` : ""}
-        </p>
-      )}
-
-      <LeadsStatsCards ref={statsRef} />
+      <LeadsStatsCards
+        ref={statsRef}
+        lastSearch={stats && hasSearched ? stats : null}
+      />
     </div>
   );
 }

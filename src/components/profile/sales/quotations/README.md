@@ -28,3 +28,31 @@ El momento autorado es el vacío: icono → título → copy → CTA en cascada.
 ## Acceso
 
 Menú: `cotizaciones.ver`. Crear: `cotizaciones.crear`. Editar: `cotizaciones.editar`. Alcance empresa vs propias: `clientes.ver_empresa` (mismo criterio que leads). La feature de plan se valida en el shell del panel (`FeatureLockedSection`). Catálogo: `usuarios/README.md`.
+
+## Rediseño v2 (2026-12-21)
+
+La lista, el detalle del panel y sus modales pasan al sistema de marca v2 con la capa de color aprobada (DESIGN.md → «Capa de color», maqueta `.impeccable/mocks/panel-v2/color.html`), con el mismo lenguaje que Clientes y la ficha del cliente. Es **solo presentación**: no cambió ninguna consulta, variable, `take`, política de caché, permiso, plan, ruta, evento ni texto (salvo decoración). Se verificó con datos simulados: la lista sigue pidiendo las mismas 8 operaciones y el detalle las mismas 9. Esta carpeta no tiene anclas `data-tour` (el tutorial apunta a `nav-cotizaciones`, en el menú).
+
+- **Tono de la sección: ámbar** (el del ícono `FileIcon` en el menú). El naranja fuerte `#f7945e` (píldora partida con texto en tinta y círculo de tinta) es solo la acción principal: «Nueva cotización» en la lista (en el encabezado con filas, en la tarjeta vacía sin filas; nunca las dos) y «Guardar» en el detalle (arriba en escritorio, barra fija abajo en el teléfono). «Agregar línea» deja de ser naranja y pasa a píldora de tinta: el detalle tenía dos botones naranjas a la vista.
+- **Encabezado de la lista.** Cuadro ámbar de 48 px con el ícono del menú, «Cotizaciones» en Inter Tight 800 y una línea mono con la empresa · el alcance («Todas las cotizaciones de la empresa» / «Cotizaciones donde eres el vendedor asignado», el mismo texto de antes, que antes iba sobre la tabla). La empresa sale de `UserCompanyCategories`, que el hook ya pedía (`useQuotationsList` ahora también devuelve `companyName`); no hay conteo total porque la lista no lo pide (paginación con `take + 1`) y agregarlo sería una consulta nueva.
+- **Lista.** Desde `md`, tabla como la de Clientes: tarjeta de 20 px con borde, encabezados en mono mayúsculas sobre `surface-2`, folio en tinta seminegrita, fecha en mono gris, total en Inter Tight y la fila entera abre el detalle (hover gris, sin lavado naranja). En el teléfono, una lista dividida dentro de la misma tarjeta (como Clientes): folio y cliente a la izquierda; estado y total a la derecha; fecha y vencimiento en mono. La paginación (Anterior / Siguiente, mismos handlers) queda en el pie de la tarjeta con botones redondos como `LeadsPageNav`. **Sin búsqueda ni filtros**: la lista nunca los tuvo y agregarlos sería lógica nueva, no presentación.
+- **Vacío, carga y error.** Vacío: tarjeta con el cuadro ámbar, título en Inter Tight y el CTA naranja. Carga: esqueleto de la tarjeta con filas `dash-shimmer`; al paginar, velo del color de la superficie. Error: tarjeta neutra con cuadro rojo tenue y «Reintentar» como píldora secundaria.
+- **Estado de la cotización** (píldora teñida con punto, `QuotationStatusPill`, mapa `QUOTATION_STATUS_TONE` en `constants/constans.ts`, junto a los otros mapas de estatus):
+
+  | Estado | Tono |
+  |---|---|
+  | Borrador (`draft`) | gris |
+  | Enviada (`sent`) | azul |
+  | Aceptada (`accepted`) | verde |
+  | Rechazada (`rejected`) | rojo |
+  | Expirada (`expired`) | ámbar |
+
+  No existe un estado «vista»; el backend solo tiene estos cinco. `QUOTATION_STATUS_COLORS` se quedó igual porque lo usa Operaciones (`admin/clients/company/format.ts`).
+- **Detalle** (`/panel/cotizacion/[id]`). «‹ Cotizaciones» pequeño y gris; cuadro ámbar y el folio en Inter Tight 800; debajo, la píldora de estado y una línea mono con cliente · proyecto; el vendedor asignado con `DashAvatar tone="person"` (dato que la consulta ya traía). Copiar enlace, Ver como cliente y PDF son píldoras secundarias. Los totales pasan a una **franja** como la de Clientes (etiqueta mono, número en Inter Tight; Total en una celda ámbar tenue): 4 columnas desde `md` y, en el teléfono, una fila por importe (etiqueta a la izquierda, valor a la derecha) para que «$46,643.60 MXN» no se corte. El total ya no se repite debajo del folio porque la franja queda justo abajo.
+- **Formulario en tarjetas** (20 px, borde, título mono con cuadro de 22 px): «Cotización» ámbar (folio, estado, moneda, vigencia, fechas de envío y aceptación en mono), «Cliente» azul (tono de Clientes; autocompletes de cliente y proyecto sin tocar) y «Notas y términos» gris (casillas en tinta y los dos textos lado a lado desde `lg`). Sigue siendo un solo `<form>` con el mismo `fieldset` deshabilitado sin permiso de edición.
+- **Conceptos.** Tarjeta ámbar con la tabla al estilo Clientes (borde a borde dentro de la tarjeta, encabezado fijo al hacer scroll, total de línea en Inter Tight) y, en el teléfono, lista dividida con cantidad × precio en mono. Editar y eliminar son botones redondos con borde (44 px en el teléfono, 36 px desde `md`); eliminar en rojo de texto, no relleno. La confirmación sigue siendo `ConfirmModal` (compartido, no se tocó). La tabla ancha se desplaza dentro de su tarjeta.
+- **Modales** (nueva cotización, agregar/editar línea): como los de la ficha del cliente: panel de superficie con radio de 24 px, título en Inter Tight, cierre redondo, inputs de `detailLeadStyles`, enviar en píldora naranja con texto en tinta y cancelar como píldora secundaria (apiladas en el teléfono). Entrada con fundido corto (escala 0.98, 160 ms) en lugar del resorte. Campos, validaciones y mutaciones iguales.
+- **Sin animación de entrada por fila** (`clientes-row-in`): Clientes ya no la usa y en capturas de página completa dejaba filas a medio aparecer.
+- Clases de esta carpeta en `quotation-table-classes.ts` (se apoya en `../clientesStyles.ts` y `../detail_lead/detailLeadStyles.ts`). `cn` no fusiona clases de Tailwind: por eso las celdas no traen color ni tamaño y la tarjeta reemplaza (no suma) el relleno del cuerpo.
+- `QuotationProductsTablePanel.tsx` no se monta en ninguna pantalla; solo se cambiaron sus botones a las clases nuevas para que no quede naranja v1 si vuelve.
+- Fuera de este paso: la vista pública `/cotizacion/[slug]` (`PublicQuotationView`), `ConfirmModal`, `DatePickerField` (su ícono de calendario sigue naranja) y los autocompletes compartidos.

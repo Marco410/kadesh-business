@@ -33,7 +33,7 @@ function HelpButton({
       aria-label={label}
       title={label}
       className={cn(
-        "inline-flex h-10 items-center gap-1.5 rounded-full border border-dash-line bg-dash-surface px-3.5 text-sm font-semibold text-dash-soft transition-colors hover:bg-dash-hover hover:text-dash-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400 disabled:opacity-60",
+        "inline-flex h-10 items-center gap-1.5 rounded-full border border-dash-line bg-dash-surface px-3.5 text-sm font-medium text-dash-ink transition-colors hover:bg-dash-surface-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#a8561f] disabled:opacity-60",
         className,
       )}
     >

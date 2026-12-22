@@ -8,7 +8,7 @@ import {
   AlertCircleIcon,
   ArrowLeft01Icon,
   ArrowRight01Icon,
-  Invoice01Icon,
+  FileIcon,
 } from "@hugeicons/core-free-icons";
 import { useQuotationsList } from "./hooks";
 import { formatDateShort } from "kadesh/utils/format-date";
@@ -18,16 +18,24 @@ import { useRouter } from "next/navigation";
 import { useUser } from "kadesh/utils/UserContext";
 import { can } from "kadesh/components/profile/usuarios/can";
 import { PERMISSION_KEYS } from "kadesh/components/profile/usuarios/permissions";
+import { ToneIcon } from "kadesh/components/app-shell";
+import { cn } from "kadesh/utils/cn";
 import {
+  ACCENT_PILL_CLASS,
+  ACCENT_PILL_DOT_CLASS,
+  FOCUS_RING_CLASS,
+  GHOST_PILL_CLASS,
+  META_CLASS,
+} from "../clientesStyles";
+import {
+  quotationMoneyClass,
+  quotationPageButtonClass,
+  quotationRowClass,
   quotationTableWrapClass,
-  quotationThClass,
   quotationTdClass,
+  quotationThClass,
 } from "./quotation-table-classes";
-import {
-  QUOTATION_STATUS_COLORS,
-  QUOTATION_STATUS_OPTIONS,
-  type QuotationStatus,
-} from "kadesh/constants/constans";
+import { QuotationStatusPill } from "./QuotationStatusPill";
 import { formatMoney } from "kadesh/utils/format-currency";
 import type { SaasQuotationRow } from "./queries";
 import {
@@ -40,108 +48,62 @@ export interface QuotationsListPanelProps {
   userId: string;
 }
 
-function statusMeta(status: string | null) {
-  const color = status
-    ? QUOTATION_STATUS_COLORS[status as QuotationStatus]
-    : "bg-gray-100 text-gray-800 dark:bg-gray-900/50 dark:text-gray-200";
-  const label =
-    QUOTATION_STATUS_OPTIONS.find((opt) => opt.value === status)?.label ?? "—";
-  return { color, label };
-}
-
-function StatusBadge({ status }: { status: string | null }) {
-  const { color, label } = statusMeta(status);
-  return (
-    <span
-      className={`inline-flex items-center rounded-full px-2.5 py-1 text-xs font-medium ${color}`}
-    >
-      {label}
-    </span>
-  );
-}
-
-const primaryCtaClass =
-  "inline-flex min-h-11 items-center justify-center gap-2 rounded-full dash-grad-accent px-4 py-2.5 text-sm font-semibold text-white shadow-[0_8px_20px_-8px_rgba(231,124,58,0.55)] hover:shadow-dash-accent-lift focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-[#1e1e1e] shadow-dash-accent";
-
-const pageBtnClass =
-  "inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-xl border border-dash-line px-3 text-sm font-medium text-dash-ink transition-colors hover:bg-dash-hover disabled:pointer-events-none disabled:opacity-40";
-
 function QuotationsSkeleton() {
   return (
-    <>
-      <div className="grid grid-cols-1 gap-3 md:hidden" aria-hidden>
-        {Array.from({ length: 4 }).map((_, i) => (
-          <div
-            key={i}
-            className="rounded-3xl border border-dash-line bg-dash-surface p-4"
-          >
-            <div className="flex items-start justify-between gap-3">
-              <div className="h-4 w-28 rounded dash-shimmer" />
-              <div className="h-6 w-16 rounded-full dash-shimmer" />
-            </div>
-            <div className="mt-3 h-3 w-40 rounded dash-shimmer" />
-            <div className="mt-4 h-3 w-24 rounded dash-shimmer" />
+    <div className={quotationTableWrapClass} aria-hidden>
+      <div className="hidden h-11 border-b border-dash-line bg-dash-surface-2 md:block" />
+      <div className="divide-y divide-dash-line">
+        {Array.from({ length: 6 }).map((_, i) => (
+          <div key={i} className="flex h-[68px] flex-col justify-center gap-2 px-3.5 md:h-14 md:px-4">
+            <div className="dash-shimmer h-3 w-full max-w-md rounded-full" />
+            <div className="dash-shimmer h-2.5 w-32 rounded-full md:hidden" />
           </div>
         ))}
       </div>
-      <div className={`${quotationTableWrapClass} hidden md:block`} aria-hidden>
-        <div className="h-11 bg-orange-500/[0.06] dark:bg-orange-500/10" />
-        <div className="divide-y divide-dash-line">
-          {Array.from({ length: 6 }).map((_, i) => (
-            <div key={i} className="flex h-14 items-center px-4">
-              <div className="h-3 w-full max-w-md rounded dash-shimmer" />
-            </div>
-          ))}
-        </div>
-      </div>
-    </>
+    </div>
   );
 }
 
-function QuotationCard({
+/** Phone row: folio + client on the left, status and total on the right (like the Clientes list). */
+function QuotationListItem({
   row,
-  index,
   onOpen,
 }: {
   row: SaasQuotationRow;
-  index: number;
   onOpen: () => void;
 }) {
   return (
-    <button
-      type="button"
-      onClick={onOpen}
-      style={{ animationDelay: `${Math.min(index, 8) * 40}ms` }}
-      className="clientes-row-in group w-full rounded-3xl border border-dash-line bg-dash-surface p-4 text-left shadow-sm transition-[border-color,background-color] duration-150 ease-[cubic-bezier(0.2,0,0,1)] hover:border-orange-500/35 hover:bg-orange-500/[0.04] focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 dark:hover:border-orange-500/40 dark:hover:bg-orange-500/10"
-    >
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <p className="truncate font-semibold text-dash-ink">
+    <li>
+      <button
+        type="button"
+        onClick={onOpen}
+        className={cn(
+          "grid w-full grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 gap-y-1.5 px-3.5 py-3.5 text-left transition-colors hover:bg-dash-hover",
+          FOCUS_RING_CLASS,
+        )}
+      >
+        <span className="min-w-0">
+          <span className="block truncate font-semibold text-dash-ink">
             {row.quotationNumber}
-          </p>
-          <p className="mt-0.5 truncate text-sm text-dash-muted">
-            {row.lead?.businessName ?? "Sin cliente"}
-          </p>
-        </div>
-        <StatusBadge status={row.status} />
-      </div>
-      <div className="mt-3 flex items-center justify-between gap-3">
-        <p className="text-xs text-dash-muted">
+          </span>
+          <span className="mt-0.5 block truncate text-[0.84rem] text-dash-soft">
+            {row.lead?.businessName ?? (
+              <span className="text-dash-faint">Sin cliente</span>
+            )}
+          </span>
+        </span>
+        <QuotationStatusPill status={row.status} size="sm" className="justify-self-end" />
+        <span className="font-k-mono text-[0.72rem] text-dash-muted">
           {formatDateShort(row.createdAt, false)}
           {row.validUntil
             ? ` · vence ${formatDateShort(row.validUntil, false)}`
             : ""}
-        </p>
-        <span className="inline-flex items-center gap-1 text-sm font-semibold tabular-nums text-dash-ink">
-          {formatMoney(row.total, row.currency ?? "MXN")}
-          <HugeiconsIcon
-            icon={ArrowRight01Icon}
-            size={16}
-            className="text-orange-500 transition-transform duration-150 group-hover:translate-x-0.5"
-          />
         </span>
-      </div>
-    </button>
+        <span className={cn(quotationMoneyClass, "text-right text-[0.95rem]")}>
+          {formatMoney(row.total, row.currency ?? "MXN")}
+        </span>
+      </button>
+    </li>
   );
 }
 
@@ -154,6 +116,7 @@ export default function QuotationsListPanel({
   const [createOpen, setCreateOpen] = useState(false);
   const {
     companyId,
+    companyName,
     isAdminCompany,
     page,
     setPage,
@@ -179,47 +142,73 @@ export default function QuotationsListPanel({
   const isEmpty = !loading && !error && rows.length === 0;
   const fadeUp = quotationFadeUp(reduce);
 
+  // The one strong-orange action of the screen: in the header with rows, in the empty card without.
   const createButton = canCreateQuotation ? (
-    <motion.button
+    <button
       type="button"
       onClick={() => setCreateOpen(true)}
-      whileHover={reduce ? undefined : { scale: 1.02 }}
-      whileTap={reduce ? undefined : { scale: 0.98 }}
-      transition={{ duration: 0.12, ease: [0.2, 0, 0, 1] }}
-      className={primaryCtaClass}
+      className={cn(ACCENT_PILL_CLASS, "h-11 pr-1 pl-[18px] text-[0.95rem]")}
     >
-      <HugeiconsIcon icon={Add01Icon} size={18} />
       Nueva cotización
-    </motion.button>
+      <span aria-hidden="true" className={ACCENT_PILL_DOT_CLASS}>
+        <HugeiconsIcon icon={Add01Icon} size={17} strokeWidth={2} />
+      </span>
+    </button>
   ) : null;
+
+  const header = (
+    <div className="flex flex-wrap items-end justify-between gap-4">
+      <div className="min-w-0">
+        <div className="flex items-center gap-3 sm:gap-3.5">
+          {/* Color layer: section tone and icon = the sidebar's (Cotizaciones = amber). */}
+          <ToneIcon icon={FileIcon} tone="amber" size="page" />
+          <h2 className="font-k-display text-[clamp(2rem,3.4vw,2.75rem)] leading-none font-extrabold tracking-[-0.035em] text-dash-ink">
+            Cotizaciones
+          </h2>
+        </div>
+        <p className={cn(META_CLASS, "mt-2.5 text-[0.7rem]")}>
+          {companyName ?? "Tu empresa"}
+          {companyId ? (
+            <>
+              {" · "}
+              {isAdminCompany
+                ? "Todas las cotizaciones de la empresa"
+                : "Cotizaciones donde eres el vendedor asignado"}
+            </>
+          ) : null}
+        </p>
+        <p className="mt-2 max-w-prose text-sm leading-relaxed text-dash-muted">
+          Crea propuestas con folio y total, y da seguimiento hasta que el
+          cliente las acepte o rechace.
+        </p>
+      </div>
+      {companyId && !isEmpty ? (
+        <div className="flex shrink-0 items-center">{createButton}</div>
+      ) : null}
+    </div>
+  );
 
   if (!companyId) {
     return (
-      <div
-        role="region"
-        aria-label="Cotizaciones"
-        className="rounded-3xl border border-dash-line bg-dash-surface p-6 sm:p-8"
-      >
-        <p className="text-sm leading-relaxed text-dash-muted">
-          No hay una empresa vinculada a tu cuenta. Asóciala en tu perfil para
-          crear cotizaciones.
-        </p>
+      <div className="space-y-5">
+        {header}
+        <div
+          role="region"
+          aria-label="Cotizaciones"
+          className="rounded-[20px] border border-dash-line bg-dash-surface p-6 sm:p-8"
+        >
+          <p className="text-sm leading-relaxed text-dash-muted">
+            No hay una empresa vinculada a tu cuenta. Asóciala en tu perfil
+            para crear cotizaciones.
+          </p>
+        </div>
       </div>
     );
   }
 
   return (
-    <div role="region" aria-label="Lista de cotizaciones" className="space-y-4">
-      {!isEmpty && (
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-sm text-dash-muted">
-            {isAdminCompany
-              ? "Todas las cotizaciones de la empresa."
-              : "Cotizaciones donde eres el vendedor asignado."}
-          </p>
-          {createButton}
-        </div>
-      )}
+    <div role="region" aria-label="Lista de cotizaciones" className="space-y-5">
+      {header}
 
       <AnimatePresence mode="wait" initial={false}>
         {loading && rows.length === 0 ? (
@@ -243,20 +232,18 @@ export default function QuotationsListPanel({
             animate="show"
             exit={{ opacity: 0 }}
             transition={quotationMotionTransition(reduce)}
-            className="flex flex-col items-center gap-3 rounded-2xl border border-red-200 bg-red-50 px-6 py-10 text-center dark:border-red-800 dark:bg-red-900/20"
+            className="flex flex-col items-center gap-3 rounded-[20px] border border-dash-line bg-dash-surface px-6 py-10 text-center"
           >
-            <HugeiconsIcon
-              icon={AlertCircleIcon}
-              size={28}
-              className="text-red-600 dark:text-red-400"
-            />
-            <p className="text-sm font-medium text-red-700 dark:text-red-300">
+            <span className="grid size-10 place-items-center rounded-[13px] bg-tint-red text-tint-red-fg">
+              <HugeiconsIcon icon={AlertCircleIcon} size={22} strokeWidth={1.8} />
+            </span>
+            <p className="text-sm font-medium text-dash-ink">
               No se pudieron cargar las cotizaciones. Intenta de nuevo.
             </p>
             <button
               type="button"
               onClick={() => void refetch()}
-              className="min-h-11 rounded-xl border border-red-200 px-4 text-sm font-semibold text-red-700 hover:bg-red-100 dark:border-red-800 dark:text-red-300 dark:hover:bg-red-900/40"
+              className={cn(GHOST_PILL_CLASS, "h-10 px-4 text-sm")}
             >
               Reintentar
             </button>
@@ -268,38 +255,39 @@ export default function QuotationsListPanel({
             initial="hidden"
             animate="show"
             exit={{ opacity: 0 }}
-            className="flex flex-col items-center px-6 py-12 text-center rounded-3xl border border-dash-line bg-dash-surface sm:py-16"
+            className="flex flex-col items-center rounded-[20px] border border-dash-line bg-dash-surface px-6 py-12 text-center sm:py-16"
           >
             <motion.span
               variants={fadeUp}
               transition={quotationMotionTransition(reduce)}
-              className="flex h-14 w-14 items-center justify-center rounded-2xl bg-orange-500/10 text-orange-500 dark:bg-orange-500/15 dark:text-orange-400"
             >
-              <HugeiconsIcon icon={Invoice01Icon} size={28} />
+              <ToneIcon icon={FileIcon} tone="amber" size="page" />
             </motion.span>
             <motion.h4
               variants={fadeUp}
               transition={quotationMotionTransition(reduce)}
-              className="mt-4 text-lg font-semibold text-dash-ink"
+              className="mt-4 font-k-display text-xl font-bold tracking-[-0.02em] text-dash-ink"
             >
               Aún no hay cotizaciones
             </motion.h4>
             <motion.p
               variants={fadeUp}
               transition={quotationMotionTransition(reduce)}
-              className="mt-1 max-w-sm text-sm leading-relaxed text-dash-muted"
+              className="mt-1.5 max-w-sm text-sm leading-relaxed text-dash-muted"
             >
               {isAdminCompany
                 ? "Crea la primera para un cliente de la empresa. El folio, el total y el estado quedan en un solo lugar."
                 : "Crea la primera para un cliente asignado a ti. El folio, el total y el estado quedan en un solo lugar."}
             </motion.p>
-            <motion.div
-              variants={fadeUp}
-              transition={quotationMotionTransition(reduce)}
-              className="mt-5"
-            >
-              {createButton}
-            </motion.div>
+            {createButton ? (
+              <motion.div
+                variants={fadeUp}
+                transition={quotationMotionTransition(reduce)}
+                className="mt-5"
+              >
+                {createButton}
+              </motion.div>
+            ) : null}
           </motion.div>
         ) : (
           <motion.div
@@ -308,123 +296,121 @@ export default function QuotationsListPanel({
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={quotationMotionTransition(reduce)}
-            className="relative"
+            className={cn(quotationTableWrapClass, "relative")}
             aria-busy={loading}
           >
             {loading && (
-              <div className="absolute inset-0 z-10 rounded-2xl bg-white/50 pointer-events-none dark:bg-black/30" />
+              <div className="pointer-events-none absolute inset-0 z-10 bg-[color-mix(in_srgb,var(--dash-surface)_55%,transparent)]" />
             )}
 
-            <div className="grid grid-cols-1 gap-3 md:hidden">
-              {rows.map((row, index) => (
-                <QuotationCard
+            {/* <md: one compact item per quotation. */}
+            <ul className="divide-y divide-dash-line md:hidden">
+              {rows.map((row) => (
+                <QuotationListItem
                   key={row.id}
                   row={row}
-                  index={index}
                   onOpen={() => openRow(row.id)}
                 />
               ))}
-            </div>
+            </ul>
 
-            <div className={`${quotationTableWrapClass} hidden md:block`}>
-              <div className="overflow-x-auto">
-                <table className="w-full min-w-[640px] border-collapse">
-                  <thead>
-                    <tr>
-                      <th className={quotationThClass}>Folio</th>
-                      <th className={quotationThClass}>Cliente</th>
-                      <th className={quotationThClass}>Fecha</th>
-                      <th className={`${quotationThClass} text-right`}>
-                        Total
-                      </th>
-                      <th className={quotationThClass}>Estado</th>
-                      <th className={`${quotationThClass} w-16`}>
-                        <span className="sr-only">Abrir</span>
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {rows.map((row, index) => (
-                      <tr
-                        key={row.id}
-                        role="link"
-                        tabIndex={0}
-                        onClick={() => openRow(row.id)}
-                        onKeyDown={(e) => {
-                          if (e.key === "Enter" || e.key === " ") {
-                            e.preventDefault();
-                            openRow(row.id);
-                          }
-                        }}
-                        style={{
-                          animationDelay: `${Math.min(index, 8) * 40}ms`,
-                        }}
-                        className="clientes-row-in group cursor-pointer border-b border-dash-line transition-[background-color] duration-150 ease-[cubic-bezier(0.2,0,0,1)] last:border-b-0 hover:bg-orange-500/[0.06] dark:hover:bg-orange-500/10"
-                      >
-                        <td className={`${quotationTdClass} font-medium`}>
-                          {row.quotationNumber}
-                        </td>
-                        <td className={quotationTdClass}>
+            <div className="hidden overflow-x-auto md:block">
+              <table className="w-full min-w-[640px] border-collapse text-sm">
+                <thead>
+                  <tr>
+                    <th className={quotationThClass}>Folio</th>
+                    <th className={quotationThClass}>Cliente</th>
+                    <th className={quotationThClass}>Fecha</th>
+                    <th className={`${quotationThClass} text-right`}>Total</th>
+                    <th className={quotationThClass}>Estado</th>
+                    <th className={`${quotationThClass} w-12`}>
+                      <span className="sr-only">Abrir</span>
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {rows.map((row) => (
+                    <tr
+                      key={row.id}
+                      role="link"
+                      tabIndex={0}
+                      onClick={() => openRow(row.id)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" || e.key === " ") {
+                          e.preventDefault();
+                          openRow(row.id);
+                        }
+                      }}
+                      className={cn(quotationRowClass, "group")}
+                    >
+                      <td className={cn(quotationTdClass, "font-semibold whitespace-nowrap text-dash-ink")}>
+                        {row.quotationNumber}
+                      </td>
+                      <td className={quotationTdClass}>
+                        <span className="block max-w-[18rem] truncate">
                           {row.lead?.businessName ?? (
                             <span className="text-dash-faint">Sin cliente</span>
                           )}
-                        </td>
-                        <td
-                          className={`${quotationTdClass} whitespace-nowrap text-xs text-dash-muted`}
-                        >
-                          {formatDateShort(row.createdAt, false)}
-                        </td>
-                        <td
-                          className={`${quotationTdClass} text-right font-medium tabular-nums`}
-                        >
+                        </span>
+                      </td>
+                      <td
+                        className={cn(
+                          quotationTdClass,
+                          "font-k-mono text-[0.78rem] whitespace-nowrap text-dash-muted",
+                        )}
+                      >
+                        {formatDateShort(row.createdAt, false)}
+                      </td>
+                      <td className={cn(quotationTdClass, "text-right whitespace-nowrap")}>
+                        <span className={quotationMoneyClass}>
                           {formatMoney(row.total, row.currency ?? "MXN")}
-                        </td>
-                        <td className={quotationTdClass}>
-                          <StatusBadge status={row.status} />
-                        </td>
-                        <td className={`${quotationTdClass} text-right`}>
-                          <span className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-orange-500 transition-transform duration-150 group-hover:translate-x-0.5">
-                            <HugeiconsIcon icon={ArrowRight01Icon} size={18} />
-                          </span>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+                        </span>
+                      </td>
+                      <td className={quotationTdClass}>
+                        <QuotationStatusPill status={row.status} />
+                      </td>
+                      <td className={cn(quotationTdClass, "text-right")}>
+                        <span className="inline-grid size-8 place-items-center rounded-full text-dash-muted transition-[color,transform] duration-150 group-hover:translate-x-0.5 group-hover:text-dash-ink">
+                          <HugeiconsIcon icon={ArrowRight01Icon} size={17} />
+                        </span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
+
+            {!loading ? (
+              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-dash-line px-3.5 py-3 text-sm text-dash-muted">
+                <p className="tabular-nums">
+                  Página {page}
+                  {hasNextPage ? " · hay más resultados" : ""}
+                </p>
+                <nav className="flex items-center gap-1" aria-label="Paginación de cotizaciones">
+                  <button
+                    type="button"
+                    disabled={!hasPrevPage || loading}
+                    onClick={() => setPage((p) => Math.max(1, p - 1))}
+                    className={quotationPageButtonClass}
+                  >
+                    <HugeiconsIcon icon={ArrowLeft01Icon} size={16} />
+                    Anterior
+                  </button>
+                  <button
+                    type="button"
+                    disabled={!hasNextPage || loading}
+                    onClick={() => setPage((p) => p + 1)}
+                    className={quotationPageButtonClass}
+                  >
+                    Siguiente
+                    <HugeiconsIcon icon={ArrowRight01Icon} size={16} />
+                  </button>
+                </nav>
+              </div>
+            ) : null}
           </motion.div>
         )}
       </AnimatePresence>
-
-      {!loading && rows.length > 0 && (
-        <div className="flex flex-col items-center justify-between gap-3 pt-1 sm:flex-row">
-          <p className="text-xs text-dash-muted">
-            Página {page}
-            {hasNextPage ? " · hay más resultados" : ""}
-          </p>
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              disabled={!hasPrevPage || loading}
-              onClick={() => setPage((p) => Math.max(1, p - 1))}
-              className={pageBtnClass}
-            >
-              <HugeiconsIcon icon={ArrowLeft01Icon} size={16} />
-              Anterior
-            </button>
-            <button
-              type="button"
-              disabled={!hasNextPage || loading}
-              onClick={() => setPage((p) => p + 1)}
-              className={pageBtnClass}
-            >
-              Siguiente
-              <HugeiconsIcon icon={ArrowRight01Icon} size={16} />
-            </button>
-          </div>
-        </div>
-      )}
 
       <QuotationCreateModal
         isOpen={createOpen}

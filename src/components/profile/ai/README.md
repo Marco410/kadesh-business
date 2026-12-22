@@ -84,7 +84,7 @@ Se muestran como **tarjetas sin número** en rejilla de 2 (son consejos, no paso
 
 ## Digest diario
 
-`DailyDigestCard` vive en **Inicio** (`CompanyDashboard`). En esta tab, el digest es `AiTodayCard`. Ambos usan `useDailyDigest` (query, generar, créditos) y `AiStepTimeline`, así que se ven y se comportan igual. No quitarlo de Inicio. Cache por día en backend.
+`DailyDigestCard` vive en **Inicio** (`CompanyDashboard`). En esta tab, el digest es `AiTodayCard`. Ambos usan `useDailyDigest` (query, generar, créditos), así que se comportan igual. Desde el rediseño v2 de Inicio (2026-12-21) se ven distinto: Inicio lista los pasos en renglones con divisores y esta tab sigue con `AiStepTimeline` hasta que migre. No quitarlo de Inicio. Cache por día en backend.
 
 `AiTodayCard` tiene dos bloques:
 

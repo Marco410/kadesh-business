@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useApplyOnKeyChange } from "kadesh/utils/useApplyOnKeyChange";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { useMutation } from "@apollo/client";
 import { useStableQuery } from "kadesh/providers/useStableQuery";
 import { HugeiconsIcon } from "@hugeicons/react";
@@ -24,6 +24,14 @@ import ProjectCreateForm, {
   type ProjectCreateFormValues,
 } from "./ProjectCreateForm";
 import { friendlyErrorText } from "kadesh/utils/errorText";
+import {
+  MODAL_BACKDROP_CLASS,
+  MODAL_CLOSE_CLASS,
+  MODAL_HEADER_CLASS,
+  MODAL_PANEL_CLASS,
+  MODAL_TITLE_CLASS,
+} from "../detail_lead/detailLeadStyles";
+import { quotationModalTransition } from "../quotations/motion";
 
 interface CreateProjectModalProps {
   proposalId: string | null;
@@ -43,8 +51,6 @@ const emptyValues = (): ProjectCreateFormValues => ({
   status: PROJECT_STATUS.PENDIENTE,
 });
 
-const motionEase = [0.2, 0, 0, 1] as const;
-
 export default function CreateProjectModal({
   proposalId,
   userId,
@@ -55,6 +61,9 @@ export default function CreateProjectModal({
   const [values, setValues] = useState<ProjectCreateFormValues>(emptyValues);
   const [selectedLeadId, setSelectedLeadId] = useState<string | null>(null);
   const nameInputRef = useRef<HTMLInputElement>(null);
+  const reduce = useReducedMotion();
+  // Brand v2 modal entrance: short fade (scale 0.98, 160 ms), like the quotation and lead-detail modals.
+  const transition = quotationModalTransition(reduce);
 
   const { data: userData } = useStableQuery<
     UserCompanyCategoriesResponse,
@@ -152,41 +161,41 @@ export default function CreateProjectModal({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 0.2, ease: motionEase }}
-            className="fixed inset-0 z-[70] bg-black/50"
+            transition={transition}
+            className={`fixed inset-0 z-[70] ${MODAL_BACKDROP_CLASS}`}
             onClick={handleClose}
           />
           <motion.div
             key="create-project-content"
-            initial={{ opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: 8 }}
-            transition={{ duration: 0.28, ease: motionEase }}
+            initial={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.98 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.98 }}
+            transition={transition}
             className="fixed inset-0 z-[80] flex items-center justify-center p-4 pointer-events-none"
           >
             <div
               role="dialog"
               aria-modal="true"
               aria-labelledby="create-project-title"
-              className="pointer-events-auto flex max-h-[min(88vh,640px)] w-full max-w-lg flex-col overflow-hidden rounded-3xl border border-dash-line bg-dash-surface shadow-2xl"
+              className={`${MODAL_PANEL_CLASS} max-h-[min(88vh,640px)] max-w-lg`}
               onClick={(e) => e.stopPropagation()}
             >
-              <div className="flex items-start justify-between gap-3 border-b border-dash-line bg-dash-surface-2 px-5 py-4">
+              <div className={MODAL_HEADER_CLASS}>
                 <div className="min-w-0">
                   <h2
                     id="create-project-title"
-                    className="text-lg font-bold text-dash-ink"
+                    className={MODAL_TITLE_CLASS}
                   >
                     Nuevo proyecto
                   </h2>
-                  <p className="mt-0.5 text-xs text-dash-muted">
+                  <p className="mt-1 text-sm text-dash-muted">
                     Nombre y cliente bastan. Lo demás es opcional.
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={handleClose}
-                  className="flex size-8 shrink-0 items-center justify-center rounded-lg text-dash-muted hover:bg-[#e5e5e5] hover:text-dash-ink dark:hover:bg-[#333]"
+                  className={`${MODAL_CLOSE_CLASS} -mr-1.5`}
                   aria-label="Cerrar"
                 >
                   <HugeiconsIcon icon={Cancel01Icon} size={18} />

@@ -37,3 +37,8 @@ export function quotationStagger(
     },
   };
 }
+
+/** Modal entrance: the short fade of the lead-detail modals (scale 0.98, 160 ms). */
+export function quotationModalTransition(reduce: boolean | null): Transition {
+  return { duration: reduce ? 0.12 : 0.16, ease: QUOTATION_MOTION_EASE };
+}

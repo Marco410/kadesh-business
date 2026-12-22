@@ -3,7 +3,12 @@
 import { useMemo, useState } from "react";
 import { useMutation, useQuery } from "@apollo/client";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { ArrowLeft01Icon, HelpCircleIcon } from "@hugeicons/core-free-icons";
+import {
+  ArrowLeft01Icon,
+  HelpCircleIcon,
+  Tick02Icon,
+} from "@hugeicons/core-free-icons";
+import { DashAvatar } from "kadesh/components/app-shell";
 import {
   ROLES_BY_NAMES_QUERY,
   type RolesByNamesResponse,
@@ -31,9 +36,32 @@ import { useApplyOnKeyChange } from "kadesh/utils/useApplyOnKeyChange";
 import { cn } from "kadesh/utils/cn";
 import { sileo } from "sileo";
 import { friendlyErrorText } from "kadesh/utils/errorText";
+import {
+  ACCENT_PILL_CLASS,
+  ACCENT_PILL_DOT_CLASS,
+  CHECKBOX_CLASS,
+  COUNT_CHIP_CLASS,
+  FORM_FOOTER_CLASS,
+  FORM_LABEL_CLASS,
+  FORM_SECTION_CLASS,
+  FORM_SECTION_HINT_CLASS,
+  FORM_SECTION_TITLE_CLASS,
+  GHOST_PILL_CLASS,
+  GROUP_TITLE_CLASS,
+  INPUT_CLASS,
+  META_CLASS,
+  MODULE_CARD_CLASS,
+  PAGE_TITLE_CLASS,
+  REQUIRED_MARK_CLASS,
+  ROUND_GHOST_BUTTON_CLASS,
+  SMALL_GHOST_PILL_CLASS,
+  permissionChipClass,
+  roleCardClass,
+  roleDotClass,
+  roleHelpButtonClass,
+} from "kadesh/components/profile/usuarios/usuariosStyles";
 
-const inputClassName =
-  "w-full min-h-11 rounded-xl border border-dash-line bg-white dark:bg-[#2a2a2a] px-3 py-2.5 text-sm text-dash-ink placeholder-[#9ca3af] focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-orange-500";
+const inputClassName = INPUT_CLASS;
 
 const ROLE_HINTS: Record<AssignableCompanyRole, string> = {
   gerencia: "Administra usuarios y permisos de la empresa.",
@@ -319,45 +347,51 @@ export default function UserEditorForm({
     }
   };
 
+  const editingName = editingUser
+    ? [editingUser.name, editingUser.lastName].filter(Boolean).join(" ") || "Sin nombre"
+    : "";
+  const required = <span className={REQUIRED_MARK_CLASS}>*</span>;
+
   return (
     <form
       onSubmit={handleSubmit}
-      className="mx-auto max-w-3xl space-y-4"
+      className="mx-auto min-w-0 max-w-3xl space-y-4"
       data-tour="usuarios-form"
     >
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex min-w-0 items-start gap-3">
-          <button
-            type="button"
-            onClick={onCancel}
-            className="inline-flex size-11 shrink-0 items-center justify-center rounded-xl border border-dash-line text-dash-muted hover:border-orange-500/50 hover:text-orange-600 dark:hover:text-orange-400"
-            aria-label="Volver a la lista"
-          >
-            <HugeiconsIcon icon={ArrowLeft01Icon} size={20} />
-          </button>
-          <div className="min-w-0">
-            <p className="text-xs font-medium uppercase tracking-wide text-dash-faint">
-              Usuarios
-            </p>
-            <h3 className="text-xl font-bold text-dash-ink">
-              {isEditMode ? "Editar usuario" : "Nuevo usuario"}
-            </h3>
-          </div>
+      <div className="flex min-w-0 items-center gap-3 pb-1">
+        <button
+          type="button"
+          onClick={onCancel}
+          className={ROUND_GHOST_BUTTON_CLASS}
+          aria-label="Volver a la lista"
+        >
+          <HugeiconsIcon icon={ArrowLeft01Icon} size={20} />
+        </button>
+        <div className="min-w-0 flex-1">
+          <p className={META_CLASS}>Usuarios</p>
+          <h3 className={cn(PAGE_TITLE_CLASS, "mt-1.5 text-[clamp(1.6rem,3vw,2.1rem)]")}>
+            {isEditMode ? "Editar usuario" : "Nuevo usuario"}
+          </h3>
         </div>
+        {editingUser ? (
+          <DashAvatar
+            name={editingName}
+            tone="person"
+            toneKey={editingUser.id}
+            size="md"
+            className="hidden sm:inline-flex"
+          />
+        ) : null}
       </div>
 
-      <section className="rounded-3xl border border-dash-line bg-dash-surface p-4 shadow-sm sm:p-5">
-        <h4 className="text-sm font-semibold text-dash-ink">
-          1. Datos personales
-        </h4>
-        <p className="mt-0.5 text-xs text-dash-muted">
+      <section className={FORM_SECTION_CLASS}>
+        <h4 className={FORM_SECTION_TITLE_CLASS}>1. Datos personales</h4>
+        <p className={FORM_SECTION_HINT_CLASS}>
           Con estos datos inicia sesión en el panel.
         </p>
         <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div>
-            <label className="mb-1.5 block text-sm font-medium text-dash-muted">
-              Nombre <span className="text-red-500">*</span>
-            </label>
+            <label className={FORM_LABEL_CLASS}>Nombre {required}</label>
             <input
               type="text"
               value={name}
@@ -368,9 +402,7 @@ export default function UserEditorForm({
             />
           </div>
           <div>
-            <label className="mb-1.5 block text-sm font-medium text-dash-muted">
-              Apellido <span className="text-red-500">*</span>
-            </label>
+            <label className={FORM_LABEL_CLASS}>Apellido {required}</label>
             <input
               type="text"
               value={lastName}
@@ -381,9 +413,7 @@ export default function UserEditorForm({
             />
           </div>
           <div className="sm:col-span-2">
-            <label className="mb-1.5 block text-sm font-medium text-dash-muted">
-              Correo <span className="text-red-500">*</span>
-            </label>
+            <label className={FORM_LABEL_CLASS}>Correo {required}</label>
             <input
               type="email"
               value={email}
@@ -394,8 +424,8 @@ export default function UserEditorForm({
             />
           </div>
           <div>
-            <label className="mb-1.5 block text-sm font-medium text-dash-muted">
-              Contraseña {!isEditMode && <span className="text-red-500">*</span>}
+            <label className={FORM_LABEL_CLASS}>
+              Contraseña {!isEditMode && required}
             </label>
             <input
               type="password"
@@ -411,9 +441,8 @@ export default function UserEditorForm({
             />
           </div>
           <div>
-            <label className="mb-1.5 block text-sm font-medium text-dash-muted">
-              Confirmar contraseña{" "}
-              {!isEditMode && <span className="text-red-500">*</span>}
+            <label className={FORM_LABEL_CLASS}>
+              Confirmar contraseña {!isEditMode && required}
             </label>
             <input
               type="password"
@@ -424,9 +453,7 @@ export default function UserEditorForm({
             />
           </div>
           <div>
-            <label className="mb-1.5 block text-sm font-medium text-dash-muted">
-              Teléfono <span className="text-red-500">*</span>
-            </label>
+            <label className={FORM_LABEL_CLASS}>Teléfono {required}</label>
             <input
               type="tel"
               value={phone}
@@ -438,8 +465,8 @@ export default function UserEditorForm({
             />
           </div>
           <div>
-            <label className="mb-1.5 block text-sm font-medium text-dash-muted">
-              Fecha de nacimiento <span className="text-red-500">*</span>
+            <label className={FORM_LABEL_CLASS}>
+              Fecha de nacimiento {required}
             </label>
             <input
               type="date"
@@ -452,37 +479,30 @@ export default function UserEditorForm({
         </div>
       </section>
 
-      <fieldset className="rounded-3xl border border-dash-line bg-dash-surface p-4 shadow-sm sm:p-5">
-        <legend className="px-1 text-sm font-semibold text-dash-ink">
+      <fieldset className={FORM_SECTION_CLASS}>
+        <legend className="sr-only">2. Roles</legend>
+        <h4 className={FORM_SECTION_TITLE_CLASS} aria-hidden="true">
           2. Roles
-        </legend>
-        <p className="mt-1 text-xs text-dash-muted">
+        </h4>
+        <p className={FORM_SECTION_HINT_CLASS}>
           Puedes combinar roles. Elige al menos uno.
         </p>
-        <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-3 sm:items-stretch">
+        <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-3 sm:items-stretch">
           {ASSIGNABLE_COMPANY_ROLES.map((role) => {
             const checked = selectedRoles.includes(role);
             const helpOpen = openRoleHelp === role;
             return (
-              <div
-                key={role}
-                className={cn(
-                  "flex h-full flex-col rounded-xl border px-3 py-3 transition-colors",
-                  checked
-                    ? "border-orange-500 bg-orange-500/10"
-                    : "border-dash-line",
-                  helpOpen && "ring-2 ring-orange-500/30",
-                )}
-              >
-                <div className="flex items-start gap-2">
-                  <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-2">
+              <div key={role} className={roleCardClass(checked, helpOpen)}>
+                <div className="flex items-center gap-2">
+                  <label className="flex min-h-9 min-w-0 flex-1 cursor-pointer items-center gap-2.5">
                     <input
                       type="checkbox"
                       checked={checked}
                       onChange={() => toggleRole(role)}
-                      className="size-4 shrink-0 rounded border-[#c0c0c0] text-orange-500 focus:ring-orange-500"
+                      className={CHECKBOX_CLASS}
                     />
-                    <span className="text-sm font-semibold text-dash-ink">
+                    <span aria-hidden="true" className={roleDotClass(role)} />
+                    <span className="min-w-0 text-sm font-semibold leading-tight text-dash-ink">
                       {ASSIGNABLE_ROLE_LABELS[role]}
                     </span>
                   </label>
@@ -494,17 +514,12 @@ export default function UserEditorForm({
                     onClick={() =>
                       setOpenRoleHelp((cur) => (cur === role ? null : role))
                     }
-                    className={cn(
-                      "inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg transition-colors",
-                      helpOpen
-                        ? "bg-orange-500/15 text-orange-600 dark:text-orange-400"
-                        : "text-dash-faint hover:bg-dash-hover hover:text-dash-ink",
-                    )}
+                    className={roleHelpButtonClass(helpOpen)}
                   >
                     <HugeiconsIcon icon={HelpCircleIcon} size={18} />
                   </button>
                 </div>
-                <p className="mt-1.5 flex-1 pl-6 text-xs leading-snug text-dash-muted">
+                <p className="mt-1 flex-1 pl-[26px] text-xs leading-snug text-dash-muted">
                   {ROLE_HINTS[role]}
                 </p>
               </div>
@@ -516,40 +531,36 @@ export default function UserEditorForm({
             id="role-help-panel"
             role="region"
             aria-live="polite"
-            className="mt-3 rounded-xl border border-orange-200/80 bg-[#fffaf5] px-3 py-3 dark:border-orange-900/40 dark:bg-orange-500/[0.07] sm:px-4"
+            className="mt-3 rounded-2xl border border-dash-line bg-dash-surface-2 px-3.5 py-3 sm:px-4"
           >
-            <div className="flex items-start justify-between gap-3">
-              <p className="text-xs font-semibold uppercase tracking-wide text-orange-700 dark:text-orange-300">
+            <div className="flex items-center justify-between gap-3">
+              <p className={cn(GROUP_TITLE_CLASS, "flex items-center gap-2")}>
+                <span aria-hidden="true" className={roleDotClass(openRoleHelp)} />
                 {ASSIGNABLE_ROLE_LABELS[openRoleHelp]}
               </p>
               <button
                 type="button"
                 onClick={() => setOpenRoleHelp(null)}
-                className="inline-flex min-h-9 shrink-0 items-center rounded-lg px-2 text-xs font-medium text-dash-muted hover:bg-dash-hover"
+                className={SMALL_GHOST_PILL_CLASS}
               >
                 Cerrar
               </button>
             </div>
-            <p className="mt-1.5 text-sm leading-relaxed text-dash-soft">
+            <p className="mt-2 text-sm leading-relaxed text-dash-soft">
               {ROLE_HELP[openRoleHelp]}
             </p>
           </div>
         )}
       </fieldset>
 
-      <fieldset
-        data-tour="usuarios-permissions"
-        className="rounded-3xl border border-dash-line bg-dash-surface p-4 shadow-sm sm:p-5"
-      >
+      <fieldset data-tour="usuarios-permissions" className={FORM_SECTION_CLASS}>
         <legend className="sr-only">Permisos por módulo</legend>
         <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-          <div>
-            <h4 className="text-sm font-semibold text-dash-ink">
-              3. Permisos por módulo
-            </h4>
-            <p className="mt-1 text-xs text-dash-muted">
+          <div className="min-w-0">
+            <h4 className={FORM_SECTION_TITLE_CLASS}>3. Permisos por módulo</h4>
+            <p className={FORM_SECTION_HINT_CLASS}>
               El plan de la suscripción sigue limitando módulos.{" "}
-              <span className="font-medium text-dash-ink dark:text-[#e0e0e0]">
+              <span className="font-k-mono font-medium tabular-nums text-dash-ink">
                 {selectedCount} seleccionados
               </span>
             </p>
@@ -561,13 +572,13 @@ export default function UserEditorForm({
                 allPermsSelected ? [] : [...ALL_PERMISSION_KEYS],
               )
             }
-            className="inline-flex min-h-9 shrink-0 items-center self-start rounded-lg border border-dash-line px-3 text-xs font-medium text-dash-ink dark:text-[#e0e0e0] hover:border-orange-500/50"
+            className={cn(SMALL_GHOST_PILL_CLASS, "self-start")}
           >
             {allPermsSelected ? "Quitar todos" : "Marcar todos"}
           </button>
         </div>
 
-        <div className="mt-4 space-y-2">
+        <div className="mt-4 grid grid-cols-1 items-start gap-2.5 lg:grid-cols-2">
           {PERMISSION_MODULES.map((mod) => {
             const keys = mod.permissions.map((p) => p.key);
             const checkedCount = keys.filter((k) =>
@@ -577,12 +588,9 @@ export default function UserEditorForm({
             const someChecked = checkedCount > 0 && !allChecked;
 
             return (
-              <div
-                key={mod.id}
-                className="rounded-xl border border-dash-line dark:border-[#2e2e2e] bg-dash-surface-2 dark:bg-[#181818] p-3"
-              >
+              <div key={mod.id} className={MODULE_CARD_CLASS}>
                 <div className="flex items-center gap-3">
-                  <label className="inline-flex min-h-10 cursor-pointer items-center gap-2">
+                  <label className="inline-flex min-h-10 min-w-0 cursor-pointer items-center gap-2.5">
                     <input
                       type="checkbox"
                       checked={allChecked}
@@ -592,14 +600,14 @@ export default function UserEditorForm({
                       onChange={(e) =>
                         toggleModuleAll(keys, e.target.checked)
                       }
-                      className="size-4 rounded border-[#c0c0c0] text-orange-500 focus:ring-orange-500"
+                      className={CHECKBOX_CLASS}
                       aria-label={`Todo el módulo ${mod.label}`}
                     />
-                    <span className="text-sm font-semibold text-dash-ink">
+                    <span className={cn(META_CLASS, "truncate text-dash-ink")}>
                       {mod.label}
                     </span>
                   </label>
-                  <span className="ml-auto rounded-full bg-white px-2 py-0.5 text-[11px] font-medium tabular-nums text-dash-muted dark:bg-[#2a2a2a]">
+                  <span className={cn(COUNT_CHIP_CLASS, "ml-auto")}>
                     {checkedCount}/{keys.length}
                   </span>
                 </div>
@@ -607,15 +615,10 @@ export default function UserEditorForm({
                   {mod.permissions.map((perm) => {
                     const on = selectedPermissions.includes(perm.key);
                     return (
-                      <li key={perm.key}>
+                      <li key={perm.key} className="min-w-0 max-w-full">
                         <label
                           title={perm.description}
-                          className={cn(
-                            "inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-colors",
-                            on
-                              ? "border-orange-500/60 bg-orange-500/15 text-orange-800 dark:text-orange-200"
-                              : "border-dash-line bg-dash-surface text-dash-muted",
-                          )}
+                          className={permissionChipClass(on)}
                         >
                           <input
                             type="checkbox"
@@ -623,13 +626,19 @@ export default function UserEditorForm({
                             onChange={() => togglePermission(perm.key)}
                             className="sr-only"
                           />
-                          <span
-                            className={cn(
-                              "size-1.5 rounded-full",
-                              on ? "bg-orange-500" : "bg-[#c0c0c0] dark:bg-[#555]",
-                            )}
-                            aria-hidden
-                          />
+                          {on ? (
+                            <HugeiconsIcon
+                              icon={Tick02Icon}
+                              size={13}
+                              strokeWidth={2.2}
+                              aria-hidden
+                            />
+                          ) : (
+                            <span
+                              className="size-1.5 rounded-full bg-dash-line-strong"
+                              aria-hidden
+                            />
+                          )}
                           {perm.label}
                         </label>
                       </li>
@@ -642,25 +651,28 @@ export default function UserEditorForm({
         </div>
       </fieldset>
 
-      <div className="sticky bottom-0 z-10 -mx-1 flex flex-col-reverse gap-2 border-t border-[#e0e0e0]/80 bg-[#f7f7f7]/90 px-1 py-3 backdrop-blur dark:border-[#2e2e2e]/80 dark:bg-[#121212]/90 sm:flex-row sm:justify-end sm:gap-3">
+      <div className={FORM_FOOTER_CLASS}>
         <button
           type="button"
           onClick={onCancel}
           disabled={submitting}
-          className="inline-flex min-h-11 items-center justify-center rounded-xl border border-dash-line px-4 py-2 text-sm font-medium text-dash-ink dark:text-[#e0e0e0] disabled:opacity-50"
+          className={cn(GHOST_PILL_CLASS, "h-11 px-5 text-sm")}
         >
           Cancelar
         </button>
         <button
           type="submit"
           disabled={submitting}
-          className="inline-flex min-h-11 items-center justify-center rounded-full dash-grad-accent px-5 py-2 text-sm font-semibold text-white hover:shadow-dash-accent-lift disabled:opacity-50 shadow-dash-accent"
+          className={cn(ACCENT_PILL_CLASS, "h-11 justify-between pr-1 pl-[18px] text-[0.95rem]")}
         >
           {submitting
             ? "Guardando…"
             : isEditMode
               ? "Guardar cambios"
               : "Crear usuario"}
+          <span aria-hidden="true" className={ACCENT_PILL_DOT_CLASS}>
+            <HugeiconsIcon icon={Tick02Icon} size={17} strokeWidth={2} />
+          </span>
         </button>
       </div>
     </form>

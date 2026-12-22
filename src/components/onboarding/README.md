@@ -41,5 +41,5 @@ El menú del panel lo pinta `AppShell` y declara las anclas en `DashboardSidebar
 
 `scripts/check-tours.mjs` acepta esas formas además de `data-tour="…"`. Los pasos del menú usan `side: "right"`.
 
-En teléfono el menú es un cajón cerrado. Sus anclas existen en el DOM, pero el tour solo resalta elementos visibles (`isShown`); si el ancla está oculta más de 600 ms, el paso se salta. El tour de bienvenida no arranca en Operaciones.
+En teléfono el menú es un cajón cerrado. Sus anclas existen en el DOM, pero el tour solo resalta elementos visibles (`isShown`); si el ancla está oculta más de 600 ms, el paso se salta. Un ancla puede repetirse (desde 2026-12-21, `panel-credits` está en el menú lateral en escritorio y en la barra superior en teléfono): el tour usa la que esté visible. El tour de bienvenida no arranca en Operaciones.
 

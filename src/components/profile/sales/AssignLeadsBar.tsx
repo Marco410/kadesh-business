@@ -7,8 +7,13 @@ import {
   ArrowDown01Icon,
   Cancel01Icon,
   Search01Icon,
-  UserAdd01Icon,
+  Tick02Icon,
 } from "@hugeicons/core-free-icons";
+import { cn } from "kadesh/utils/cn";
+
+/** Focus ring for controls sitting on the ink bar: the outline takes the on-ink color. */
+const ON_INK_FOCUS_CLASS =
+  "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dash-on-ink";
 import type { VendedorOption } from "./FiltersLeadsSection";
 
 function vendedorLabel(v: VendedorOption): string {
@@ -19,7 +24,7 @@ function VendedorInitials({ name, lastName }: { name: string; lastName: string |
   const label = `${name?.trim()?.[0] ?? ""}${lastName?.trim()?.[0] ?? ""}`.toUpperCase() || "?";
   return (
     <span
-      className="flex size-[22px] shrink-0 items-center justify-center rounded-full bg-orange-500/15 text-orange-700 dark:text-orange-300 text-[10px] font-semibold"
+      className="flex size-[22px] shrink-0 items-center justify-center rounded-full bg-dash-surface-2 text-[10px] font-bold text-dash-ink"
       aria-hidden="true"
     >
       {label}
@@ -92,7 +97,7 @@ function VendedorPicker({
   }, [open]);
 
   return (
-    <div ref={containerRef} className="relative min-w-[220px] w-full sm:w-72">
+    <div ref={containerRef} className="relative min-w-0">
       <button
         type="button"
         disabled={disabled}
@@ -100,26 +105,23 @@ function VendedorPicker({
         aria-expanded={open}
         aria-label="Elegir vendedor para asignar"
         onClick={() => setOpen((prev) => !prev)}
-        className="flex w-full items-center gap-2 rounded-lg border border-orange-200/70 dark:border-orange-800/50 bg-dash-surface px-3 py-2 text-sm text-left text-dash-ink hover:border-orange-400 dark:hover:border-orange-600 hover:shadow-sm hover:shadow-orange-500/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 disabled:opacity-50 disabled:cursor-not-allowed transition-[border-color,box-shadow] duration-150 ease-[cubic-bezier(0.2,0,0,1)]"
-      >
-        {selected ? (
-          <>
-            <VendedorInitials name={selected.name} lastName={selected.lastName} />
-            <span className="truncate flex-1 font-medium">{vendedorLabel(selected)}</span>
-          </>
-        ) : (
-          <span className="truncate flex-1 text-dash-faint dark:text-[#888]">
-            Elegir vendedor…
-          </span>
+        className={cn(
+          "inline-flex h-9 max-w-[13rem] items-center gap-1.5 rounded-full bg-[color-mix(in_srgb,var(--dash-on-ink)_12%,transparent)] px-3.5 text-sm font-medium text-dash-on-ink hover:bg-[color-mix(in_srgb,var(--dash-on-ink)_18%,transparent)] disabled:cursor-not-allowed disabled:opacity-50",
+          ON_INK_FOCUS_CLASS,
         )}
+      >
+        <span className="truncate">
+          {selected ? vendedorLabel(selected) : "Asignar a…"}
+        </span>
         <HugeiconsIcon
           icon={ArrowDown01Icon}
-          size={16}
-          className={`shrink-0 text-dash-muted transition-transform ${open ? "rotate-180" : ""}`}
+          size={15}
+          aria-hidden="true"
+          className={`shrink-0 transition-transform ${open ? "rotate-180" : ""}`}
         />
       </button>
       {open && (
-        <div className="clientes-pop-in absolute z-30 mt-1 w-full rounded-lg border border-orange-200/60 dark:border-orange-900/50 bg-dash-surface shadow-xl shadow-orange-500/10 overflow-hidden">
+        <div className="clientes-pop-in absolute top-full right-0 z-30 mt-2 w-[min(18rem,calc(100vw-2rem))] overflow-hidden rounded-2xl border border-dash-line bg-dash-surface text-dash-ink shadow-dash">
           <div className="relative border-b border-dash-line p-2">
             <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-dash-muted">
               <HugeiconsIcon icon={Search01Icon} size={16} />
@@ -150,14 +152,15 @@ function VendedorPicker({
                         onChange(v.id);
                         setOpen(false);
                       }}
-                      className={`flex w-full items-center gap-2 px-3 py-2 text-sm text-left hover:bg-orange-50 dark:hover:bg-orange-900/20 ${
-                        isSelected
-                          ? "bg-orange-100 dark:bg-orange-900/30 text-orange-800 dark:text-orange-200"
-                          : "text-dash-ink"
+                      className={`flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-dash-ink hover:bg-dash-hover ${
+                        isSelected ? "font-semibold" : ""
                       }`}
                     >
                       <VendedorInitials name={v.name} lastName={v.lastName} />
-                      <span className="truncate">{vendedorLabel(v)}</span>
+                      <span className="min-w-0 flex-1 truncate">{vendedorLabel(v)}</span>
+                      {isSelected ? (
+                        <HugeiconsIcon icon={Tick02Icon} size={15} aria-hidden="true" className="shrink-0" />
+                      ) : null}
                     </button>
                   </li>
                 );
@@ -193,70 +196,55 @@ export default function AssignLeadsBar({
   const hasSelection = selectedLeadCount > 0;
   const canSubmit = hasSelection && assignToVendedorId != null && !isAssigning;
 
+  // Contextual: the bar only exists while something is selected (the checkboxes are the entry point).
+  if (!hasSelection) return null;
+
   return (
     <div
-      className={`rounded-xl border px-4 py-3 transition-[background-color,border-color,box-shadow] duration-300 ease-[cubic-bezier(0.2,0,0,1)] ${
-        hasSelection
-          ? "border-orange-400/70 dark:border-orange-600/50 bg-orange-500/15 dark:bg-orange-500/20 shadow-sm shadow-orange-500/15"
-          : "border-orange-200/60 dark:border-orange-900/40 bg-gradient-to-r from-orange-500/[0.08] to-transparent dark:from-orange-500/10"
-      }`}
+      role="region"
+      aria-label="Clientes seleccionados"
+      className="flex flex-wrap items-center gap-2 rounded-2xl bg-dash-ink py-2 pr-2 pl-4 text-dash-on-ink sm:rounded-full"
     >
-      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-        <div className="flex items-start gap-3 min-w-0">
-          <span
-            className={`mt-0.5 inline-flex size-8 shrink-0 items-center justify-center rounded-lg transition-[transform,background-color,color] duration-200 ease-[cubic-bezier(0.2,0,0,1)] ${
-              hasSelection
-                ? "bg-orange-500 text-white scale-110 shadow-sm shadow-orange-500/40"
-                : "bg-orange-500/15 text-orange-700 dark:text-orange-300"
-            }`}
-            aria-hidden="true"
-          >
-            <HugeiconsIcon icon={UserAdd01Icon} size={16} />
-          </span>
-          <div className="min-w-0">
-            <p className="text-sm font-semibold text-dash-ink">
-              Asignar a un vendedor
-            </p>
-            <p className="text-xs text-dash-muted mt-0.5">
-              {hasSelection
-                ? `${selectedLeadCount} ${selectedLeadCount === 1 ? "cliente seleccionado" : "clientes seleccionados"}. Elige el vendedor y confirma.`
-                : "Marca clientes para asignarles dueño. Esto no filtra la lista."}
-            </p>
-          </div>
-        </div>
-        <div className="flex flex-col sm:flex-row sm:items-center gap-2 lg:shrink-0">
-          <VendedorPicker
-            vendedores={vendedores}
-            value={assignToVendedorId}
-            onChange={onAssignToVendedorChange}
-            disabled={isAssigning}
-          />
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={onAssign}
-              disabled={!canSubmit}
-              className="inline-flex flex-1 sm:flex-none items-center justify-center px-4 py-2 rounded-full text-sm font-semibold dash-grad-accent text-white hover:shadow-dash-accent-lift hover:-translate-y-px active:scale-[0.97] shadow-sm shadow-orange-500/25 disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:translate-y-0 disabled:hover:scale-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 transition-[transform,background-color,box-shadow] duration-150 ease-[cubic-bezier(0.2,0,0,1)] shadow-dash-accent"
-            >
-              {isAssigning
-                ? "Asignando…"
-                : selectedVendedor
-                  ? `Asignar${hasSelection ? ` ${selectedLeadCount}` : ""}`
-                  : "Asignar"}
-            </button>
-            {(hasSelection || assignToVendedorId) && (
-              <button
-                type="button"
-                onClick={onCancelAssign}
-                disabled={isAssigning}
-                className="clientes-pop-in inline-flex items-center justify-center gap-1 px-3 py-2 rounded-lg text-sm font-medium border border-dash-line text-dash-muted hover:bg-white dark:hover:bg-[#2a2a2a] active:scale-[0.97] disabled:opacity-50 transition-transform duration-150"
-              >
-                <HugeiconsIcon icon={Cancel01Icon} size={14} />
-                Cancelar
-              </button>
-            )}
-          </div>
-        </div>
+      <p className="font-k-display text-sm font-semibold tabular-nums sm:text-[0.95rem]">
+        {selectedLeadCount}{" "}
+        {selectedLeadCount === 1 ? "seleccionado" : "seleccionados"}
+      </p>
+      <span className="flex-1" />
+      <div className="flex items-center gap-1.5">
+        <VendedorPicker
+          vendedores={vendedores}
+          value={assignToVendedorId}
+          onChange={onAssignToVendedorChange}
+          disabled={isAssigning}
+        />
+        <button
+          type="button"
+          onClick={onAssign}
+          disabled={!canSubmit}
+          className={cn(
+            "inline-flex h-9 shrink-0 items-center justify-center rounded-full bg-[#f7945e] px-4 font-k-display text-sm font-semibold text-[#141414] transition-[background-color,transform] duration-150 hover:bg-[color-mix(in_srgb,#f7945e_88%,#fff)] active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-45",
+            ON_INK_FOCUS_CLASS,
+          )}
+        >
+          {isAssigning
+            ? "Asignando…"
+            : selectedVendedor
+              ? `Asignar${hasSelection ? ` ${selectedLeadCount}` : ""}`
+              : "Asignar"}
+        </button>
+        <button
+          type="button"
+          onClick={onCancelAssign}
+          disabled={isAssigning}
+          aria-label="Quitar selección"
+          title="Quitar selección"
+          className={cn(
+            "inline-grid size-9 shrink-0 place-items-center rounded-full hover:bg-[color-mix(in_srgb,var(--dash-on-ink)_12%,transparent)] disabled:opacity-50",
+            ON_INK_FOCUS_CLASS,
+          )}
+        >
+          <HugeiconsIcon icon={Cancel01Icon} size={16} aria-hidden="true" />
+        </button>
       </div>
     </div>
   );
