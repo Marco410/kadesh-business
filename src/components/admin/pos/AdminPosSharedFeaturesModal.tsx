@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import { CheckListIcon } from "@hugeicons/core-free-icons";
+import { ToneIcon } from "kadesh/components/app-shell";
 import { AdminButton, AdminModal } from "../ui";
 import PosFeatureListEditor from "./PosFeatureListEditor";
 import { cleanFeatures, ownFeatures, sameFeatures, type AdminPosPlan, type PosPlanFeature, type PosPlanUpdate } from "./plans";
@@ -41,7 +43,12 @@ function SharedFeaturesForm({
       open
       onClose={() => !saving && onClose()}
       ariaLabel="Lo que incluyen todos los planes"
-      title="Lo que incluyen todos"
+      title={
+        <span className="flex items-center gap-3">
+          <ToneIcon icon={CheckListIcon} tone="amber" />
+          <span className="font-k-display">Lo que incluyen todos</span>
+        </span>
+      }
       subtitle={`Se guarda en los ${plans.length} planes, visibles y apagados.`}
       size="lg"
       footer={
@@ -50,6 +57,7 @@ function SharedFeaturesForm({
             Cancelar
           </AdminButton>
           <AdminButton
+            variant="dark"
             disabled={saving || sameFeatures(next, shared)}
             onClick={() =>
               onSave(

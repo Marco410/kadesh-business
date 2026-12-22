@@ -3,7 +3,10 @@
 import { useState } from "react";
 import { useMutation, useQuery } from "@apollo/client";
 import { sileo } from "sileo";
-import { PackageIcon } from "@hugeicons/core-free-icons";
+import { HugeiconsIcon } from "@hugeicons/react";
+import { Alert02Icon, CheckListIcon, PackageIcon, Tick02Icon } from "@hugeicons/core-free-icons";
+import { TONE_FILL_CLASS } from "kadesh/components/app-shell";
+import { cn } from "kadesh/utils/cn";
 import { formatDateShort } from "kadesh/utils/format-date";
 import { adminErrorText } from "../errors";
 import {
@@ -17,6 +20,7 @@ import {
   formatPlanFrequency,
   surfaceClass,
 } from "../ui";
+import { LABEL_CLASS, MONO_META_CLASS, NAME_CLASS, hintClass, posPill } from "./posStyles";
 import AdminPosPlanEditor from "./AdminPosPlanEditor";
 import AdminPosSharedFeaturesModal from "./AdminPosSharedFeaturesModal";
 import {
@@ -108,7 +112,10 @@ export default function AdminPosPlansPanel() {
 
       {groups.map((group) => (
         <section key={group.value}>
-          <h3 className="mb-3 text-[17px] font-semibold tracking-[-0.02em] text-dash-ink">{group.title}</h3>
+          <h3 className={cn(LABEL_CLASS, "mb-3 flex items-center gap-2")}>
+            {group.title}
+            <span className="tabular-nums text-dash-faint">{group.plans.length}</span>
+          </h3>
           <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
             {group.plans.map((plan) => (
               <PlanCard key={plan.id} plan={plan} shared={shared} onEdit={() => setEditingId(plan.id)} />
@@ -121,6 +128,8 @@ export default function AdminPosPlansPanel() {
         <AdminSectionCard
           title="Lo que incluyen todos"
           description="Se muestra una sola vez, debajo de los planes."
+          icon={CheckListIcon}
+          tone="amber"
           action={
             <AdminButton variant="outline" size="sm" onClick={() => setEditingShared(true)}>
               Editar lista
@@ -128,14 +137,17 @@ export default function AdminPosPlansPanel() {
           }
         >
           {longest > POS_VISIBLE_FEATURES ? (
-            <p className="mb-4 rounded-2xl bg-amber-500/10 p-3 text-sm text-amber-900 dark:text-amber-200">
-              Cada plan muestra sus primeros {POS_VISIBLE_FEATURES} renglones, sumando los propios y estos. El más largo
-              tiene {longest}, así que los últimos de esta lista no se ven.
+            <p className={cn(hintClass("warning"), "mb-4")}>
+              <HugeiconsIcon icon={Alert02Icon} size={18} className="mt-0.5 shrink-0" aria-hidden />
+              <span>
+                Cada plan muestra sus primeros {POS_VISIBLE_FEATURES} renglones, sumando los propios y estos. El más largo
+                tiene {longest}, así que los últimos de esta lista no se ven.
+              </span>
             </p>
           ) : null}
           <ul className="grid gap-x-8 gap-y-2 text-sm text-dash-soft sm:grid-cols-2">
             {shared.map((item) => (
-              <li key={item.key}>{item.name}</li>
+              <FeatureItem key={item.key} name={item.name} />
             ))}
           </ul>
         </AdminSectionCard>
@@ -144,43 +156,61 @@ export default function AdminPosPlansPanel() {
   );
 }
 
+function FeatureItem({ name }: { name: string }) {
+  return (
+    <li className="flex items-start gap-2">
+      <HugeiconsIcon icon={Tick02Icon} size={16} className="mt-0.5 shrink-0 text-dash-ink" aria-hidden />
+      <span className="min-w-0">{name}</span>
+    </li>
+  );
+}
+
 function PlanCard({ plan, shared, onEdit }: { plan: AdminPosPlan; shared: PosPlanFeature[]; onEdit: () => void }) {
   const own = ownFeatures(plan, shared);
   return (
-    <article className={`${surfaceClass} flex flex-col gap-4 p-5`}>
-      <div>
+    <article className={cn(surfaceClass, "flex min-w-0 flex-col gap-4 p-5")}>
+      <div className="min-w-0">
         <div className="flex flex-wrap items-center gap-2">
-          <AdminStatusBadge label={plan.active ? "Visible" : "Apagado"} tone={plan.active ? "ok" : "neutral"} />
-          {plan.bestSeller ? <AdminStatusBadge label="El más elegido" tone="accent" /> : null}
+          <h4 className={cn(NAME_CLASS, "text-lg tracking-[-0.02em]")}>{plan.name ?? "Plan sin nombre"}</h4>
+          {plan.bestSeller ? <AdminStatusBadge label="El más elegido" className={posPill("orange")} /> : null}
+          <AdminStatusBadge label={plan.active ? "Visible" : "Apagado"} className={posPill(plan.active ? "green" : "gray")} />
         </div>
-        <h4 className="mt-3 font-semibold text-dash-ink">{plan.name ?? "Plan sin nombre"}</h4>
-        <p className="mt-1 text-2xl font-bold tabular-nums tracking-[-0.03em] text-dash-ink">
-          {formatMoney(plan.cost, plan.currency)}
-          <span className="ml-1 text-sm font-medium tracking-normal text-dash-muted">
-            {formatPlanFrequency(plan.frequency)}
+        <p className="mt-2 flex flex-wrap items-baseline gap-x-2 gap-y-1">
+          <span className="font-k-display text-[2rem] font-bold leading-none tracking-[-0.04em] tabular-nums text-dash-ink">
+            {formatMoney(plan.cost, plan.currency)}
           </span>
-          {plan.costOld ? (
-            <s className="ml-2 text-sm font-medium tracking-normal text-dash-faint">
-              {formatMoney(plan.costOld, plan.currency)}
-            </s>
-          ) : null}
+          <span className="font-k-mono text-[0.72rem] font-medium uppercase tracking-[0.06em] text-dash-muted">
+            {(plan.currency ?? "mxn").toUpperCase()} · {formatPlanFrequency(plan.frequency)}
+          </span>
         </p>
+        {plan.costOld ? (
+          <p className="mt-1 font-k-mono text-xs text-dash-faint line-through">{formatMoney(plan.costOld, plan.currency)}</p>
+        ) : null}
       </div>
       {own.length ? (
-        <ul className="flex flex-col gap-1 text-sm text-dash-soft">
+        <ul className="flex flex-col gap-1.5 border-t border-dash-line pt-4 text-sm text-dash-soft">
           {own.map((item) => (
-            <li key={item.key}>{item.name}</li>
+            <FeatureItem key={item.key} name={item.name} />
           ))}
         </ul>
       ) : null}
-      <div className="mt-auto flex flex-wrap items-center justify-between gap-3 border-t border-dash-line pt-4">
-        <p className="text-xs text-dash-muted">
-          <span className="block">Tamaño {POS_TIER_LABELS[planTier(plan)] ?? planTier(plan)}</span>
-          <span className={plan.stripePriceId ? "block" : "block font-medium text-amber-700 dark:text-amber-300"}>
-            {plan.stripePriceId ? "Ligado a Stripe" : "Sin precio de Stripe"}
-            {plan.updatedAt ? ` · Editado ${formatDateShort(plan.updatedAt, false)}` : ""}
+      <div className="mt-auto flex flex-wrap items-end justify-between gap-3 border-t border-dash-line pt-4">
+        <div className="flex min-w-0 flex-col gap-1.5 text-xs text-dash-muted">
+          <span className={MONO_META_CLASS}>Tamaño {POS_TIER_LABELS[planTier(plan)] ?? planTier(plan)}</span>
+          <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+            {plan.stripePriceId ? (
+              <span className="inline-flex items-center gap-1.5 font-medium text-dash-soft">
+                <span className={cn("size-2 rounded-full", TONE_FILL_CLASS.green)} aria-hidden />
+                Ligado a Stripe
+              </span>
+            ) : (
+              <AdminStatusBadge label="Sin precio de Stripe" className={posPill("amber")} />
+            )}
+            {plan.updatedAt ? (
+              <span className={MONO_META_CLASS}>Editado {formatDateShort(plan.updatedAt, false)}</span>
+            ) : null}
           </span>
-        </p>
+        </div>
         <AdminButton variant="outline" size="sm" onClick={onEdit}>
           Editar plan
         </AdminButton>

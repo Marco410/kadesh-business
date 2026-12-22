@@ -790,3 +790,35 @@ Solo presentación: mismas consultas, variables, `take`, número de peticiones y
 - `AdPreviewCard` no se toca: refleja el anuncio como sale en la web.
 - El editor de anuncio y la rejilla de fotos del editor de producto conservan su estructura v1 (solo colores, campos y botones).
 - El modal de confirmación compartido sigue igual.
+
+## Kadesh POS — Rediseño v2 (2026-12-22)
+
+Resumen, Negocios, Planes, Actividad y el panel de un negocio (`?tab=pos`, código en `pos/`) pasan al lenguaje v2 con la capa de color. **Solo presentación:** mismas consultas, variables, `take`, `fetchPolicy`, mutaciones, reglas de Stripe del editor de plan, rutas, eventos y textos. Se verificó con GraphQL simulado (todas las mutaciones bloqueadas y Stripe abortado; nada se guardó): cada vista, el panel del negocio, el editor de plan y la lista compartida hacen las mismas operaciones, una vez cada una, que antes del cambio; sin scroll horizontal de página a 1440 ni a 390.
+
+**Por qué.** Estas vistas seguían en v1: KPIs sueltos, filas con un cuadro gris de caja registradora, hover y enlaces naranjas, píldora «En prueba» en naranja (el tono `accent`), casilla naranja en el editor, «Guardar plan» / «Guardar en todos» en el naranja fuerte (en Operaciones el «Nuevo» de la barra superior ya es el naranja de la pantalla) y el aviso de renglones en una caja ámbar hecha a mano.
+
+### Colores
+
+Kadesh POS **no tiene acento de producto** todavía (DESIGN.md lo deja «por definir»), así que no se inventó: el color solo significa algo y las secciones usan los tonos del menú (Resumen gris, Negocios verde, Planes ámbar, Actividad azul). Fuente única: `pos/posStyles.ts`.
+
+- **Estado vigente** (`POS_STATUS_TONE`, sobre `effectivePosStatus`): Activo **verde**, En prueba **azul** (también quien eligió plan en la prueba y aún no paga), Pago pendiente **ámbar**, Solo lectura **rojo** (no puede vender: prueba o gracia vencidas, o pausado a mano), Cancelado **gris** (cerrado, igual que `cancelled` en Empresas), desconocido gris. Antes: prueba naranja tenue, solo lectura rojo, cancelado gris. Mismo color en la píldora, el punto del filtro, la cifra del Resumen y la barra «Por estado». `POS_APP_STATUS_TONE` de `pos/constants.ts` se quitó (ya no lo usaba nadie).
+- **Familia de un movimiento** (`POS_ACTIVITY_STYLE`, punto en el filtro de Actividad y cuadros del panel del negocio): accesos **verde azulado**, efectivo y turnos **ámbar**, ventas **verde**, catálogo **violeta**, clientes **azul**, ajustes **gris** (los mismos significados que Operaciones → Actividad donde coinciden).
+- **Planes:** Visible verde, Apagado gris, «El más elegido» naranja tenue, «Sin precio de Stripe» ámbar, «Ligado a Stripe» con punto verde (igual que el catálogo de Negocios).
+- Montos negativos de la bitácora (salidas de efectivo, cancelaciones) en rojo; el resto en tinta.
+
+### Cómo se ve ahora
+
+- **Resumen:** tira de 5 celdas que abren la lista filtrada (Negocios con POS como cifra que manda, Activos, En prueba, Pago pendiente, Solo lectura) con cuadro de 26 px del color del estado. Nueva tarjeta **Por estado**: barra apilada plana y leyenda con cifra y porcentaje, hecha con los conteos que ya traía la consulta (no hay petición nueva). Ventas cobradas (verde) y Dispositivos en uso (verde azulado) en una tira aparte. «Pruebas por vencer» (azul) y «Pago pendiente» (ámbar) con cuadro de 22 px; sus filas van a todo lo ancho de la tarjeta con línea fina; si están vacías, palomita verde.
+- **Filas de negocio** (Resumen y Negocios): avatar de iniciales con tono estable por empresa (`DashAvatar tone="person"`), nombre en Inter Tight, píldora de estado, plan y vigencia, «Activó Kadesh POS…» en mono y flecha a la derecha desde `sm`. Hover neutro y anillo de foco v2 (antes naranja).
+- **Negocios:** filtro de estado con punto de color y la cuenta aparte; lista en una tarjeta de 20 px con líneas finas.
+- **Panel del negocio** (`AdminDrawer`): avatar junto al nombre. Estado con cuadro del color del estado; Vigencia / Activó / Quién paga en una rejilla con líneas y etiquetas mono (correo y fecha en mono). Acceso: etiquetas mono, «+N días» con borde, fecha en mono, «Guardar fecha» en tinta; «Activar sin cobro» y «Pausar ventas» con borde, **«Cancelar acceso» con borde y texto rojo** (`danger-outline`, antes texto rojo sin borde). La confirmación de pausar o cancelar va en tinte rojo con el botón rojo sólido; la de activar en surface-2 con el botón en tinta. Con suscripción en Stripe, el aviso va en una franja gris con ícono de información. Uso: tira de 8 cifras (2 columnas) con los tonos de familia: ventas y última venta verde, productos violeta, clientes azul, sucursales gris, cajas ámbar, personal y dispositivos verde azulado. Actividad reciente con cuadro azul.
+- **Planes:** grupos con título mono y cuántos hay. Tarjetas como el catálogo de Negocios: nombre en Inter Tight, precio a 2 rem, moneda y periodo en mono, precio tachado en mono, renglones propios con palomita de tinta, tamaño y fecha en mono. «Lo que incluyen todos» con cuadro ámbar y el aviso de renglones en tinte ámbar con ícono.
+- **Editor de plan** (`AdminModal`, sin cambiar cómo se hidrata): cuadro ámbar junto al nombre, línea de precio y negocios en mono. Bloques con título mono y cuadro de 22 px (Nombre y visibilidad verde, Precio verde, Qué lo distingue ámbar, como el editor de Planes). Visible / «El más elegido» como tarjetas que se marcan en tinta (casilla en tinta, antes naranja); ID del precio en mono, montos en Inter Tight; error en rojo del tinte. **«Guardar plan» / «Verificar y guardar» en tinta.** La revisión con Stripe es el diálogo compartido (`AdminStripeCheckDialog`), ya en v2.
+- **Lo que incluyen todos** (modal): cuadro ámbar en el título y «Guardar en todos» en tinta. Los renglones llevan su número en mono.
+- **Actividad:** filtro con punto de la familia; lista en una tarjeta con líneas: avatar del negocio, el movimiento, nombre del negocio en tinta (subrayado al pasar, antes naranja), quién lo hizo y la hora en mono; monto en Inter Tight.
+
+### Lo que queda
+
+- **Las filas de la bitácora no traen su familia** (`category` no está en `ADMIN_POS_ACTIVITY_QUERY` ni en la del negocio), así que cada fila no lleva el cuadro de su familia: solo el filtro tiene el punto. Pedir `category` cambia la consulta; se deja para cuando se toque kadesh-back/front juntos.
+- «Por estado» no incluye a los cancelados: el Resumen no los cuenta (no se agregó el conteo para no cambiar la consulta).
+- POS sigue sin acento de producto; cuando se defina, el cuadro de las secciones y el producto en Actividad (`ACTIVITY_APP_TONE`) lo pueden tomar.

@@ -12,11 +12,11 @@ import {
   AdminLoadingRows,
   AdminPagination,
   AdminSearchInput,
-  surfaceClass,
 } from "../ui";
 import AdminPosBusinessDrawer from "./AdminPosBusinessDrawer";
 import PosActivityList from "./PosActivityList";
-import { POS_ACTIVITY_FILTERS, POS_BUSINESS_PARAM, POS_PAGE_SIZE, type PosActivityFilter } from "./constants";
+import { POS_BUSINESS_PARAM, POS_PAGE_SIZE, type PosActivityFilter } from "./constants";
+import { LIST_CLASS, POS_ACTIVITY_FILTER_OPTIONS } from "./posStyles";
 import { ADMIN_POS_ACTIVITY_QUERY, type AdminPosActivityResponse } from "./queries";
 
 /** Kadesh POS → Actividad: la bitácora de las cajas de todos los negocios (se guarda 180 días). */
@@ -62,7 +62,7 @@ export default function AdminPosActivityPanel() {
         />
         <AdminFilterChips
           label="Tipo"
-          options={[...POS_ACTIVITY_FILTERS]}
+          options={POS_ACTIVITY_FILTER_OPTIONS}
           value={category}
           onChange={(value) => {
             setCategory(value);
@@ -82,8 +82,10 @@ export default function AdminPosActivityPanel() {
           description="No hay movimientos con estos filtros. La bitácora guarda los últimos 180 días."
         />
       ) : (
-        <div className={`${surfaceClass} px-4 py-1 sm:px-5`}>
-          <PosActivityList rows={rows} onOpenBusiness={(id) => setParams({ [POS_BUSINESS_PARAM]: id })} />
+        <div className={LIST_CLASS}>
+          <div className="px-4 py-1 sm:px-5">
+            <PosActivityList rows={rows} onOpenBusiness={(id) => setParams({ [POS_BUSINESS_PARAM]: id })} />
+          </div>
         </div>
       )}
 

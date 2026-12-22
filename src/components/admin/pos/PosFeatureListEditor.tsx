@@ -26,6 +26,9 @@ export default function PosFeatureListEditor({
       <ul className="flex flex-col gap-2">
         {items.map((item, index) => (
           <li key={item.key} className="flex items-center gap-1">
+            <span aria-hidden className="w-6 shrink-0 font-k-mono text-[0.72rem] tabular-nums text-dash-faint">
+              {String(index + 1).padStart(2, "0")}
+            </span>
             <input
               type="text"
               aria-label={`Renglón ${index + 1}`}
