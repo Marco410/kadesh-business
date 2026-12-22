@@ -2,7 +2,10 @@
 
 import { useState, type FormEvent } from "react";
 import { useMutation, useQuery } from "@apollo/client";
-import { PlusSignIcon } from "@hugeicons/core-free-icons";
+import { HugeiconsIcon } from "@hugeicons/react";
+import { PlusSignIcon, Upload01Icon } from "@hugeicons/core-free-icons";
+import { TONE_TILE_CLASS } from "kadesh/components/app-shell/tones";
+import { StoreThumb } from "./StoreChips";
 import { sileo } from "sileo";
 import { imageFileError } from "../blog-image";
 import { adminErrorText } from "../errors";
@@ -188,7 +191,7 @@ export default function AdminStoreTaxonomyPanel({ kind }: { kind: Kind }) {
 
   return (
     <div className="flex flex-col gap-4">
-      <AdminButton icon={PlusSignIcon} onClick={() => setDraft(EMPTY_DRAFT)} className="self-start">
+      <AdminButton variant="dark" icon={PlusSignIcon} onClick={() => setDraft(EMPTY_DRAFT)} className="self-start">
         {copy.add}
       </AdminButton>
 
@@ -248,7 +251,8 @@ export default function AdminStoreTaxonomyPanel({ kind }: { kind: Kind }) {
             ) : null}
             <div>
               <span className={adminLabelClass}>{copy.imageLabel}</span>
-              <label className="inline-flex h-11 max-w-full cursor-pointer items-center truncate rounded-full border border-dash-line px-4 text-sm font-semibold text-dash-ink">
+              <label className="inline-flex h-11 max-w-full cursor-pointer items-center gap-2 truncate rounded-full border-[1.5px] border-dash-line-strong bg-dash-surface px-4 font-k-display text-sm font-semibold text-dash-ink transition-colors hover:border-dash-ink">
+                <HugeiconsIcon icon={Upload01Icon} size={16} aria-hidden />
                 {draft.file ? draft.file.name : "Elegir imagen"}
                 <input
                   type="file"
@@ -263,7 +267,7 @@ export default function AdminStoreTaxonomyPanel({ kind }: { kind: Kind }) {
                 type="checkbox"
                 checked={draft.isActive}
                 onChange={(event) => setDraft({ ...draft, isActive: event.target.checked })}
-                className="size-4 accent-orange-500"
+                className="size-4 accent-[var(--dash-ink)]"
               />
               Visible en la tienda
             </label>
@@ -271,7 +275,7 @@ export default function AdminStoreTaxonomyPanel({ kind }: { kind: Kind }) {
               <AdminButton variant="ghost" onClick={() => setDraft(null)} disabled={saving}>
                 Cancelar
               </AdminButton>
-              <AdminButton type="submit" disabled={saving}>
+              <AdminButton type="submit" variant="dark" disabled={saving}>
                 {saving ? "Guardando…" : "Guardar"}
               </AdminButton>
             </div>
@@ -288,25 +292,19 @@ export default function AdminStoreTaxonomyPanel({ kind }: { kind: Kind }) {
       ) : (
         <ul className={`${surfaceClass} divide-y divide-dash-line`}>
           {ordered.map((row) => (
-            <li key={row.id} className={`flex items-center gap-3 p-4 ${row.parentId ? "pl-8 sm:pl-12" : ""}`}>
-              {row.imageUrl ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={row.imageUrl} alt="" className="size-12 shrink-0 rounded-xl object-cover" loading="lazy" />
-              ) : (
-                <span className="size-12 shrink-0 rounded-xl bg-dash-surface-2" />
-              )}
+            <li key={row.id} className={`flex items-center gap-3 px-4 py-3 sm:px-5 ${row.parentId ? "pl-8 sm:pl-14" : ""}`}>
+              {row.parentId ? <span aria-hidden className="-ml-3 h-px w-3 shrink-0 bg-dash-line-strong" /> : null}
+              <StoreThumb url={row.imageUrl} size={44} />
               <div className="min-w-0 flex-1">
                 <p className="flex flex-wrap items-center gap-2">
-                  <span className="truncate font-semibold text-dash-ink">{row.name}</span>
-                  {!row.isActive ? (
-                    <AdminStatusBadge label="Oculta" className="bg-dash-surface-2 text-dash-soft" />
-                  ) : null}
+                  <span className="truncate font-k-display font-semibold tracking-[-0.01em] text-dash-ink">{row.name}</span>
+                  {!row.isActive ? <AdminStatusBadge label="Oculta" className={TONE_TILE_CLASS.gray} /> : null}
                 </p>
-                <p className="mt-0.5 truncate text-xs text-dash-faint">
+                <p className="mt-0.5 truncate font-k-mono text-[0.72rem] text-dash-muted">
                   {row.parentName ? `En ${row.parentName} · ` : ""}/{row.slug ?? "—"}
                 </p>
               </div>
-              <AdminButton variant="ghost" size="sm" onClick={() => startEdit(row)}>
+              <AdminButton variant="outline" size="sm" onClick={() => startEdit(row)}>
                 Editar
               </AdminButton>
             </li>

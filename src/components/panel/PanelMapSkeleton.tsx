@@ -1,85 +1,95 @@
 "use client";
 
+import type { CSSProperties } from "react";
 import { cn } from "kadesh/utils/cn";
 import { useFitLeadMapStage } from "kadesh/components/profile/sales/obtener-clientes/useFitLeadMapStage";
 
-const boneClass =
-  "motion-safe:animate-pulse rounded-md bg-dash-surface-2";
+const boneClass = "dash-shimmer rounded-md";
 
-function Bone({ className }: { className?: string }) {
-  return <div className={cn(boneClass, className)} />;
+function Bone({ className, style }: { className?: string; style?: CSSProperties }) {
+  return <div className={cn(boneClass, className)} style={style} />;
 }
 
-/** Esqueleto de Extracción: la isla de búsqueda, el mapa y el panel de categorías. */
+/**
+ * Esqueleto de Extracción (brand v2): el encabezado, la tarjeta del mapa con la isla de búsqueda,
+ * los controles y el panel de categorías. Brillo neutro, sin naranja.
+ */
 export default function PanelMapSkeleton() {
   const setStage = useFitLeadMapStage();
 
   return (
-    <div
-      ref={setStage}
-      className="relative -mx-4 -mt-5 h-[calc(100dvh-4.1rem)] overflow-hidden bg-[#e8eef4] dark:bg-[#1e2a3a] sm:-mx-6 lg:mx-0 lg:mt-0 lg:h-[calc(100dvh-7.25rem)] lg:rounded-3xl lg:border lg:border-dash-line"
-      role="status"
-      aria-busy="true"
-      aria-live="polite"
-    >
+    <div className="space-y-5 sm:space-y-6" role="status" aria-busy="true" aria-live="polite">
       <span className="sr-only">Cargando mapa</span>
-      <div
-        className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(247,148,94,0.16),transparent_58%)] dark:bg-[radial-gradient(ellipse_at_center,rgba(224,124,58,0.14),transparent_55%)]"
-        aria-hidden
-      />
+
+      <div aria-hidden>
+        <div className="flex items-center gap-3 sm:gap-3.5">
+          <Bone className="size-10 rounded-[13px] sm:size-12 sm:rounded-[15px]" />
+          <Bone className="h-9 w-56 rounded-xl sm:h-11 sm:w-72" />
+        </div>
+        <Bone className="mt-3 h-3 w-52" />
+      </div>
 
       <div
-        className="pointer-events-none absolute top-1/2 left-1/2 flex size-36 -translate-x-1/2 -translate-y-1/2 items-center justify-center"
+        ref={setStage}
+        className="relative h-[calc(100dvh-12rem)] min-h-[44rem] pb-4 sm:min-h-[30rem] sm:pb-6"
         aria-hidden
       >
-        <span className="absolute size-32 rounded-full border-2 border-dashed border-[#e07c3a]/45" />
-        <span className="absolute size-16 rounded-full border border-dashed border-[#f7945e]/70" />
-        <span className="size-3 rounded-full bg-orange-500 shadow-md" />
-      </div>
+        <div className="relative h-full overflow-hidden rounded-[20px] border border-dash-line bg-dash-surface-2 shadow-dash">
+          <div className="pointer-events-none absolute top-1/2 left-1/2 flex size-36 -translate-x-1/2 -translate-y-1/2 items-center justify-center">
+            <span className="absolute size-32 rounded-full border-2 border-dashed border-dash-line-strong" />
+            <span className="absolute size-16 rounded-full border border-dashed border-dash-line-strong" />
+            <span className="size-3 rounded-full bg-dash-ink/70" />
+          </div>
 
-      <div className="absolute inset-x-0 top-0 z-10 px-4 pt-4 sm:pt-6">
-        <div className="mx-auto flex w-full max-w-6xl flex-col gap-2 rounded-2xl border border-dash-line bg-white/95 p-2 shadow-sm sm:flex-row sm:items-center dark:bg-[#1e1e1e]/95">
-          <div className="flex gap-1 rounded-xl bg-dash-surface-2 p-1 dark:bg-[#121212]">
-            <Bone className="h-9 w-28 rounded-lg" />
-            <Bone className="h-9 w-16 rounded-lg" />
+          <div className="absolute inset-x-0 top-0 z-10 px-2.5 pt-2.5 sm:px-4 sm:pt-4">
+            <div className="mx-auto flex w-full max-w-6xl flex-col gap-2 rounded-[18px] border border-dash-line bg-dash-surface p-2 shadow-dash xl:flex-row xl:items-center">
+              <div className="flex flex-col gap-2 sm:flex-row">
+                <div className="flex gap-1 rounded-full bg-dash-surface-2 p-1">
+                  <Bone className="h-9 flex-1 rounded-full sm:w-32" />
+                  <Bone className="h-9 flex-1 rounded-full sm:w-24" />
+                </div>
+                <div className="flex gap-1 rounded-full bg-dash-surface-2 p-1">
+                  <Bone className="h-9 flex-1 rounded-full sm:w-24" />
+                  <Bone className="h-9 flex-1 rounded-full sm:w-32" />
+                </div>
+              </div>
+              <div className="flex min-w-0 flex-1 flex-col gap-2 sm:flex-row">
+                <Bone className="h-11 min-w-0 flex-1 rounded-full" />
+                <div className="flex gap-2">
+                  <Bone className="h-11 w-24 rounded-full" />
+                  <Bone className="size-11 rounded-full" />
+                  <Bone className="h-11 flex-1 rounded-full sm:w-40 sm:flex-none" />
+                </div>
+              </div>
+            </div>
           </div>
-          <div className="flex gap-1 rounded-xl bg-dash-surface-2 p-1 dark:bg-[#121212]">
-            <Bone className="h-9 w-24 rounded-lg" />
-            <Bone className="h-9 w-28 rounded-lg" />
-          </div>
-          <Bone className="h-11 min-w-0 flex-1 rounded-xl" />
-          <Bone className="h-11 w-full rounded-xl sm:w-24" />
-          <Bone className="h-11 w-full rounded-xl bg-orange-200 sm:w-36 dark:bg-orange-500/30" />
-        </div>
-      </div>
 
-      <div className="absolute right-4 bottom-28 z-10 flex flex-col gap-2 sm:top-1/2 sm:bottom-auto sm:-translate-y-1/2">
-        <Bone className="size-11 rounded-full" />
-        <Bone className="size-11 rounded-full" />
-      </div>
+          <div className="absolute right-3 bottom-28 z-10 flex flex-col items-center gap-2 sm:top-1/2 sm:right-4 sm:bottom-auto sm:-translate-y-1/2">
+            <div className="flex h-[89px] w-11 flex-col rounded-full border border-dash-line bg-dash-surface shadow-dash" />
+            <div className="size-11 rounded-full border border-dash-line bg-dash-surface shadow-dash" />
+            <div className="size-11 rounded-full border border-dash-line bg-dash-surface shadow-dash" />
+          </div>
 
-      <div className="absolute bottom-4 left-4 z-10 w-[min(17.5rem,calc(100%-5.5rem))] overflow-hidden rounded-2xl border border-black/8 bg-white/92 shadow-sm sm:bottom-6 sm:left-6 dark:border-white/10 dark:bg-[#171717]/92">
-        <div className="flex items-center justify-between px-3 pt-3 pb-2">
-          <Bone className="h-3 w-16" />
-          <Bone className="h-3 w-14" />
-        </div>
-        <div className="space-y-1 px-2 pb-2">
-          <div className="flex h-11 items-center gap-2.5 rounded-xl px-2">
-            <Bone className="size-2.5 shrink-0 rounded-full bg-orange-400" />
-            <Bone className="h-3 w-20" />
-            <Bone className="ml-auto h-3 w-5" />
-            <Bone className="h-6 w-11 shrink-0 rounded-full bg-orange-300 dark:bg-orange-500/40" />
+          <div className="absolute bottom-3 left-3 z-10 w-[min(17.5rem,calc(100%-5rem))] overflow-hidden rounded-[18px] border border-dash-line bg-dash-surface shadow-dash sm:bottom-4 sm:left-4">
+            <div className="flex items-center justify-between px-3.5 pt-3.5 pb-2">
+              <Bone className="h-3 w-16" />
+              <Bone className="h-3 w-14" />
+            </div>
+            <div className="space-y-1 px-2 pb-2">
+              {[20, 16, 24].map((width) => (
+                <div key={width} className="flex h-11 items-center gap-2.5 rounded-xl px-2">
+                  <Bone className="size-2.5 shrink-0 rounded-full" />
+                  <Bone className="h-3" style={{ width: `${width * 4}px` }} />
+                  <Bone className="ml-auto h-3 w-5" />
+                  <Bone className="h-6 w-11 shrink-0 rounded-full" />
+                </div>
+              ))}
+            </div>
+            <div className="grid h-11 grid-cols-2 border-t border-dash-line">
+              <Bone className="m-auto h-3 w-16" />
+              <Bone className="m-auto h-3 w-14" />
+            </div>
           </div>
-          <div className="flex h-11 items-center gap-2.5 rounded-xl px-2">
-            <Bone className="size-2.5 shrink-0 rounded-full bg-sky-400" />
-            <Bone className="h-3 w-16" />
-            <Bone className="ml-auto h-3 w-5" />
-            <Bone className="h-6 w-11 shrink-0 rounded-full" />
-          </div>
-        </div>
-        <div className="grid h-11 grid-cols-2 border-t border-black/6 dark:border-white/8">
-          <Bone className="m-auto h-3 w-16" />
-          <Bone className="m-auto h-3 w-14" />
         </div>
       </div>
     </div>

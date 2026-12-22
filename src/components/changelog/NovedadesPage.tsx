@@ -1,12 +1,22 @@
 "use client";
 
 import { useCallback, useState } from "react";
-import Link from "next/link";
 import { useQuery } from "@apollo/client";
-import { motion } from "framer-motion";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { Loading03Icon } from "@hugeicons/core-free-icons";
-import { Footer, Navigation } from "kadesh/components/layout";
+import { Alert02Icon, Loading03Icon } from "@hugeicons/core-free-icons";
+import {
+  Accent,
+  BrandScope,
+  Container,
+  DISPLAY_CLASS,
+  FaqAccordion,
+  LEAD_CLASS,
+  MonoMeta,
+  PillButton,
+  Section,
+  SectionHeading,
+} from "kadesh/components/brand";
+import { BrandNavigation, Footer } from "kadesh/components/layout";
 import { Routes } from "kadesh/core/routes";
 import ChangelogTimeline from "./ChangelogTimeline";
 import ChangelogEmptyState from "./ChangelogEmptyState";
@@ -19,12 +29,10 @@ import type {
 } from "./types";
 import { NOVEDADES_FAQ } from "./novedades-seo";
 
-const fadeInUp = {
-  initial: { opacity: 0, y: 24 },
-  animate: { opacity: 1, y: 0 },
-  transition: { duration: 0.5 },
-};
-
+/**
+ * /novedades on brand v2 (read mode): title on the canvas, the release list in a reading column
+ * (version and date on the left from `md`, notes on the right), FAQ and a quiet CTA strip.
+ */
 export default function NovedadesPage() {
   const [loadedCount, setLoadedCount] = useState(CHANGELOG_PAGE_SIZE);
 
@@ -61,135 +69,114 @@ export default function NovedadesPage() {
   const showEmpty = !isInitialLoading && !error && releases.length === 0;
 
   return (
-    <>
-      <main className="min-h-screen bg-dash-surface-2 dark:bg-[#0a0a0a]">
-        <Navigation />
+    <BrandScope product="negocios" className="min-h-screen">
+      <BrandNavigation />
 
-        <header className="relative w-full overflow-hidden bg-gradient-to-br from-orange-500 via-orange-400 to-orange-600 dark:from-[#121212] dark:via-[#1a1a1a] dark:to-[#121212]">
-          <div className="pointer-events-none absolute inset-0 overflow-hidden">
-            <div className="absolute top-1/4 -left-20 h-72 w-72 rounded-full bg-orange-400/20 blur-3xl" />
-            <div className="absolute bottom-1/4 -right-20 h-96 w-96 rounded-full bg-orange-600/15 blur-3xl" />
-          </div>
-          <div className="relative mx-auto max-w-3xl px-4 py-16 sm:px-6 sm:py-20 lg:px-8">
-            <motion.div {...fadeInUp}>
-              <p className="mb-3 text-sm font-semibold uppercase tracking-wide text-orange-100 dark:text-orange-300/90">
-                Actualizaciones del producto
-              </p>
-              <h1 className="text-4xl font-black leading-tight text-white sm:text-5xl">
-                Novedades de KADESH Negocios
+      <main>
+        <header className="pb-6 pt-28 lg:pb-10 lg:pt-36">
+          <Container>
+            <div className="max-w-4xl">
+              <h1 className={`${DISPLAY_CLASS} text-k-ink`}>
+                <Accent>Novedades</Accent> de KADESH Negocios
               </h1>
-              <p className="mt-4 text-lg leading-relaxed text-orange-50">
+              <p className={`${LEAD_CLASS} mt-5.5`}>
                 Consulta las versiones publicadas, mejoras en prospección B2B,
                 CRM, cotizaciones y el resto de la plataforma SaaS.
               </p>
-            </motion.div>
-          </div>
+            </div>
+          </Container>
         </header>
 
-        <section
-          aria-labelledby="changelog-heading"
-          className="mx-auto max-w-3xl px-4 py-12 sm:px-6 sm:py-16 lg:px-8"
-        >
-          <h2 id="changelog-heading" className="sr-only">
-            Historial de versiones
-          </h2>
+        <section aria-labelledby="changelog-heading" className="pb-16 pt-6 lg:pb-24">
+          <Container>
+            <h2 id="changelog-heading" className="sr-only">
+              Historial de versiones
+            </h2>
 
-          {error && (
-            <div
-              role="alert"
-              className="rounded-2xl border border-red-200 bg-red-50 px-6 py-5 text-sm text-red-800 dark:border-red-900/50 dark:bg-red-950/40 dark:text-red-200"
-            >
-              No pudimos cargar las novedades. Intenta de nuevo en unos
-              momentos.
-            </div>
-          )}
-
-          {isInitialLoading && <ChangelogLoadingSkeleton />}
-
-          {showEmpty && <ChangelogEmptyState />}
-
-          {!isInitialLoading && releases.length > 0 && (
-            <>
-              <p className="mb-8 text-sm text-dash-muted">
-                {totalCount === 1
-                  ? "1 versión publicada"
-                  : `${totalCount} versiones publicadas`}
-              </p>
-              <ChangelogTimeline releases={releases} />
-
-              {hasMore && (
-                <div className="mt-10 flex justify-center">
-                  <button
-                    type="button"
-                    onClick={() => void handleLoadMore()}
-                    disabled={loadingMore}
-                    className="inline-flex min-w-[200px] items-center justify-center gap-2 rounded-full dash-grad-accent px-6 py-3 text-sm font-semibold text-white shadow-md transition-colors hover:shadow-dash-accent-lift disabled:cursor-not-allowed disabled:opacity-70 shadow-dash-accent"
-                  >
-                    {loadingMore ? (
-                      <>
-                        <HugeiconsIcon
-                          icon={Loading03Icon}
-                          size={18}
-                          className="animate-spin"
-                        />
-                        Cargando…
-                      </>
-                    ) : (
-                      `Cargar más versiones (${releases.length} de ${totalCount})`
-                    )}
-                  </button>
+            <div className="max-w-[60rem]">
+              {error && (
+                <div
+                  role="alert"
+                  className="flex items-start gap-3.5 rounded-k-card border border-k-line bg-k-surface px-5 py-5 sm:px-6"
+                >
+                  <span className="grid size-10 shrink-0 place-items-center rounded-full bg-[#fdecea] text-[#b42318] dark:bg-[#2a1412] dark:text-[#ff8a7a]">
+                    <HugeiconsIcon icon={Alert02Icon} size={18} strokeWidth={1.8} aria-hidden="true" />
+                  </span>
+                  <p className="pt-2 leading-relaxed text-k-ink-body">
+                    No pudimos cargar las novedades. Intenta de nuevo en unos
+                    momentos.
+                  </p>
                 </div>
               )}
-            </>
-          )}
+
+              {isInitialLoading && <ChangelogLoadingSkeleton />}
+
+              {showEmpty && <ChangelogEmptyState />}
+
+              {!isInitialLoading && releases.length > 0 && (
+                <>
+                  <MonoMeta className="mb-4 border-b border-k-line pb-4">
+                    {totalCount === 1
+                      ? "1 versión publicada"
+                      : `${totalCount} versiones publicadas`}
+                  </MonoMeta>
+                  <ChangelogTimeline releases={releases} />
+
+                  {hasMore && (
+                    <div className="mt-10 flex justify-center">
+                      <PillButton
+                        variant="ghost"
+                        arrow={false}
+                        fullWidthOnPhone
+                        disabled={loadingMore}
+                        onClick={() => void handleLoadMore()}
+                      >
+                        {loadingMore ? (
+                          <span className="inline-flex items-center gap-2">
+                            <HugeiconsIcon
+                              icon={Loading03Icon}
+                              size={18}
+                              className="animate-spin motion-reduce:animate-none"
+                              aria-hidden="true"
+                            />
+                            Cargando…
+                          </span>
+                        ) : (
+                          `Cargar más versiones (${releases.length} de ${totalCount})`
+                        )}
+                      </PillButton>
+                    </div>
+                  )}
+                </>
+              )}
+            </div>
+          </Container>
         </section>
 
-        <section
-          aria-labelledby="novedades-faq-heading"
-          className="border-t border-dash-line bg-dash-surface py-12"
-        >
-          <div className="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">
-            <h2
-              id="novedades-faq-heading"
-              className="text-xl font-bold text-dash-ink sm:text-2xl"
-            >
-              Preguntas frecuentes sobre las actualizaciones
-            </h2>
-            <p className="mt-2 text-sm text-dash-muted">
-              Respuestas sobre el changelog de KADESH Negocios para equipos de
-              venta B2B en México.
-            </p>
-            <dl className="mt-8 space-y-6">
-              {NOVEDADES_FAQ.map((item) => (
-                <div key={item.question}>
-                  <dt className="font-semibold text-dash-ink">
-                    {item.question}
-                  </dt>
-                  <dd className="mt-2 text-sm leading-relaxed text-dash-muted">
-                    {item.answer}
-                  </dd>
-                </div>
-              ))}
-            </dl>
-          </div>
-        </section>
+        <Section tone="surface" ariaLabelledby="novedades-faq-heading">
+          <SectionHeading
+            id="novedades-faq-heading"
+            title="Preguntas frecuentes sobre las actualizaciones"
+            lead="Respuestas sobre el changelog de KADESH Negocios para equipos de venta B2B en México."
+          />
+          <FaqAccordion items={NOVEDADES_FAQ} idPrefix="novedades" />
+        </Section>
 
-        <section className="border-t border-dash-line bg-dash-surface-2 py-12 dark:bg-[#0f0f0f]">
-          <div className="mx-auto max-w-3xl px-4 text-center sm:px-6 lg:px-8">
-            <p className="text-dash-muted">
-              ¿Quieres probar las últimas funciones en tu cuenta?
-            </p>
-            <Link
-              href={Routes.panel}
-              className="mt-4 inline-flex items-center justify-center rounded-xl bg-[#212121] px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#333] dark:bg-orange-500 dark:hover:bg-orange-600"
-            >
-              Ir al panel de control
-            </Link>
-          </div>
+        <section aria-label="Probar las últimas funciones" className="py-14 lg:py-20">
+          <Container>
+            <div className="flex flex-col items-start gap-5 rounded-k-card bg-k-tile px-6 py-6 md:flex-row md:items-center md:justify-between md:px-8">
+              <p className="max-w-[62ch] font-k-display text-[1.15rem] font-semibold leading-snug tracking-[-0.01em] text-k-ink">
+                ¿Quieres probar las últimas funciones en tu cuenta?
+              </p>
+              <PillButton href={Routes.panel} fullWidthOnPhone>
+                Ir al panel de control
+              </PillButton>
+            </div>
+          </Container>
         </section>
-
-        <Footer />
       </main>
-    </>
+
+      <Footer />
+    </BrandScope>
   );
 }

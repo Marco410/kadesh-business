@@ -5,10 +5,15 @@ import { useMutation, useQuery } from "@apollo/client";
 import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react";
 import {
   Alert02Icon,
+  Calendar03Icon,
+  FavouriteIcon,
   InformationCircleIcon,
   LinkSquare02Icon,
   MapsLocation01Icon,
+  Note01Icon,
   Notification03Icon,
+  UserIcon,
+  UserMultipleIcon,
 } from "@hugeicons/core-free-icons";
 import { sileo } from "sileo";
 import { cn } from "kadesh/utils/cn";
@@ -22,8 +27,10 @@ import {
   AdminLoadingRows,
   AdminModal,
   AdminSectionCard,
+  AdminStatStrip,
   AdminStatTile,
   AdminStatusBadge,
+  AdminAvatar,
   adminButtonClass,
   adminLabelClass,
   adminTextareaClass,
@@ -59,10 +66,11 @@ import {
   whatsappUrl,
 } from "./constants";
 import { adminErrorText } from "../errors";
+import { INK_LINK_CLASS, MONO_META_CLASS, NAME_CLASS, THUMB_CLASS, hintClass } from "../pet/petStyles";
 
 type Mode = "idle" | "reject" | "cancel";
 
-const linkClass = "text-orange-800 underline underline-offset-2 dark:text-orange-300";
+const linkClass = INK_LINK_CLASS;
 
 function people(count: number): string {
   return `${count.toLocaleString("es-MX")} ${count === 1 ? "persona" : "personas"}`;
@@ -79,16 +87,7 @@ function Hint({
   children: ReactNode;
 }) {
   return (
-    <div
-      className={cn(
-        "flex items-start gap-2.5 rounded-2xl border px-3.5 py-3 text-sm",
-        tone === "info" && "border-dash-line bg-dash-surface-2 text-dash-soft",
-        tone === "warning" &&
-          "border-amber-200 bg-amber-50 text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200",
-        tone === "danger" &&
-          "border-red-200 bg-red-50 text-red-800 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-300",
-      )}
-    >
+    <div className={hintClass(tone)}>
       <HugeiconsIcon icon={icon} size={18} className="mt-0.5 shrink-0" />
       <div className="min-w-0 [overflow-wrap:anywhere]">{children}</div>
     </div>
@@ -294,17 +293,17 @@ export default function AdminPetEventReviewModal({
       {mode === "idle" ? (
         <>
           {canReject ? (
-            <AdminButton variant="danger-ghost" size="sm" disabled={busy} onClick={() => setMode("reject")}>
+            <AdminButton variant="danger-outline" size="sm" disabled={busy} onClick={() => setMode("reject")}>
               Rechazar
             </AdminButton>
           ) : null}
           {canCancel ? (
-            <AdminButton variant="danger-ghost" size="sm" disabled={busy} onClick={() => setMode("cancel")}>
+            <AdminButton variant="danger-outline" size="sm" disabled={busy} onClick={() => setMode("cancel")}>
               Quitar (cancelar)
             </AdminButton>
           ) : null}
           {canApprove ? (
-            <AdminButton size="sm" disabled={busy} onClick={() => void approve()}>
+            <AdminButton variant="dark" size="sm" disabled={busy} onClick={() => void approve()}>
               {busy ? "Publicando..." : "Aprobar y publicar"}
             </AdminButton>
           ) : null}
@@ -424,7 +423,7 @@ export default function AdminPetEventReviewModal({
                   key={photo.id}
                   src={photo.image?.url}
                   alt={index === 0 ? "Portada del evento" : ""}
-                  className="h-36 w-36 shrink-0 rounded-2xl object-cover"
+                  className={cn(THUMB_CLASS, "size-36")}
                   loading="lazy"
                 />
               ))}
@@ -434,33 +433,45 @@ export default function AdminPetEventReviewModal({
           )}
 
           {status === PET_EVENT_STATUS.APPROVED || (status === PET_EVENT_STATUS.CANCELLED && event.approvedAt) ? (
-            <div className="grid grid-cols-3 gap-3">
-              <AdminStatTile label="Me interesa" value={event.interestedCount ?? 0} />
-              <AdminStatTile label="Asistirán" value={event.goingCount ?? 0} />
+            <AdminStatStrip columns="grid-cols-2 sm:grid-cols-3" inset>
+              <AdminStatTile bare icon={FavouriteIcon} iconTone="amber" label="Me interesa" value={event.interestedCount ?? 0} />
+              <AdminStatTile bare icon={UserMultipleIcon} iconTone="green" label="Asistirán" value={event.goingCount ?? 0} />
               <AdminStatTile
+                bare
+                icon={Notification03Icon}
+                iconTone="violet"
                 label="Avisos a la zona"
                 value={event.zoneAlertsSentAt ? (event.zoneAlertsCount ?? 0) : "—"}
                 hint={event.zoneAlertsSentAt ? formatDateShort(event.zoneAlertsSentAt, false) : "Aún no"}
               />
-            </div>
+            </AdminStatStrip>
           ) : null}
 
           <AdminSectionCard
+            icon={Calendar03Icon}
+            tone="blue"
             title={sessions.length === 1 ? "Fecha" : `Fechas (${sessions.length})`}
             description={`Hora local de ${event.state || "Ciudad de México"}.`}
           >
             {sessions.length === 0 ? (
               <p className="text-sm text-dash-muted">Sin fechas.</p>
             ) : (
-              <ol className="flex flex-col gap-2">
+              <ol className="flex flex-col divide-y divide-dash-line">
                 {sessions.map((session) => {
                   const ended = hasEnded(session.endsAt);
                   return (
                     <li
                       key={session.id}
-                      className={cn("flex flex-wrap items-center gap-2 text-sm text-dash-ink", ended && "opacity-60")}
+                      className={cn(
+                        "flex flex-wrap items-center gap-2 py-2 text-sm text-dash-ink first:pt-0 last:pb-0",
+                        ended && "opacity-60",
+                      )}
                     >
-                      <span className="tabular-nums">
+                      <span
+                        aria-hidden
+                        className={cn("size-2 shrink-0 rounded-full", ended ? "bg-tint-gray-fg" : "bg-tint-blue-fg")}
+                      />
+                      <span className="font-k-mono text-[0.82rem] tabular-nums">
                         {formatEventSession(session.startsAt, session.endsAt, event.timeZone)}
                       </span>
                       {ended ? <AdminStatusBadge label="Ya pasó" /> : null}
@@ -471,13 +482,13 @@ export default function AdminPetEventReviewModal({
             )}
           </AdminSectionCard>
 
-          <AdminSectionCard title="Descripción">
+          <AdminSectionCard icon={Note01Icon} tone="gray" title="Descripción">
             <p className="whitespace-pre-line text-sm text-dash-soft [overflow-wrap:anywhere]">
               {event.description?.trim() || "Sin descripción."}
             </p>
             {event.requirements?.trim() ? (
               <>
-                <h4 className="mt-4 text-sm font-semibold text-dash-ink">Requisitos</h4>
+                <h4 className="mt-4 font-k-mono text-[0.66rem] font-medium uppercase tracking-[0.07em] text-dash-muted">Requisitos</h4>
                 <p className="mt-1 whitespace-pre-line text-sm text-dash-soft [overflow-wrap:anywhere]">
                   {event.requirements.trim()}
                 </p>
@@ -485,7 +496,7 @@ export default function AdminPetEventReviewModal({
             ) : null}
           </AdminSectionCard>
 
-          <AdminSectionCard title="Datos">
+          <AdminSectionCard icon={InformationCircleIcon} tone="gray" title="Datos">
             <AdminDefinitionList
               columns={2}
               items={[
@@ -577,6 +588,8 @@ export default function AdminPetEventReviewModal({
           </AdminSectionCard>
 
           <AdminSectionCard
+            icon={MapsLocation01Icon}
+            tone="teal"
             title="Lugar"
             action={
               event.lat != null && event.lng != null ? (
@@ -595,17 +608,20 @@ export default function AdminPetEventReviewModal({
             <p className="text-sm text-dash-ink [overflow-wrap:anywhere]">{placeText(event)}</p>
           </AdminSectionCard>
 
-          <AdminSectionCard title="Quién lo publicó">
+          <AdminSectionCard icon={UserIcon} tone="violet" title="Quién lo publicó">
             {event.user ? (
-              <div className="text-sm">
-                <p className="font-medium text-dash-ink">{formatPersonName(event.user.name, event.user.lastName)}</p>
-                {event.user.email ? <p className="mt-0.5 break-all text-dash-muted">{event.user.email}</p> : null}
-                {event.user.phone ? <p className="mt-0.5 text-dash-muted">{event.user.phone}</p> : null}
+              <div className="flex items-start gap-3 text-sm">
+                <AdminAvatar name={event.user.name} lastName={event.user.lastName} size={36} />
+                <div className="min-w-0">
+                  <p className={NAME_CLASS}>{formatPersonName(event.user.name, event.user.lastName)}</p>
+                  {event.user.email ? <p className={cn(MONO_META_CLASS, "mt-0.5 break-all")}>{event.user.email}</p> : null}
+                  {event.user.phone ? <p className={cn(MONO_META_CLASS, "mt-0.5")}>{event.user.phone}</p> : null}
+                </div>
               </div>
             ) : (
               <p className="text-sm text-dash-muted">Sin cuenta ligada.</p>
             )}
-            <p className="mt-2 text-xs text-dash-faint">
+            <p className={cn(MONO_META_CLASS, "mt-3 text-dash-faint")}>
               Enviado {formatDateShort(event.createdAt)}
               {event.updatedAt ? ` · Último cambio ${formatDateShort(event.updatedAt)}` : ""}
             </p>

@@ -443,7 +443,7 @@ function PanelControlSectionContent({
                   />
                 ) : hasCalendarFeature ? (
                   <div className="space-y-6">
-                    <VendedoresCalendarioTab userId={user.id} />
+                    <VendedoresCalendarioTab userId={user.id} showPageHeader />
                   </div>
                 ) : (
                   <FeatureLockedSection sectionName="Calendario" />

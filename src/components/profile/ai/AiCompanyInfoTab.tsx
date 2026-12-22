@@ -36,12 +36,25 @@ import {
   draftCoverage,
 } from "./companyKnowledge";
 import { useCompanyKnowledge } from "./useCompanyKnowledge";
-import { AiMeter, AiSegmentMeter } from "./AiVisuals";
+import { ToneIcon } from "kadesh/components/app-shell";
+import { TONE_TILE_CLASS } from "kadesh/components/app-shell/tones";
+import { AiMeter, AiSegmentMeter, AiSpinner } from "./AiVisuals";
+import {
+  CARD_CLASS,
+  CARD_HEADING_CLASS,
+  CHIP_DOT_CLASS,
+  FOCUS_RING_CLASS,
+  GHOST_BUTTON_LG_CLASS,
+  INSET_CLASS,
+  META_CLASS,
+  QUIET_LINK_CLASS,
+  SAVE_PILL_CLASS,
+  TEXTAREA_CLASS,
+  noticeClass,
+  toneChipClass,
+} from "./aiStyles";
 import { aiMotionTransition, aiTabSwitchTransition } from "./motion";
 import { friendlyErrorText } from "kadesh/utils/errorText";
-
-const TEXTAREA_CLASS =
-  "w-full min-h-[150px] px-4 py-3 rounded-lg border border-dash-line bg-dash-surface text-dash-ink placeholder:text-dash-faint dark:placeholder:text-[#7a7a7a] focus:outline-none focus:ring-2 focus:ring-orange-500 dark:focus:ring-orange-400 focus:border-transparent transition-all disabled:opacity-60 disabled:cursor-not-allowed resize-y";
 
 const EMPTY_VALUES: Record<OnboardingContextKey, string> = {
   onboardingMainOffer: "",
@@ -177,9 +190,9 @@ export function AiCompanyInfoTab({
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         transition={{ duration: 0.2 }}
-        className="flex items-center justify-center rounded-3xl border border-dash-line bg-dash-surface py-16"
+        className={cn(CARD_CLASS, "flex items-center justify-center py-16")}
       >
-        <span className="size-8 animate-spin rounded-full border-2 border-orange-500 border-t-transparent" />
+        <AiSpinner />
       </motion.div>
     );
   }
@@ -271,21 +284,21 @@ function AiCompanyInfoWizard({
         : "Saltar por ahora";
 
   return (
-    <div className="space-y-4">
-      <section className="rounded-3xl border border-dash-line bg-dash-surface p-4 shadow-sm sm:p-6">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+    <div className="min-w-0 space-y-4">
+      <section className={cn(CARD_CLASS, "p-4 sm:p-6")}>
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div className="min-w-0">
-            <h3 className="text-lg font-semibold text-dash-ink">
+            <h3 className={CARD_HEADING_CLASS}>
               Cuéntale a {KADESH_URIM_AI_NAME} de tu negocio
             </h3>
-            <p className="mt-1 max-w-2xl text-sm leading-relaxed text-dash-muted">
+            <p className="mt-1.5 max-w-2xl text-sm leading-relaxed text-dash-muted">
               4 preguntas cortas. Con tus respuestas arma tu resumen del día y
               tus recomendaciones.
             </p>
           </div>
           <div className="w-full shrink-0 sm:w-56">
-            <p className="mb-1.5 text-right text-xs text-dash-muted">
-              <span className="font-semibold text-dash-ink">
+            <p className={cn(META_CLASS, "mb-2 sm:text-right")}>
+              <span className="text-dash-ink tabular-nums">
                 {answeredCount} de {fields.length}
               </span>{" "}
               respondidas
@@ -303,26 +316,27 @@ function AiCompanyInfoWizard({
             const active = index === stepIndex;
             const pending = values[item.key] !== (saved?.[item.key] ?? "");
             return (
-              <li key={item.key}>
+              <li key={item.key} className="min-w-0">
                 <button
                   type="button"
                   onClick={() => setStepIndex(index)}
                   aria-current={active ? "step" : undefined}
                   className={cn(
-                    "flex w-full flex-col items-center gap-1.5 rounded-xl border px-1 py-2.5 text-center transition-colors sm:flex-row sm:gap-2.5 sm:px-3 sm:text-left",
+                    "flex w-full min-w-0 flex-col items-center gap-1.5 rounded-2xl border px-1 py-2.5 text-center transition-colors sm:flex-row sm:gap-2.5 sm:px-3 sm:text-left",
                     active
-                      ? "border-violet-400 bg-violet-50 dark:border-violet-500/60 dark:bg-violet-500/10"
-                      : "border-dash-line hover:border-[#d6d6d6] dark:border-[#2e2e2e] dark:hover:border-[#4a4a4a]",
+                      ? "border-dash-ink bg-dash-surface-2"
+                      : "border-dash-line hover:border-dash-ink",
+                    FOCUS_RING_CLASS,
                   )}
                 >
                   <span
                     className={cn(
-                      "relative flex size-7 shrink-0 items-center justify-center rounded-full text-xs font-semibold",
+                      "relative flex size-7 shrink-0 items-center justify-center rounded-full font-k-mono text-xs font-medium",
                       done
-                        ? "bg-emerald-500 text-white"
+                        ? TONE_TILE_CLASS.green
                         : active
-                          ? "ai-urim-fill"
-                          : "bg-[#efefef] text-dash-muted dark:bg-[#2e2e2e]",
+                          ? "bg-dash-ink text-dash-on-ink"
+                          : "bg-dash-surface-2 text-dash-muted",
                     )}
                   >
                     {done ? (
@@ -332,13 +346,13 @@ function AiCompanyInfoWizard({
                     )}
                     {pending ? (
                       <span
-                        className="absolute -right-0.5 -top-0.5 size-2.5 rounded-full border-2 border-white bg-orange-500 dark:border-[#1e1e1e]"
+                        className="absolute -right-0.5 -top-0.5 size-2.5 rounded-full border-2 border-dash-surface bg-tint-amber-fg"
                         title="Cambios sin guardar"
                       />
                     ) : null}
                   </span>
                   <span className="min-w-0">
-                    <span className="block text-xs font-semibold text-dash-ink sm:text-sm">
+                    <span className="block font-k-display text-xs font-semibold text-dash-ink sm:text-sm">
                       {item.shortLabel}
                     </span>
                     <span className="hidden truncate text-xs text-dash-muted sm:block">
@@ -354,13 +368,16 @@ function AiCompanyInfoWizard({
         <AnimatePresence>
           {finished && !isDirty ? (
             <motion.div
-              initial={reduce ? { opacity: 0 } : { opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               transition={aiMotionTransition(reduce)}
-              className="mt-5 flex flex-col gap-3 rounded-xl border border-emerald-200 bg-emerald-50 p-4 sm:flex-row sm:items-center sm:justify-between dark:border-emerald-900/60 dark:bg-emerald-950/30"
+              className={cn(
+                "mt-5 flex flex-col gap-3 rounded-2xl p-4 sm:flex-row sm:items-center sm:justify-between",
+                TONE_TILE_CLASS.green,
+              )}
             >
-              <p className="inline-flex items-start gap-2 text-sm font-medium text-emerald-800 dark:text-emerald-300">
+              <p className="inline-flex items-start gap-2 text-sm font-semibold">
                 <HugeiconsIcon
                   icon={CheckmarkCircle02Icon}
                   size={18}
@@ -373,7 +390,7 @@ function AiCompanyInfoWizard({
               <button
                 type="button"
                 onClick={onOpenDashboard}
-                className="inline-flex shrink-0 items-center justify-center gap-1 text-sm font-semibold text-orange-600 hover:underline dark:text-orange-400"
+                className={cn(QUIET_LINK_CLASS, "shrink-0")}
               >
                 Ver lo que sabe en Dashboard
                 <HugeiconsIcon icon={ArrowRight01Icon} size={14} />
@@ -390,20 +407,21 @@ function AiCompanyInfoWizard({
           animate={{ opacity: 1, x: 0 }}
           exit={reduce ? { opacity: 0 } : { opacity: 0, x: -12 }}
           transition={aiTabSwitchTransition(reduce)}
-          className="rounded-3xl border border-dash-line bg-dash-surface p-4 shadow-sm sm:p-6"
+          className={cn(CARD_CLASS, "p-4 sm:p-6")}
         >
-          <p className="text-xs font-semibold text-violet-700 dark:text-violet-300">
-            Pregunta {stepIndex + 1} de {fields.length} · {field.label}
+          <p className={META_CLASS}>
+            <span className="tabular-nums">
+              Pregunta {stepIndex + 1} de {fields.length}
+            </span>{" "}
+            · <span className="text-tint-violet-fg">{field.label}</span>
           </p>
           <label
             htmlFor={field.key}
-            className="mt-1 block text-xl font-semibold text-dash-ink"
+            className="mt-2 block font-k-display text-[1.35rem] font-bold leading-tight tracking-[-0.025em] text-dash-ink sm:text-[1.5rem]"
           >
             {field.question}
           </label>
-          <p className="mt-1 text-sm text-dash-muted">
-            {field.hint}
-          </p>
+          <p className="mt-1.5 text-sm text-dash-muted">{field.hint}</p>
 
           <div className="mt-4 grid gap-4 lg:grid-cols-[minmax(0,1fr)_18rem]">
             <div className="min-w-0">
@@ -416,20 +434,21 @@ function AiCompanyInfoWizard({
                 rows={6}
                 disabled={saving}
               />
-              <div className="mt-2 flex items-center justify-between gap-3">
+              <div className="mt-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
                 <span className="flex items-center gap-2 text-xs text-dash-muted">
                   <AiSegmentMeter covered={detail} total={PILLAR_POINTS} />
                   Nivel de detalle:{" "}
-                  <span className="font-medium text-dash-ink">
+                  <span className="font-semibold text-dash-ink">
                     {DETAIL_LABELS[detail]}
                   </span>
                 </span>
                 {stepDirty ? (
-                  <span className="text-xs font-medium text-orange-600 dark:text-orange-400">
+                  <span className={toneChipClass("amber")}>
+                    <span aria-hidden="true" className={CHIP_DOT_CLASS} />
                     Sin guardar
                   </span>
                 ) : savedValue.trim() ? (
-                  <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-700 dark:text-emerald-400">
+                  <span className={toneChipClass("green")}>
                     <HugeiconsIcon icon={Tick02Icon} size={12} />
                     Guardada
                   </span>
@@ -437,16 +456,19 @@ function AiCompanyInfoWizard({
               </div>
             </div>
 
-            <aside className="rounded-xl bg-dash-surface-2 p-3.5">
+            <aside className={cn(INSET_CLASS, "p-4")}>
               {showAiGaps ? (
                 <>
-                  <p className="flex items-center gap-1.5 text-sm font-semibold text-dash-ink">
-                    <span className="ai-urim-icon">
-                      <HugeiconsIcon icon={SparklesIcon} size={16} />
+                  <p className="flex items-center gap-2 text-sm font-semibold text-dash-ink">
+                    <span
+                      aria-hidden="true"
+                      className="ai-urim-icon size-[22px] shrink-0 items-center justify-center rounded-[7px] bg-tint-violet"
+                    >
+                      <HugeiconsIcon icon={SparklesIcon} size={13} />
                     </span>
                     {KADESH_URIM_AI_NAME} aún no sabe
                   </p>
-                  <ul className="mt-2 space-y-1.5">
+                  <ul className="mt-2.5 space-y-1.5">
                     {aiGaps.map((gap) => (
                       <li
                         key={gap}
@@ -454,7 +476,7 @@ function AiCompanyInfoWizard({
                       >
                         <span
                           aria-hidden
-                          className="mt-1.5 size-1.5 shrink-0 rounded-full bg-violet-400"
+                          className="mt-1.5 size-1.5 shrink-0 rounded-full bg-tint-violet-fg"
                         />
                         {gap}
                       </li>
@@ -463,15 +485,11 @@ function AiCompanyInfoWizard({
                 </>
               ) : (
                 <>
-                  <p className="flex items-center gap-1.5 text-sm font-semibold text-dash-ink">
-                    <HugeiconsIcon
-                      icon={Idea01Icon}
-                      size={16}
-                      className="text-orange-500"
-                    />
+                  <p className="flex items-center gap-2 text-sm font-semibold text-dash-ink">
+                    <ToneIcon icon={Idea01Icon} tone="amber" size="card" />
                     Para una buena respuesta, menciona
                   </p>
-                  <ul className="mt-2 space-y-1.5">
+                  <ul className="mt-2.5 space-y-1.5">
                     {PILLAR_GUIDE_POINTS[field.key].map((point) => (
                       <li
                         key={point}
@@ -479,7 +497,7 @@ function AiCompanyInfoWizard({
                       >
                         <span
                           aria-hidden
-                          className="mt-1.5 size-1.5 shrink-0 rounded-full bg-orange-400"
+                          className="mt-1.5 size-1.5 shrink-0 rounded-full bg-tint-amber-fg"
                         />
                         {point}
                       </li>
@@ -496,7 +514,7 @@ function AiCompanyInfoWizard({
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
-                className="mt-4 rounded-xl border border-red-200 bg-red-50 p-3 text-sm font-medium text-red-700 dark:border-red-800 dark:bg-red-900/30 dark:text-red-300"
+                className={cn(noticeClass("red"), "mt-4")}
               >
                 {formError}
               </motion.p>
@@ -509,7 +527,7 @@ function AiCompanyInfoWizard({
                 type="button"
                 onClick={() => setStepIndex(stepIndex - 1)}
                 disabled={saving}
-                className="inline-flex items-center justify-center gap-1.5 rounded-lg px-4 py-2.5 text-sm font-medium text-dash-muted hover:bg-dash-hover disabled:opacity-60"
+                className={GHOST_BUTTON_LG_CLASS}
               >
                 <HugeiconsIcon icon={ArrowLeft01Icon} size={16} />
                 Anterior
@@ -521,16 +539,15 @@ function AiCompanyInfoWizard({
               type="button"
               onClick={() => void goNext()}
               disabled={saving}
-              className={cn(
-                "inline-flex items-center justify-center gap-2 rounded-lg px-5 py-2.5 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-70",
+              className={
                 isDirty || value.trim()
-                  ? "dash-grad-accent text-white hover:shadow-dash-accent-lift shadow-dash-accent"
-                  : "border border-dash-line text-dash-muted hover:bg-dash-hover",
-              )}
+                  ? SAVE_PILL_CLASS
+                  : GHOST_BUTTON_LG_CLASS
+              }
             >
               {saving ? (
                 <>
-                  <span className="size-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
+                  <span className="size-4 animate-spin rounded-full border-2 border-current border-t-transparent motion-reduce:animate-none" />
                   Guardando…
                 </>
               ) : (

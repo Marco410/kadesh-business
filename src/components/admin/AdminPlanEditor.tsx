@@ -3,9 +3,20 @@
 import { useState } from "react";
 import { useLazyQuery } from "@apollo/client";
 import { AnimatePresence, motion } from "framer-motion";
-import { DASH_EASE } from "kadesh/components/app-shell";
-import { HugeiconsIcon } from "@hugeicons/react";
-import { Alert02Icon } from "@hugeicons/core-free-icons";
+import { DASH_EASE, ToneIcon } from "kadesh/components/app-shell";
+import { TONE_TILE_CLASS, type AppTone } from "kadesh/components/app-shell/tones";
+import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react";
+import {
+  Alert02Icon,
+  Cancel01Icon,
+  CreditCardIcon,
+  Money03Icon,
+  PackageIcon,
+  GiftIcon,
+  ViewIcon,
+} from "@hugeicons/core-free-icons";
+import { META_CLASS } from "kadesh/components/profile/sales/clientesStyles";
+import { cn } from "kadesh/utils/cn";
 import {
   STRIPE_PLAN_CHECK_QUERY,
   type StripePlanCheckResponse,
@@ -19,14 +30,25 @@ import {
   type PlanFeatureEntry,
 } from "./planFeatures";
 import AdminStripeCheckDialog from "./AdminStripeCheckDialog";
-import { formatCredits, formatMoney, formatPlanFrequency } from "./ui";
+import {
+  AdminButton,
+  adminInputClass,
+  adminLabelClass,
+  adminSelectClass,
+  formatCredits,
+  formatMoney,
+  formatPlanFrequency,
+} from "./ui";
+import {
+  FIELD_ERROR_CLASS,
+  MODAL_CLOSE_CLASS,
+  MODAL_FOOTER_CLASS,
+  MODAL_HEADER_CLASS,
+  MODAL_PANEL_CLASS,
+  MODAL_TITLE_CLASS,
+  optionClass,
+} from "./contentStyles";
 import { adminErrorText } from "./errors";
-
-const fieldClass =
-  "h-11 w-full rounded-xl border border-dash-line bg-dash-surface px-3 text-sm text-dash-ink placeholder:text-dash-faint focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400";
-
-const labelClass =
-  "block text-xs font-medium text-dash-muted mb-1";
 
 function numberToInput(value: number | null | undefined) {
   return value == null ? "" : String(value);
@@ -226,86 +248,79 @@ function AdminPlanEditorForm({
           animate={{ opacity: 1, y: 0, scale: 1 }}
           exit={{ opacity: 0, y: 24, scale: 0.98 }}
           transition={{ duration: 0.3, ease: DASH_EASE }}
-          className="fixed inset-0 z-[60] flex items-end sm:items-center justify-center p-0 sm:p-4 pointer-events-none"
+          className="fixed inset-0 z-[60] flex items-end sm:items-center justify-center p-0 sm:p-6 pointer-events-none"
         >
           <div
-            className="bg-dash-surface rounded-t-3xl sm:rounded-3xl shadow-dash-lift font-dash text-dash-ink w-full max-w-3xl max-h-[92vh] overflow-y-auto pointer-events-auto border border-dash-line"
+            role="dialog"
+            aria-modal="true"
+            aria-label={`Editar ${plan.name ?? "plan"}`}
+            className={cn(MODAL_PANEL_CLASS, "max-w-3xl")}
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="sticky top-0 z-10 bg-dash-surface px-4 sm:px-6 py-4 border-b border-dash-line flex items-start justify-between gap-3">
-              <div className="min-w-0">
-                <h3 className="text-xl font-bold text-dash-ink">
-                  {plan.name ?? "Plan sin nombre"}
-                </h3>
-                <p className="text-sm text-dash-muted mt-1">
-                  {formatMoney(plan.cost, plan.currency)}{" "}
-                  {formatPlanFrequency(plan.frequency)} ·{" "}
-                  {plan.subscriptionsCount ?? 0} suscripción
-                  {plan.subscriptionsCount === 1 ? "" : "es"}
-                </p>
+            <div className={MODAL_HEADER_CLASS}>
+              <div className="flex min-w-0 items-start gap-3">
+                <ToneIcon icon={PackageIcon} tone="amber" size="stat" />
+                <div className="min-w-0">
+                  <h3 className={MODAL_TITLE_CLASS}>{plan.name ?? "Plan sin nombre"}</h3>
+                  <p className="mt-1 font-k-mono text-[0.72rem] text-dash-muted">
+                    {formatMoney(plan.cost, plan.currency)}{" "}
+                    {formatPlanFrequency(plan.frequency)} ·{" "}
+                    {plan.subscriptionsCount ?? 0} suscripción
+                    {plan.subscriptionsCount === 1 ? "" : "es"}
+                  </p>
+                </div>
               </div>
-              <button
-                type="button"
-                onClick={onClose}
-                className="flex size-11 shrink-0 items-center justify-center rounded-full text-2xl leading-none text-dash-muted transition-colors hover:bg-dash-hover hover:text-dash-ink cursor-pointer"
-                aria-label="Cerrar"
-              >
-                ×
+              <button type="button" onClick={onClose} className={MODAL_CLOSE_CLASS} aria-label="Cerrar">
+                <HugeiconsIcon icon={Cancel01Icon} size={20} />
               </button>
             </div>
 
-            <div className="px-4 sm:px-6 py-5 flex flex-col gap-6">
+            <div className="flex flex-col gap-7 px-5 py-5 sm:px-6">
               <section>
-                <h4 className="text-sm font-semibold text-dash-ink mb-3">
-                  Nombre y visibilidad
-                </h4>
+                <EditorSectionTitle icon={ViewIcon} tone="green" title="Nombre y visibilidad" />
                 <label className="block">
-                  <span className={labelClass}>Nombre</span>
+                  <span className={adminLabelClass}>Nombre</span>
                   <input
                     type="text"
                     value={draft.name}
                     onChange={(e) => set("name", e.target.value)}
                     disabled={saving}
-                    className={fieldClass}
+                    className={adminInputClass}
                   />
                 </label>
-                {nameError ? (
-                  <p className="text-xs text-red-600 dark:text-red-400 mt-1">
-                    {nameError}
-                  </p>
-                ) : null}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-3">
-                  <label className="flex items-start gap-3 rounded-xl border border-dash-line bg-dash-surface-2 px-3 py-3 cursor-pointer min-h-11">
+                {nameError ? <p className={FIELD_ERROR_CLASS}>{nameError}</p> : null}
+                <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                  <label className={cn(optionClass(draft.active), "flex min-h-11 items-start gap-3 rounded-[14px] px-3.5 py-3")}>
                     <input
                       type="checkbox"
                       checked={draft.active}
                       disabled={saving}
                       onChange={(e) => set("active", e.target.checked)}
-                      className="mt-1 h-4 w-4 accent-orange-500"
+                      className="mt-1 h-4 w-4 accent-dash-ink"
                     />
                     <span>
-                      <span className="block text-sm font-medium text-dash-ink">
+                      <span className="block text-sm font-semibold text-dash-ink">
                         Visible para contratar
                       </span>
-                      <span className="block text-xs text-dash-muted mt-0.5">
+                      <span className="mt-0.5 block text-xs text-dash-muted">
                         Apagarlo lo quita de la página de precios. Quien ya lo
                         tiene no pierde nada.
                       </span>
                     </span>
                   </label>
-                  <label className="flex items-start gap-3 rounded-xl border border-dash-line bg-dash-surface-2 px-3 py-3 cursor-pointer min-h-11">
+                  <label className={cn(optionClass(draft.bestSeller), "flex min-h-11 items-start gap-3 rounded-[14px] px-3.5 py-3")}>
                     <input
                       type="checkbox"
                       checked={draft.bestSeller}
                       disabled={saving}
                       onChange={(e) => set("bestSeller", e.target.checked)}
-                      className="mt-1 h-4 w-4 accent-orange-500"
+                      className="mt-1 h-4 w-4 accent-dash-ink"
                     />
                     <span>
-                      <span className="block text-sm font-medium text-dash-ink">
+                      <span className="block text-sm font-semibold text-dash-ink">
                         Marcar como el más vendido
                       </span>
-                      <span className="block text-xs text-dash-muted mt-0.5">
+                      <span className="mt-0.5 block text-xs text-dash-muted">
                         Lo destaca en precios y en el panel del cliente.
                       </span>
                     </span>
@@ -314,16 +329,15 @@ function AdminPlanEditorForm({
               </section>
 
               <section>
-                <h4 className="text-sm font-semibold text-dash-ink">
-                  Precio y cobro
-                </h4>
-                <p className="text-xs text-dash-muted mt-1 mb-3">
-                  Esto es lo que ve la gente en precios y lo que se cobra al
-                  contratar. Cambiarlo pide verificar con Stripe.
-                </p>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <EditorSectionTitle
+                  icon={Money03Icon}
+                  tone="green"
+                  title="Precio y cobro"
+                  description="Esto es lo que ve la gente en precios y lo que se cobra al contratar. Cambiarlo pide verificar con Stripe."
+                />
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <label className="block">
-                    <span className={labelClass}>Monto</span>
+                    <span className={adminLabelClass}>Monto</span>
                     <input
                       type="number"
                       min={0}
@@ -332,11 +346,11 @@ function AdminPlanEditorForm({
                       value={draft.cost}
                       onChange={(e) => set("cost", e.target.value)}
                       disabled={saving}
-                      className={fieldClass}
+                      className={cn(adminInputClass, "font-k-display font-semibold tabular-nums")}
                     />
                   </label>
                   <label className="block">
-                    <span className={labelClass}>
+                    <span className={adminLabelClass}>
                       Precio tachado (opcional)
                     </span>
                     <input
@@ -348,27 +362,27 @@ function AdminPlanEditorForm({
                       onChange={(e) => set("costOld", e.target.value)}
                       disabled={saving}
                       placeholder="Para mostrar un descuento"
-                      className={fieldClass}
+                      className={cn(adminInputClass, "tabular-nums")}
                     />
                   </label>
                   <label className="block">
-                    <span className={labelClass}>Moneda</span>
+                    <span className={adminLabelClass}>Moneda</span>
                     <input
                       type="text"
                       value={draft.currency}
                       onChange={(e) => set("currency", e.target.value)}
                       disabled={saving}
                       placeholder="mxn"
-                      className={fieldClass}
+                      className={cn(adminInputClass, "font-k-mono uppercase")}
                     />
                   </label>
                   <label className="block">
-                    <span className={labelClass}>Frecuencia</span>
+                    <span className={adminLabelClass}>Frecuencia</span>
                     <select
                       value={draft.frequency}
                       onChange={(e) => set("frequency", e.target.value)}
                       disabled={saving}
-                      className={fieldClass}
+                      className={adminSelectClass}
                     >
                       {PLAN_FREQUENCY_OPTIONS.map((o) => (
                         <option key={o.value} value={o.value}>
@@ -378,7 +392,7 @@ function AdminPlanEditorForm({
                     </select>
                   </label>
                   <label className="block sm:col-span-2">
-                    <span className={labelClass}>Créditos al mes</span>
+                    <span className={adminLabelClass}>Créditos al mes</span>
                     <input
                       type="number"
                       min={0}
@@ -387,23 +401,19 @@ function AdminPlanEditorForm({
                       value={draft.leadLimit}
                       onChange={(e) => set("leadLimit", e.target.value)}
                       disabled={saving}
-                      className={fieldClass}
+                      className={cn(adminInputClass, "tabular-nums")}
                     />
                   </label>
                 </div>
-                {costError ? (
-                  <p className="text-xs text-red-600 dark:text-red-400 mt-2">
-                    {costError}
-                  </p>
-                ) : null}
+                {costError ? <p className={FIELD_ERROR_CLASS}>{costError}</p> : null}
                 {billingChanged ? (
-                  <div className="mt-3 flex items-start gap-3 rounded-xl bg-amber-500/10 p-3 text-amber-900 dark:text-amber-200">
+                  <div className={cn("mt-3 flex items-start gap-3 rounded-[14px] p-3.5", TONE_TILE_CLASS.amber)}>
                     <HugeiconsIcon
                       icon={Alert02Icon}
                       size={18}
                       className="mt-0.5 shrink-0"
                     />
-                    <p className="text-xs">
+                    <p className="text-xs font-medium leading-relaxed">
                       Vas a cambiar el cobro. Al guardar te mostramos cómo está
                       este plan en Stripe para que lo confirmes.
                     </p>
@@ -412,57 +422,56 @@ function AdminPlanEditorForm({
               </section>
 
               <section>
-                <h4 className="text-sm font-semibold text-dash-ink">
-                  Stripe
-                </h4>
-                <p className="text-xs text-dash-muted mt-1 mb-3">
-                  El precio de Stripe no se edita: si cambia el monto, crea uno
-                  nuevo allá y pega su ID aquí.
-                </p>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <EditorSectionTitle
+                  icon={CreditCardIcon}
+                  tone="violet"
+                  title="Stripe"
+                  description="El precio de Stripe no se edita: si cambia el monto, crea uno nuevo allá y pega su ID aquí."
+                />
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <label className="block">
-                    <span className={labelClass}>ID del precio</span>
+                    <span className={adminLabelClass}>ID del precio</span>
                     <input
                       type="text"
                       value={draft.stripePriceId}
                       onChange={(e) => set("stripePriceId", e.target.value)}
                       disabled={saving}
                       placeholder="price_..."
-                      className={fieldClass}
+                      className={cn(adminInputClass, "font-k-mono text-[13px]")}
                     />
                   </label>
                   <label className="block">
-                    <span className={labelClass}>ID del producto</span>
+                    <span className={adminLabelClass}>ID del producto</span>
                     <input
                       type="text"
                       value={draft.stripeProductId}
                       onChange={(e) => set("stripeProductId", e.target.value)}
                       disabled={saving}
                       placeholder="prod_..."
-                      className={fieldClass}
+                      className={cn(adminInputClass, "font-k-mono text-[13px]")}
                     />
                   </label>
                 </div>
-                <button
-                  type="button"
+                <AdminButton
+                  variant="outline"
                   onClick={() => openCheck("check")}
                   disabled={saving || !draft.stripePriceId.trim()}
-                  className="mt-3 h-11 rounded-full border border-dash-line px-4 text-sm font-semibold hover:border-orange-300 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+                  className="mt-3"
                 >
                   Verificar con Stripe
-                </button>
+                </AdminButton>
               </section>
 
               <section>
-                <h4 className="text-sm font-semibold text-dash-ink">
-                  Comisión de referidos
-                </h4>
-                <p className="text-xs text-dash-muted mt-1 mb-3">
-                  Porcentaje que gana quien refiere. 20 = 20%.
-                </p>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <EditorSectionTitle
+                  icon={GiftIcon}
+                  tone="teal"
+                  title="Comisión de referidos"
+                  description="Porcentaje que gana quien refiere. 20 = 20%."
+                />
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <label className="block">
-                    <span className={labelClass}>Primer pago</span>
+                    <span className={adminLabelClass}>Primer pago</span>
                     <input
                       type="number"
                       min={0}
@@ -474,11 +483,11 @@ function AdminPlanEditorForm({
                         set("referralUpfrontCommissionPct", e.target.value)
                       }
                       disabled={saving}
-                      className={fieldClass}
+                      className={cn(adminInputClass, "tabular-nums")}
                     />
                   </label>
                   <label className="block">
-                    <span className={labelClass}>Pagos recurrentes</span>
+                    <span className={adminLabelClass}>Pagos recurrentes</span>
                     <input
                       type="number"
                       min={0}
@@ -490,27 +499,27 @@ function AdminPlanEditorForm({
                         set("referralRecurringCommissionPct", e.target.value)
                       }
                       disabled={saving}
-                      className={fieldClass}
+                      className={cn(adminInputClass, "tabular-nums")}
                     />
                   </label>
                 </div>
               </section>
 
               <section>
-                <h4 className="text-sm font-semibold text-dash-ink">
-                  Qué incluye este plan
-                </h4>
-                <p className="text-xs text-dash-muted mt-1 mb-3">
-                  {includedCount} de {draft.features.length} módulos incluidos.
-                  El nombre y la descripción se editan una sola vez para todos
-                  los planes, en Planes → Módulos. Si un módulo está en beta,
-                  márcalo aquí: en los planes se ve la etiqueta Beta.
-                </p>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <EditorSectionTitle
+                  icon={PackageIcon}
+                  tone="amber"
+                  title="Qué incluye este plan"
+                  description={`${includedCount} de ${draft.features.length} módulos incluidos. El nombre y la descripción se editan una sola vez para todos los planes, en Planes → Módulos. Si un módulo está en beta, márcalo aquí: en los planes se ve la etiqueta Beta.`}
+                />
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                   {draft.features.map((f) => (
                     <div
                       key={f.key}
-                      className="flex flex-col gap-1 rounded-xl border border-dash-line bg-dash-surface-2 px-3 py-3"
+                      className={cn(
+                        "flex flex-col gap-1 rounded-[14px] border px-3.5 py-3 transition-colors",
+                        f.included ? "border-dash-ink bg-dash-surface-2" : "border-dash-line bg-dash-surface",
+                      )}
                     >
                       <label className="flex cursor-pointer items-start gap-3">
                         <input
@@ -520,11 +529,11 @@ function AdminPlanEditorForm({
                           onChange={(e) =>
                             patchFeature(f.key, { included: e.target.checked })
                           }
-                          className="mt-1 size-4 accent-orange-500"
+                          className="mt-1 size-4 accent-dash-ink"
                         />
                         <span className="min-w-0">
                           <span className="flex flex-wrap items-center gap-2">
-                            <span className="text-sm font-medium text-dash-ink">
+                            <span className="text-sm font-semibold text-dash-ink">
                               {f.name}
                             </span>
                             {f.beta ? <FeatureBetaBadge /> : null}
@@ -544,7 +553,7 @@ function AdminPlanEditorForm({
                           onChange={(e) =>
                             patchFeature(f.key, { beta: e.target.checked })
                           }
-                          className="size-4 accent-violet-500"
+                          className="size-4 accent-tint-violet-fg"
                         />
                         En fase beta
                       </label>
@@ -554,40 +563,58 @@ function AdminPlanEditorForm({
               </section>
             </div>
 
-            <div className="sticky bottom-0 bg-dash-surface px-4 sm:px-6 py-4 border-t border-dash-line flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-2">
-              <p className="text-xs text-dash-muted">
+            <div className={cn(MODAL_FOOTER_CLASS, "sm:justify-between")}>
+              <p className="font-k-mono text-[0.72rem] text-dash-muted">
                 {formatCredits(inputToNumber(draft.leadLimit))} créditos ·{" "}
                 {includedCount} módulos
               </p>
-              <div className="flex flex-col-reverse sm:flex-row gap-2">
-                <button
-                  type="button"
-                  onClick={onClose}
-                  disabled={saving}
-                  className="h-11 rounded-full px-4 text-sm font-semibold border border-dash-line cursor-pointer disabled:opacity-60"
-                >
+              <div className="flex flex-col-reverse gap-2 sm:flex-row">
+                <AdminButton variant="outline" onClick={onClose} disabled={saving}>
                   Cancelar
-                </button>
-                <button
-                  type="button"
+                </AdminButton>
+                {/* Ink, not orange: the top bar «Nuevo» is the screen's one orange action. */}
+                <AdminButton
+                  variant="dark"
                   disabled={saving || invalid}
                   onClick={() => {
                     if (billingChanged) openCheck("save");
                     else void persist();
                   }}
-                  className="h-11 rounded-full dash-grad-accent hover:shadow-dash-accent-lift text-white px-5 text-sm font-semibold disabled:opacity-60 cursor-pointer shadow-dash-accent"
                 >
                   {saving
                     ? "Guardando..."
                     : billingChanged
                       ? "Verificar y guardar"
                       : "Guardar plan"}
-                </button>
+                </AdminButton>
               </div>
             </div>
           </div>
         </motion.div>
       </>
     </>
+  );
+}
+
+/** Section title inside the editor: 22 px tinted tile + mono uppercase title, optional help line. */
+function EditorSectionTitle({
+  icon,
+  tone,
+  title,
+  description,
+}: {
+  icon: IconSvgElement;
+  tone: AppTone;
+  title: string;
+  description?: string;
+}) {
+  return (
+    <div className="mb-3">
+      <h4 className={cn(META_CLASS, "flex items-center gap-2")}>
+        <ToneIcon icon={icon} tone={tone} size="card" />
+        {title}
+      </h4>
+      {description ? <p className="mt-1.5 text-xs leading-relaxed text-dash-muted">{description}</p> : null}
+    </div>
   );
 }

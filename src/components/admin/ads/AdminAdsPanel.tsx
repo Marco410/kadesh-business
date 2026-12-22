@@ -3,6 +3,9 @@
 import { useQuery } from "@apollo/client";
 import { PlusSignIcon } from "@hugeicons/core-free-icons";
 import { formatDateShort } from "kadesh/utils/format-date";
+import { cn } from "kadesh/utils/cn";
+import { CLICK_ROW_CLASS, TD_BASE_CLASS, TH_BASE_CLASS } from "../analytics/analyticsStyles";
+import { NAME_BUTTON_CLASS, PHONE_CARD_CLASS } from "../clients/clientsStyles";
 import { adminErrorText } from "../errors";
 import { useAdminNavigation } from "../hooks/useAdminNavigation";
 import { useDebouncedValue } from "../hooks/useDebouncedValue";
@@ -15,7 +18,6 @@ import {
   AdminLoadingRows,
   AdminPagination,
   AdminSearchInput,
-  AdminStatusBadge,
   surfaceClass,
 } from "../ui";
 import AdminAdEditor from "./AdminAdEditor";
@@ -24,20 +26,78 @@ import {
   AD_KIND_LABELS,
   AD_KIND_OPTIONS,
   AD_NEW,
-  AD_PAYMENT_STATUS_CLASS,
   AD_PAYMENT_STATUS_LABELS,
   AD_PLACEMENT_LABELS,
   AD_STATS_DAY_OPTIONS,
   AD_STATS_DEFAULT_DAYS,
-  AD_STATUS_CLASS,
-  AD_STATUS_LABELS,
   AD_STATUS_OPTIONS,
   adTone,
   formatCtr,
 } from "./constants";
-import { ADMIN_ADS_QUERY, type AdminAdsResponse } from "./queries";
+import { ADMIN_ADS_QUERY, type AdminAdRow, type AdminAdsResponse } from "./queries";
+import { AD_PAYMENT_TONE, AD_STATUS_DOT, METRIC_CLASS, MONO_CLASS, adListState, adPill } from "./adsStyles";
 
-const STATUS_FILTERS = [{ value: "", label: "Todos" }, ...AD_STATUS_OPTIONS];
+const STATUS_FILTERS = [
+  { value: "", label: "Todos" },
+  ...AD_STATUS_OPTIONS.map((option) => ({ ...option, dot: AD_STATUS_DOT[option.value] })),
+];
+
+const TH = cn(TH_BASE_CLASS, "px-4 py-3");
+const TD = cn(TD_BASE_CLASS, "px-4 py-3 align-middle");
+
+function AdThumb({ row, size = 48 }: { row: AdminAdRow; size?: number }) {
+  const tone = adTone(row.tone);
+  if (row.imageUrl) {
+    return (
+      // eslint-disable-next-line @next/next/no-img-element
+      <img
+        src={row.imageUrl}
+        alt=""
+        className="shrink-0 rounded-[12px] border border-dash-line object-cover"
+        style={{ width: size, height: size }}
+        loading="lazy"
+      />
+    );
+  }
+  return (
+    <span
+      className={`shrink-0 rounded-[12px] border border-dash-line ${tone.card}`}
+      style={{ ...tone.vars, width: size, height: size }}
+      aria-hidden
+    />
+  );
+}
+
+function AdPills({ row }: { row: AdminAdRow }) {
+  const state = adListState(row);
+  return (
+    <>
+      <span className={adPill(state.tone)}>{state.label}</span>
+      {row.kind !== "house" ? (
+        <span className={adPill(AD_PAYMENT_TONE[row.paymentStatus] ?? "gray")}>
+          {AD_PAYMENT_STATUS_LABELS[row.paymentStatus] ?? row.paymentStatus}
+        </span>
+      ) : null}
+    </>
+  );
+}
+
+function adMeta(row: AdminAdRow) {
+  return [
+    AD_KIND_LABELS[row.kind] ?? row.kind,
+    row.targetLabel,
+    row.advertiserName,
+    row.priceCents > 0 ? formatCents(row.priceCents) : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+}
+
+function adWhere(row: AdminAdRow) {
+  return `${row.placements.map((placement) => AD_PLACEMENT_LABELS[placement] ?? placement).join(", ")}${
+    row.geoScope === "radius" ? ` · ${row.zoneLabel || "Por zona"}` : ""
+  }`;
+}
 const KIND_FILTERS = [{ value: "", label: "Todos" }, ...AD_KIND_OPTIONS.map(({ value, label }) => ({ value, label }))];
 
 function period(start: string | null, end: string | null): string {
@@ -52,6 +112,15 @@ function period(start: string | null, end: string | null): string {
  * Filters and page live in the URL (`estado`, `tipo`, `q`, `pagina`, `dias`); the editor opens
  * with `?anuncio=`. One request per change; the list asks for 20 rows.
  */
+function Metric({ value, label }: { value: string; label: string }) {
+  return (
+    <span className="flex flex-col">
+      <span className={cn(METRIC_CLASS, "text-base")}>{value}</span>
+      <span className="text-xs text-dash-faint">{label}</span>
+    </span>
+  );
+}
+
 export default function AdminAdsPanel() {
   const { searchParams, setParams } = useAdminNavigation();
   const status = searchParams.get("estado") ?? "";
@@ -81,7 +150,7 @@ export default function AdminAdsPanel() {
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center gap-3">
-        <AdminButton icon={PlusSignIcon} onClick={() => setParams({ anuncio: AD_NEW }, "push")}>
+        <AdminButton variant="dark" icon={PlusSignIcon} onClick={() => setParams({ anuncio: AD_NEW }, "push")}>
           Nuevo anuncio
         </AdminButton>
         <div className="min-w-0 flex-1 basis-64">
@@ -126,60 +195,91 @@ export default function AdminAdsPanel() {
         />
       ) : (
         <>
-          <ul className={`${surfaceClass} divide-y divide-dash-line`}>
+          <ul className="flex flex-col gap-2 lg:hidden">
             {rows.map((row) => (
               <li key={row.id}>
-                <button
-                  type="button"
-                  onClick={() => setParams({ anuncio: row.id }, "push")}
-                  className="flex w-full flex-wrap items-center gap-x-4 gap-y-2 p-4 text-left transition-colors hover:bg-orange-500/[0.04] focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400"
-                >
-                  {row.imageUrl ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={row.imageUrl} alt="" className="size-12 shrink-0 rounded-xl object-cover" loading="lazy" />
-                  ) : (
-                    <span className={`size-12 shrink-0 rounded-xl ${adTone(row.tone).card}`} style={adTone(row.tone).vars} aria-hidden />
-                  )}
-                  <span className="flex min-w-0 flex-1 basis-64 flex-col">
-                    <span className="flex flex-wrap items-center gap-2">
-                      <span className="font-semibold text-dash-ink [overflow-wrap:anywhere]">{row.title}</span>
-                      <AdminStatusBadge label={AD_STATUS_LABELS[row.status] ?? row.status} className={AD_STATUS_CLASS[row.status]} />
-                      {row.kind !== "house" ? (
-                        <AdminStatusBadge
-                          label={AD_PAYMENT_STATUS_LABELS[row.paymentStatus] ?? row.paymentStatus}
-                          className={AD_PAYMENT_STATUS_CLASS[row.paymentStatus]}
-                        />
-                      ) : null}
-                    </span>
-                    <span className="mt-0.5 text-xs text-dash-muted">
-                      {AD_KIND_LABELS[row.kind] ?? row.kind}
-                      {row.targetLabel ? ` · ${row.targetLabel}` : ""}
-                      {row.advertiserName ? ` · ${row.advertiserName}` : ""}
-                      {row.priceCents > 0 ? ` · ${formatCents(row.priceCents)}` : ""}
-                    </span>
-                    <span className="mt-0.5 text-xs text-dash-faint">
-                      {period(row.startDate, row.endDate)} · {row.placements.map((placement) => AD_PLACEMENT_LABELS[placement] ?? placement).join(", ")}
-                      {row.geoScope === "radius" ? ` · ${row.zoneLabel || "Por zona"}` : ""}
+                <button type="button" onClick={() => setParams({ anuncio: row.id }, "push")} className={PHONE_CARD_CLASS}>
+                  <span className="flex items-start gap-3">
+                    <AdThumb row={row} />
+                    <span className="min-w-0 flex-1">
+                      <span className="block font-k-display font-semibold tracking-[-0.01em] text-dash-ink [overflow-wrap:anywhere]">
+                        {row.title}
+                      </span>
+                      <span className="mt-1.5 flex flex-wrap gap-1.5">
+                        <AdPills row={row} />
+                      </span>
+                      <span className="mt-1.5 block text-xs text-dash-muted">{adMeta(row)}</span>
+                      <span className={cn(MONO_CLASS, "mt-0.5 block")}>
+                        {period(row.startDate, row.endDate)} · {adWhere(row)}
+                      </span>
                     </span>
                   </span>
-                  <span className="flex shrink-0 gap-4 text-right text-sm tabular-nums">
-                    <span className="flex flex-col">
-                      <span className="font-semibold text-dash-ink">{row.impressions.toLocaleString("es-MX")}</span>
-                      <span className="text-xs text-dash-faint">impresiones</span>
-                    </span>
-                    <span className="flex flex-col">
-                      <span className="font-semibold text-dash-ink">{row.clicks.toLocaleString("es-MX")}</span>
-                      <span className="text-xs text-dash-faint">clics</span>
-                    </span>
-                    <span className="flex flex-col">
-                      <span className="font-semibold text-dash-ink">{formatCtr(row.clicks, row.impressions)}</span>
-                      <span className="text-xs text-dash-faint">tasa</span>
-                    </span>
+                  <span className="mt-3 grid grid-cols-3 gap-2 border-t border-dash-line pt-3 text-left">
+                    <Metric value={row.impressions.toLocaleString("es-MX")} label="impresiones" />
+                    <Metric value={row.clicks.toLocaleString("es-MX")} label="clics" />
+                    <Metric value={formatCtr(row.clicks, row.impressions)} label="tasa" />
                   </span>
                 </button>
               </li>
             ))}
           </ul>
+
+          <div className={cn(surfaceClass, "relative hidden overflow-x-auto lg:block")}>
+            <table className="w-full min-w-[980px] text-sm">
+              <thead>
+                <tr>
+                  <th className={TH}>Anuncio</th>
+                  <th className={TH}>Estado</th>
+                  <th className={TH}>Dónde y cuándo</th>
+                  <th className={cn(TH, "text-right")}>Impresiones</th>
+                  <th className={cn(TH, "text-right")}>Clics</th>
+                  <th className={cn(TH, "text-right")}>Tasa</th>
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((row) => (
+                  <tr key={row.id} onClick={() => setParams({ anuncio: row.id }, "push")} className={CLICK_ROW_CLASS}>
+                    <td className={cn(TD, "max-w-[24rem]")}>
+                      <span className="flex min-w-0 items-center gap-3">
+                        <AdThumb row={row} />
+                        <span className="min-w-0">
+                          <button
+                            type="button"
+                            onClick={(event) => {
+                              event.stopPropagation();
+                              setParams({ anuncio: row.id }, "push");
+                            }}
+                            className={cn(NAME_BUTTON_CLASS, "block max-w-full truncate")}
+                          >
+                            {row.title}
+                          </button>
+                          <span className="block truncate text-xs text-dash-muted">{adMeta(row)}</span>
+                        </span>
+                      </span>
+                    </td>
+                    <td className={TD}>
+                      <span className="flex flex-wrap gap-1.5">
+                        <AdPills row={row} />
+                      </span>
+                    </td>
+                    <td className={cn(TD, "max-w-[16rem]")}>
+                      <span className="block truncate text-xs text-dash-soft">{adWhere(row)}</span>
+                      <span className={cn(MONO_CLASS, "block truncate")}>{period(row.startDate, row.endDate)}</span>
+                    </td>
+                    <td className={cn(TD, "whitespace-nowrap text-right")}>
+                      <span className={cn(METRIC_CLASS, "text-[15px]")}>{row.impressions.toLocaleString("es-MX")}</span>
+                    </td>
+                    <td className={cn(TD, "whitespace-nowrap text-right")}>
+                      <span className={cn(METRIC_CLASS, "text-[15px]")}>{row.clicks.toLocaleString("es-MX")}</span>
+                    </td>
+                    <td className={cn(TD, "whitespace-nowrap text-right")}>
+                      <span className={cn(METRIC_CLASS, "text-[15px]")}>{formatCtr(row.clicks, row.impressions)}</span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
           <AdminPagination
             totalCount={total}
             pageSize={ADMIN_ADS_PAGE_SIZE}

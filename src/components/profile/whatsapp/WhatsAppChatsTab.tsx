@@ -23,7 +23,13 @@ import { formatListTime } from "./chatFormat";
 import { useSeenConversations } from "./useSeenConversations";
 import { isAdminCompanyUser, isPlatformAdminUser } from "kadesh/utils/user-roles";
 import { skipPollWhenHidden, useOnPageVisible } from "kadesh/utils/pageVisibility";
-import { PIPELINE_STATUS, PIPELINE_STATUS_COLORS } from "kadesh/constants/constans";
+import { PIPELINE_STATUS } from "kadesh/constants/constans";
+import { ToneIcon } from "kadesh/components/app-shell";
+import {
+  PipelineStatusDot,
+  pipelineStatusLabel,
+  pipelineStatusPillClass,
+} from "kadesh/components/profile/sales/PipelineStatusDot";
 import {
   ASSIGN_WHATSAPP_CONVERSATION_MUTATION,
   COMPANY_WHATSAPP_TEAM_QUERY,
@@ -49,6 +55,38 @@ import WhatsAppNewConversationModal from "./WhatsAppNewConversationModal";
 import WhatsAppSaveContactModal from "./WhatsAppSaveContactModal";
 import { friendlyErrorText } from "kadesh/utils/errorText";
 import { useConfirm } from "kadesh/components/shared";
+import WindowStatePill from "./WindowStatePill";
+import {
+  CHAT_HEADER_CLASS,
+  CHAT_NAME_CLASS,
+  CHAT_PHONE_CLASS,
+  CONTEXT_TONE,
+  EMPTY_TITLE_CLASS,
+  GHOST_PILL_CLASS,
+  INBOX_SHELL_CLASS,
+  INK_LINK_CLASS,
+  INK_PILL_CLASS,
+  LIST_TITLE_CLASS,
+  NEUTRAL_SELECT_CLASS,
+  ROUND_DELETE_BUTTON_CLASS,
+  ROUND_ICON_BUTTON_CLASS,
+  ROW_BAR_CLASS,
+  SEARCH_INPUT_CLASS,
+  SECTION_TONE,
+  SELECT_PILL_BASE_CLASS,
+  SELECT_PILL_NEUTRAL_CLASS,
+  SELECT_PILL_TINTED_CLASS,
+  SPINNER_CLASS,
+  UNREAD_DOT_CLASS,
+  conversationNameClass,
+  conversationRowClass,
+  conversationTimeClass,
+  filterChipClass,
+  filterCountClass,
+  toneChipClass,
+  type ChatContextTone,
+  type WindowState,
+} from "./whatsappStyles";
 
 /** Solo con la pestaña visible; al volver a ella se pide de inmediato. Eran 8 s siempre. */
 const CONVERSATIONS_POLL_MS = 15_000;
@@ -122,9 +160,9 @@ function matchesSearch(c: ConversationRow, query: string): boolean {
 function contextLabel(
   c: ConversationRow,
   canAssign: boolean,
-): { text: string; tone: "muted" | "accent" | "warn" | "danger" } | null {
+): { text: string; tone: ChatContextTone } | null {
   if (c.petPlaceDeclined) return { text: "Kadesh Pet · No le interesa", tone: "danger" };
-  if (c.petPlaceId) return { text: "Kadesh Pet · invitación", tone: "accent" };
+  if (c.petPlaceId) return { text: "Kadesh Pet · invitación", tone: "pet" };
   if (c.kind === "team") return { text: "Chat interno", tone: "muted" };
   if (c.kind === "phone") return { text: "Número nuevo", tone: "warn" };
   if (c.assignedToName) return { text: c.assignedToName, tone: "muted" };
@@ -134,22 +172,23 @@ function contextLabel(
 
 const PIPELINE_STAGES: string[] = Object.values(PIPELINE_STATUS);
 
-/** «03 - Contactado» → «Contactado». */
+/** «03 - Contactado» → «Contactado» (same label as the CRM pills). */
 function stageLabel(stage: string): string {
-  return stage.replace(/^\d+\s*-\s*/, "");
+  return pipelineStatusLabel(stage);
 }
 
-/** Same badge colors as the CRM pipeline, so a stage reads the same everywhere. */
+/** Same tint family as the CRM pipeline (color layer), so a stage reads the same everywhere. */
 function stageTone(stage: string | null | undefined): string {
-  return (stage && PIPELINE_STATUS_COLORS[stage]) || "bg-dash-surface-2 text-dash-muted";
+  return pipelineStatusPillClass(stage);
 }
 
-const LABEL_TONES = {
-  muted: "text-dash-muted",
-  accent: "text-orange-700 dark:text-orange-300",
-  warn: "text-amber-700 dark:text-amber-300",
-  danger: "text-red-700 dark:text-red-300",
-} as const;
+/** Context line: tinted chip for what needs attention, muted text for plain context. */
+function ContextLabel({ label }: { label: { text: string; tone: ChatContextTone } }) {
+  if (label.tone === "muted") {
+    return <span className="truncate text-[11.5px] text-dash-muted">{label.text}</span>;
+  }
+  return <span className={toneChipClass(CONTEXT_TONE[label.tone])}>{label.text}</span>;
+}
 
 type SelectedConversation = {
   target: WhatsAppChatTarget;
@@ -165,6 +204,7 @@ export function WhatsAppChatsTab({
   canConfigure = false,
   onOpenConfig,
   onUnreadChange,
+  onConversationCountChange,
 }: {
   companyId: string | null;
   /** Shows the way to Configuración when there are no chats yet. */
@@ -172,6 +212,8 @@ export function WhatsAppChatsTab({
   onOpenConfig?: () => void;
   /** Unread conversations, for the «Chats» tab badge. */
   onUnreadChange?: (count: number) => void;
+  /** Conversations in the inbox once loaded, for the page meta (no extra request). */
+  onConversationCountChange?: (count: number | null) => void;
 }) {
   const { user } = useUser();
   const apolloCache = useApolloClient().cache;
@@ -185,6 +227,8 @@ export function WhatsAppChatsTab({
   const [filter, setFilter] = useState<InboxFilter>("all");
   /** Pipeline stage filter (client chats); empty = any stage. */
   const [stageFilter, setStageFilter] = useState("");
+  /** 24 h window of the open chat, reported by its panel (same status query, no extra request). */
+  const [windowState, setWindowState] = useState<WindowState | null>(null);
 
   const conversationsQueryOptions = {
     query: WHATSAPP_CONVERSATIONS_QUERY,
@@ -369,6 +413,11 @@ export function WhatsAppChatsTab({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fetched]);
 
+  const loadedCount = data ? conversations.length : null;
+  useEffect(() => {
+    onConversationCountChange?.(loadedCount);
+  }, [loadedCount, onConversationCountChange]);
+
   // «(3) …» in the browser tab while Chats is open, like WhatsApp Web.
   useEffect(() => {
     onUnreadChange?.(unreadCount);
@@ -504,7 +553,7 @@ export function WhatsAppChatsTab({
   };
 
   return (
-    <div className="flex h-[calc(100dvh-15rem)] min-h-[460px] overflow-hidden rounded-3xl border border-dash-line bg-dash-surface shadow-sm">
+    <div className={INBOX_SHELL_CLASS}>
       <WhatsAppNewConversationModal
         isOpen={isNewModalOpen}
         onClose={() => setIsNewModalOpen(false)}
@@ -546,18 +595,15 @@ export function WhatsAppChatsTab({
       ) : null}
 
       <aside
-        className={`w-full shrink-0 flex-col border-r border-dash-line sm:flex sm:w-[22rem] lg:w-96 ${
+        className={`w-full min-w-0 shrink-0 flex-col border-r border-dash-line sm:flex sm:w-[22rem] lg:w-96 ${
           selected ? "hidden" : "flex"
         }`}
       >
         <div className="flex flex-col gap-3 border-b border-dash-line px-4 pb-3 pt-4">
           <div className="flex items-center justify-between gap-2">
-            <h3 className="text-base font-semibold tracking-tight text-dash-ink">Chats</h3>
-            <button
-              type="button"
-              onClick={() => setIsNewModalOpen(true)}
-              className="inline-flex h-10 items-center gap-1.5 rounded-full dash-grad-accent px-4 text-sm font-semibold text-white shadow-dash-accent transition-shadow hover:shadow-dash-accent-lift focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400 focus-visible:ring-offset-2 focus-visible:ring-offset-dash-surface"
-            >
+            <h3 className={LIST_TITLE_CLASS}>Chats</h3>
+            {/* Ink, not orange: the screen's one orange is «Enviar» (or «Iniciar conversación»). */}
+            <button type="button" onClick={() => setIsNewModalOpen(true)} className={INK_PILL_CLASS}>
               <HugeiconsIcon icon={Add01Icon} size={16} />
               Nueva
             </button>
@@ -579,13 +625,13 @@ export function WhatsAppChatsTab({
               }}
               placeholder="Buscar chats"
               title="Busca por nombre, teléfono o texto del último mensaje"
-              className="h-11 w-full rounded-full border border-transparent bg-dash-surface-2 pl-10 pr-10 text-sm text-dash-ink placeholder:text-dash-faint transition-colors focus:border-dash-line-strong focus:bg-dash-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400 [&::-webkit-search-cancel-button]:hidden"
+              className={SEARCH_INPUT_CLASS}
             />
             {search ? (
               <button
                 type="button"
                 onClick={() => setSearch("")}
-                className="absolute right-1.5 top-1/2 flex size-8 -translate-y-1/2 items-center justify-center rounded-full text-dash-muted hover:bg-dash-hover hover:text-dash-ink"
+                className="absolute right-1.5 top-1/2 flex size-8 -translate-y-1/2 items-center justify-center rounded-full text-dash-muted hover:bg-dash-hover hover:text-dash-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#a8561f] dark:focus-visible:outline-[#ffa366]"
                 aria-label="Borrar búsqueda"
               >
                 <HugeiconsIcon icon={Cancel01Icon} size={14} />
@@ -608,19 +654,11 @@ export function WhatsAppChatsTab({
                   role="radio"
                   aria-checked={active}
                   onClick={() => setFilter(f.value)}
-                  className={`inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400 ${
-                    active
-                      ? "bg-orange-100 text-orange-900 dark:bg-orange-500/20 dark:text-orange-100"
-                      : "bg-dash-surface-2 text-dash-soft hover:bg-dash-hover hover:text-dash-ink"
-                  }`}
+                  className={filterChipClass(active)}
                 >
                   {f.label}
                   {f.value !== "all" ? (
-                    <span
-                      className={`tabular-nums text-[11px] ${
-                        active ? "text-orange-800 dark:text-orange-200" : "text-dash-faint"
-                      }`}
-                    >
+                    <span className={filterCountClass(active)}>
                       {f.count}
                     </span>
                   ) : null}
@@ -636,10 +674,8 @@ export function WhatsAppChatsTab({
                     <select
                       value={stageFilter}
                       onChange={(e) => setStageFilter(e.target.value)}
-                      className={`h-9 max-w-[9.5rem] cursor-pointer appearance-none truncate rounded-full border-0 py-0 pl-3.5 pr-8 text-[13px] font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400 ${
-                        stageFilter
-                          ? stageTone(stageFilter)
-                          : "bg-dash-surface-2 text-dash-soft hover:bg-dash-hover hover:text-dash-ink"
+                      className={`${SELECT_PILL_BASE_CLASS} h-9 max-w-[9.5rem] text-[13px] ${
+                        stageFilter ? `${SELECT_PILL_TINTED_CLASS} ${stageTone(stageFilter)}` : SELECT_PILL_NEUTRAL_CLASS
                       }`}
                     >
                       <option value="">Etapa</option>
@@ -663,14 +699,14 @@ export function WhatsAppChatsTab({
 
         <div className="flex-1 overflow-y-auto overscroll-contain">
           {error ? (
-            <p className="p-4 text-sm text-red-700 dark:text-red-400">
+            <p className="p-4 text-sm text-tint-red-fg">
               No se pudieron cargar los chats. Se vuelve a intentar en unos segundos.
             </p>
           ) : loading && conversations.length === 0 ? (
             <ul aria-busy="true" className="py-1">
               {Array.from({ length: 6 }, (_, i) => (
                 <li key={i} className="flex items-center gap-3 px-4 py-3">
-                  <span className="size-12 shrink-0 rounded-full dash-shimmer" />
+                  <span className="size-11 shrink-0 rounded-full dash-shimmer" />
                   <span className="flex flex-1 flex-col gap-2">
                     <span className="h-3.5 w-2/3 rounded dash-shimmer" />
                     <span className="h-3 w-5/6 rounded dash-shimmer" />
@@ -680,10 +716,8 @@ export function WhatsAppChatsTab({
             </ul>
           ) : conversations.length === 0 ? (
             <div className="flex flex-col items-center gap-3 px-6 py-12 text-center">
-              <span className="flex size-12 items-center justify-center rounded-2xl bg-[#25D366]/15 text-[#128C4A] dark:text-[#25D366]">
-                <HugeiconsIcon icon={WhatsappIcon} size={22} />
-              </span>
-              <p className="text-sm font-medium text-dash-ink">Todavía no hay chats</p>
+              <ToneIcon icon={WhatsappIcon} tone={SECTION_TONE} size="page" />
+              <p className={EMPTY_TITLE_CLASS}>Todavía no hay chats</p>
               <p className="max-w-[16rem] text-sm text-dash-muted">
                 Cuando un cliente te escriba aparecerá aquí. También puedes empezar uno con «Nueva».
               </p>
@@ -691,7 +725,7 @@ export function WhatsAppChatsTab({
                 <button
                   type="button"
                   onClick={onOpenConfig}
-                  className="h-10 rounded-full border border-dash-line-strong px-4 text-sm font-semibold text-dash-ink hover:border-orange-400"
+                  className={`${GHOST_PILL_CLASS} h-10 px-4 text-sm`}
                 >
                   Revisar la conexión con WhatsApp
                 </button>
@@ -699,7 +733,7 @@ export function WhatsAppChatsTab({
             </div>
           ) : listed.length === 0 ? (
             <div className="flex flex-col items-center gap-3 px-6 py-12 text-center">
-              <p className="text-sm font-medium text-dash-ink">Ningún chat coincide</p>
+              <p className={EMPTY_TITLE_CLASS}>Ningún chat coincide</p>
               <p className="max-w-[16rem] text-sm text-dash-muted">
                 {searchQuery
                   ? `No hay chats con «${search.trim()}»${filter !== "all" ? ` en «${activeFilter.label}»` : ""}.`
@@ -713,7 +747,7 @@ export function WhatsAppChatsTab({
                     setFilter("all");
                     setStageFilter("");
                   }}
-                  className="h-10 rounded-full border border-dash-line-strong px-4 text-sm font-semibold text-dash-ink hover:border-orange-400"
+                  className={`${GHOST_PILL_CLASS} h-10 px-4 text-sm`}
                 >
                   Ver todos los chats
                 </button>
@@ -741,31 +775,14 @@ export function WhatsAppChatsTab({
                         })
                       }
                       aria-current={isSelected ? "true" : undefined}
-                      className={`flex w-full items-center gap-3 rounded-2xl px-2.5 py-2.5 text-left transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-orange-400 ${
-                        isSelected ? "bg-orange-500/10" : "hover:bg-dash-hover"
-                      }`}
+                      className={conversationRowClass(isSelected)}
                     >
-                      <ConversationAvatar
-                        name={c.name}
-                        colorKey={`${c.kind}:${id}`}
-                        isTeam={c.kind === "team"}
-                      />
+                      {isSelected ? <span aria-hidden="true" className={ROW_BAR_CLASS} /> : null}
+                      <ConversationAvatar name={c.name} colorKey={id} isTeam={c.kind === "team"} />
                       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                         <span className="flex items-baseline justify-between gap-2">
-                          <span
-                            className={`truncate text-[15px] text-dash-ink ${
-                              unread ? "font-semibold" : "font-medium"
-                            }`}
-                          >
-                            {c.name}
-                          </span>
-                          <span
-                            className={`shrink-0 text-xs tabular-nums ${
-                              unread
-                                ? "font-semibold text-emerald-700 dark:text-emerald-400"
-                                : "text-dash-faint"
-                            }`}
-                          >
+                          <span className={conversationNameClass(unread)}>{c.name}</span>
+                          <span className={conversationTimeClass(unread)}>
                             {c.isNew ? "Nuevo" : formatListTime(c.lastMessageAt)}
                           </span>
                         </span>
@@ -783,12 +800,12 @@ export function WhatsAppChatsTab({
                               : previewText(c.lastMessageBody) || "Archivo adjunto"}
                           </span>
                           {unread ? (
-                            <span className="flex size-3 shrink-0 rounded-full bg-emerald-500 ring-2 ring-emerald-500/20">
+                            <span className={UNREAD_DOT_CLASS}>
                               <span className="sr-only">No leído</span>
                             </span>
                           ) : awaiting ? (
                             <span
-                              className="shrink-0 rounded-full bg-emerald-500/10 px-1.5 text-[10px] font-semibold leading-4 text-emerald-800 dark:text-emerald-300"
+                              className={toneChipClass("green")}
                               title="Su último mensaje no tiene respuesta"
                             >
                               Por responder
@@ -796,20 +813,18 @@ export function WhatsAppChatsTab({
                           ) : null}
                         </span>
                         {label || c.kind === "lead" ? (
-                          <span className="flex min-w-0 items-center gap-1.5">
+                          <span className="mt-0.5 flex min-w-0 items-center gap-1.5">
                             {c.kind === "lead" ? (
-                              <span
-                                className={`shrink-0 rounded-full px-1.5 text-[10.5px] font-semibold leading-[18px] ${stageTone(c.pipelineStatus || PIPELINE_STATUS.DETECTADO)}`}
-                                title={`Etapa: ${c.pipelineStatus || PIPELINE_STATUS.DETECTADO}`}
-                              >
-                                {stageLabel(c.pipelineStatus || PIPELINE_STATUS.DETECTADO)}
+                              <span title={`Etapa: ${c.pipelineStatus || PIPELINE_STATUS.DETECTADO}`} className="flex min-w-0 shrink-0">
+                                <PipelineStatusDot
+                                  status={c.pipelineStatus || PIPELINE_STATUS.DETECTADO}
+                                  variant="pill"
+                                  size="sm"
+                                  surface={isSelected ? "muted" : "base"}
+                                />
                               </span>
                             ) : null}
-                            {label ? (
-                              <span className={`truncate text-[11px] font-medium ${LABEL_TONES[label.tone]}`}>
-                                {label.text}
-                              </span>
-                            ) : null}
+                            {label ? <ContextLabel label={label} /> : null}
                           </span>
                         ) : null}
                       </span>
@@ -823,64 +838,62 @@ export function WhatsAppChatsTab({
       </aside>
 
       <div
-        className={`min-w-0 flex-1 flex-col sm:flex ${selected ? "flex" : "hidden"}`}
+        className={`min-w-0 flex-1 flex-col bg-dash-surface sm:flex ${selected ? "flex" : "hidden"}`}
       >
         {selected ? (
           <>
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-dash-line px-3 py-2.5 sm:px-4">
+            <div className={CHAT_HEADER_CLASS}>
               <button
                 type="button"
                 onClick={() => setSelected(null)}
-                className="-ml-1 flex size-10 items-center justify-center rounded-full text-dash-muted hover:bg-dash-hover sm:hidden"
+                className={`${ROUND_ICON_BUTTON_CLASS} -ml-1 sm:hidden`}
                 aria-label="Volver a chats"
               >
                 <HugeiconsIcon icon={ArrowLeft01Icon} size={20} />
               </button>
               <ConversationAvatar
                 name={selected.name}
-                colorKey={`${selected.target.kind}:${selected.target.id}`}
+                colorKey={selected.target.id}
                 isTeam={selected.target.kind === "team"}
                 size="sm"
               />
-              <div className="flex min-w-0 flex-1 flex-col">
+              <div className="flex min-w-[55%] flex-1 flex-col sm:min-w-0">
                 {selected.target.kind === "lead" ? (
                   <Link
                     href={Routes.panelLead(selected.target.id)}
                     title="Ver ficha del cliente"
-                    className="truncate text-[15px] font-semibold text-dash-ink underline-offset-2 hover:text-orange-600 hover:underline dark:hover:text-orange-400"
+                    className={`${CHAT_NAME_CLASS} ${INK_LINK_CLASS}`}
                   >
                     {selectedRow?.name ?? selected.name}
                   </Link>
                 ) : (
-                  <h3 className="truncate text-[15px] font-semibold text-dash-ink">
+                  <h3 className={CHAT_NAME_CLASS}>
                     {selectedRow?.name ?? selected.name}
                   </h3>
                 )}
-                <span className="flex min-w-0 items-center gap-2 text-xs text-dash-muted">
-                  {chatPhone ? <span className="shrink-0 tabular-nums">{chatPhone}</span> : null}
+                <span className="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-xs text-dash-muted">
+                  {chatPhone ? <span className={CHAT_PHONE_CLASS}>{chatPhone}</span> : null}
+                  <WindowStatePill state={windowState} />
                   {(() => {
                     const label = selectedRow ? contextLabel(selectedRow, canAssign) : null;
                     if (!label || label.tone === "muted") {
                       return selected.target.kind === "team" ? <span>Chat interno</span> : null;
                     }
-                    return (
-                      <span className={`truncate font-medium ${LABEL_TONES[label.tone]}`}>
-                        {label.text}
-                      </span>
-                    );
+                    return <ContextLabel label={label} />;
                   })()}
                 </span>
               </div>
               {selected.target.kind === "lead" && !selectedRow?.isNew ? (
-                // Phone: its own row under the name (it would squeeze the name); from sm up, inline.
-                <label className="relative order-last flex w-full items-center sm:order-none sm:w-auto sm:shrink-0">
+                // Phone: stage and assignee share their own row under the name (they would squeeze
+                // the name); from sm up, inline.
+                <label className="relative order-last flex min-w-0 flex-1 basis-36 items-center sm:order-none sm:flex-none sm:basis-auto sm:shrink-0">
                   <span className="sr-only">Etapa del pipeline</span>
                   <select
                     value={selectedRow?.pipelineStatus || PIPELINE_STATUS.DETECTADO}
                     disabled={savingPipeline || !selectedRow}
                     onChange={(e) => void handlePipelineChange(e.target.value)}
                     title="Etapa del pipeline"
-                    className={`h-10 w-full cursor-pointer appearance-none truncate rounded-full sm:w-auto sm:max-w-48 border-0 py-0 pl-3.5 pr-8 text-xs font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400 disabled:opacity-60 ${stageTone(
+                    className={`${SELECT_PILL_BASE_CLASS} ${SELECT_PILL_TINTED_CLASS} h-10 w-full text-xs sm:w-auto sm:max-w-48 ${stageTone(
                       selectedRow?.pipelineStatus || PIPELINE_STATUS.DETECTADO,
                     )}`}
                   >
@@ -902,19 +915,20 @@ export function WhatsAppChatsTab({
                   <button
                     type="button"
                     onClick={() => setIsSaveContactOpen(true)}
-                    className="h-10 rounded-full dash-grad-accent px-4 text-sm font-semibold text-white shadow-dash-accent hover:shadow-dash-accent-lift"
+                    className={`${INK_PILL_CLASS} order-last w-full sm:order-none sm:w-auto`}
                   >
                     Guardar como cliente
                   </button>
                 ) : null
               ) : selected.target.kind === "lead" && canAssign ? (
-                <label className="flex items-center gap-2 text-xs text-dash-muted">
+                <label className="order-last flex min-w-0 flex-1 basis-36 items-center gap-2 text-xs text-dash-muted sm:order-none sm:flex-none sm:basis-auto">
                   <span className="hidden md:inline">Asignado a</span>
                   <select
                     value={selectedRow?.assignedToId ?? ""}
                     disabled={assigning}
                     onChange={(e) => void handleAssign(e.target.value || null)}
-                    className="h-10 max-w-44 cursor-pointer rounded-full border border-dash-line bg-dash-surface px-3 text-xs text-dash-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400 disabled:opacity-60"
+                    aria-label="Asignado a"
+                    className={`${NEUTRAL_SELECT_CLASS} w-full sm:w-auto sm:max-w-44`}
                   >
                     <option value="">Nadie (solo admins)</option>
                     {teamMembers.map((member) => (
@@ -934,10 +948,10 @@ export function WhatsAppChatsTab({
                   disabled={deleting}
                   title="Borrar conversación"
                   aria-label="Borrar conversación"
-                  className="flex size-10 shrink-0 items-center justify-center rounded-full text-dash-muted transition-colors hover:bg-red-500/10 hover:text-red-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400 disabled:opacity-50 dark:hover:text-red-300"
+                  className={ROUND_DELETE_BUTTON_CLASS}
                 >
                   {deleting ? (
-                    <span className="size-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
+                    <span className={`${SPINNER_CLASS} size-4`} />
                   ) : (
                     <HugeiconsIcon icon={Delete02Icon} size={18} />
                   )}
@@ -948,14 +962,13 @@ export function WhatsAppChatsTab({
               key={`${selected.target.kind}:${selected.target.id}`}
               target={selected.target}
               className="min-h-0 flex-1"
+              onWindowStateChange={setWindowState}
             />
           </>
         ) : (
           <div className="hidden h-full flex-col items-center justify-center gap-3 text-center sm:flex">
-            <span className="flex size-14 items-center justify-center rounded-2xl bg-[#25D366]/15 text-[#128C4A] dark:text-[#25D366]">
-              <HugeiconsIcon icon={WhatsappIcon} size={26} />
-            </span>
-            <p className="text-sm font-medium text-dash-ink">Elige un chat para verlo aquí</p>
+            <ToneIcon icon={WhatsappIcon} tone={SECTION_TONE} size="page" />
+            <p className={EMPTY_TITLE_CLASS}>Elige un chat para verlo aquí</p>
             <p className="max-w-xs text-sm text-dash-muted">
               Usa los filtros de la izquierda para encontrar quién espera respuesta.
             </p>

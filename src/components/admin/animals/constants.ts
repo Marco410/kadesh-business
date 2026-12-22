@@ -1,4 +1,6 @@
 import { PET_PLACE_PUBLIC_ORIGIN } from "kadesh/components/admin/constants";
+import { TONE_FILL_CLASS, TONE_TILE_CLASS } from "kadesh/components/app-shell/tones";
+import { ANIMAL_STATUS_TONE } from "../pet/petStyles";
 
 /** Mismos valores que `ANIMAL_LOGS_OPTIONS` en kadesh-back. */
 export const ANIMAL_STATUS_LABELS: Record<string, string> = {
@@ -17,16 +19,16 @@ export const ANIMAL_STATUS_FILTER_OPTIONS = Object.entries(ANIMAL_STATUS_LABELS)
   ([value, label]) => ({ value, label }),
 );
 
-export const ANIMAL_STATUS_CLASS: Record<string, string> = {
-  lost: "bg-red-100 text-red-800 dark:bg-red-500/15 dark:text-red-300",
-  found: "bg-emerald-100 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300",
-  in_adoption: "bg-sky-100 text-sky-800 dark:bg-sky-500/15 dark:text-sky-300",
-  adopted: "bg-violet-100 text-violet-800 dark:bg-violet-500/15 dark:text-violet-300",
-  rescued: "bg-amber-100 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300",
-};
+/**
+ * Color layer (Kadesh Pet v2, 2026-12-22): one tone per status from `ANIMAL_STATUS_TONE`
+ * (`pet/petStyles.ts`): lost red, found green, abandoned amber, rescued blue, in adoption violet,
+ * adopted teal, in family and registered gray.
+ */
+export const ANIMAL_STATUS_CLASS: Record<string, string> = Object.fromEntries(
+  Object.entries(ANIMAL_STATUS_TONE).map(([status, tone]) => [status, TONE_TILE_CLASS[tone]]),
+);
 
-export const ANIMAL_STATUS_DEFAULT_CLASS =
-  "bg-dash-surface-2 text-dash-soft";
+export const ANIMAL_STATUS_DEFAULT_CLASS = TONE_TILE_CLASS.gray;
 
 /** Sin bitácora o con un valor que no está en `ANIMAL_LOGS_OPTIONS` (lo devuelve `adminPetSummary`). */
 export const ANIMAL_STATUS_NONE = "none";
@@ -52,17 +54,14 @@ export const ANIMAL_STATUS_CHART_ORDER = [
   ANIMAL_STATUS_NONE,
 ];
 
-/** Color sólido de cada estatus para barras (mismo tono que su badge). */
+/**
+ * Solid fill of each status for bars (same tone as its pill). The two grays are told apart:
+ * in family uses the gray foreground, registered a lighter line and «sin estatus» the faintest.
+ */
 export const ANIMAL_STATUS_BAR_CLASS: Record<string, string> = {
-  lost: "bg-red-500 dark:bg-red-400",
-  found: "bg-emerald-500 dark:bg-emerald-400",
-  abandoned: "bg-stone-500 dark:bg-stone-400",
-  rescued: "bg-amber-500 dark:bg-amber-400",
-  in_adoption: "bg-sky-500 dark:bg-sky-400",
-  adopted: "bg-violet-500 dark:bg-violet-400",
-  in_family: "bg-teal-500 dark:bg-teal-400",
-  register: "bg-[#9e9e9e] dark:bg-[#757575]",
-  [ANIMAL_STATUS_NONE]: "bg-[#d6d6d6] dark:bg-[#4a4a4a]",
+  ...Object.fromEntries(Object.entries(ANIMAL_STATUS_TONE).map(([status, tone]) => [status, TONE_FILL_CLASS[tone]])),
+  register: "bg-dash-line-strong",
+  [ANIMAL_STATUS_NONE]: "bg-dash-surface-3",
 };
 
 /** `AnimalType.name` guarda el valor ("dog"); mismas etiquetas que `ANIMAL_TYPE_OPTIONS` en kadesh-back. */

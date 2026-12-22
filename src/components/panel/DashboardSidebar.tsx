@@ -16,7 +16,7 @@ import {
   ZapIcon,
 } from "@hugeicons/core-free-icons";
 import { createElement } from "react";
-import type { AppNavGroup, AppNavItem } from "kadesh/components/app-shell";
+import type { AppNavGroup, AppNavItem, AppTone } from "kadesh/components/app-shell";
 import { KADESH_URIM_AI_NAME } from "kadesh/components/profile/ai/constants";
 import { canAccessNavTab } from "kadesh/components/profile/usuarios/can";
 import FeatureBetaBadge from "kadesh/components/profile/sales/planes/FeatureBetaBadge";
@@ -156,6 +156,27 @@ function isBetaItem(item: NavItem, betaFeatureKeys: ReadonlySet<string>) {
   return "featureKey" in item && item.featureKey ? betaFeatureKeys.has(item.featureKey) : false;
 }
 
+/**
+ * Color of each section in the menu (brand v2 color layer). Same hue family as the content:
+ * Clientes blue, Cotizaciones amber, Proyectos violet, Calendario red, WhatsApp green…
+ */
+const NAV_TONES: Partial<Record<string, AppTone>> = {
+  inicio: "gray",
+  analitica: "teal",
+  clientes: "blue",
+  cotizaciones: "amber",
+  proyectos: "violet",
+  calendar: "red",
+  workspaces: "gray",
+  vendedores: "blue",
+  usuarios: "teal",
+  archivos: "amber",
+  whatsapp: "green",
+  profile: "gray",
+  referidos: "orange",
+  novedades: "violet",
+};
+
 function toNavItem(item: NavItem, ctx: PanelNavContext): AppNavItem {
   const isBeta = isBetaItem(item, ctx.betaFeatureKeys);
   return {
@@ -166,6 +187,7 @@ function toNavItem(item: NavItem, ctx: PanelNavContext): AppNavItem {
     active: ctx.selectedTab === item.key,
     dataTour: `nav-${item.key}`,
     variant: item.key === "ai" ? "ai" : "default",
+    tone: NAV_TONES[item.key] ?? "gray",
     extra: isBeta ? createElement(FeatureBetaBadge, { onFill: ctx.selectedTab === item.key }) : undefined,
   };
 }
@@ -198,6 +220,7 @@ export function buildPanelNavGroups(ctx: PanelNavContext): AppNavGroup[] {
           href: Routes.panel,
           active: ctx.selectedTab === null,
           dataTour: "main-tab-extraccion",
+          tone: "orange",
         },
       ],
     });

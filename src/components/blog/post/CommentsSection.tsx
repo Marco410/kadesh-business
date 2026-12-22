@@ -10,6 +10,7 @@ import { Delete02Icon } from '@hugeicons/core-free-icons';
 import { useUser } from 'kadesh/utils/UserContext';
 import { Routes } from 'kadesh/core/routes';
 import { formatLongDateMx } from 'kadesh/utils/format-date';
+import { PillButton } from 'kadesh/components/brand';
 
 interface CommentsSectionProps {
   postId: string;
@@ -50,62 +51,65 @@ export default function CommentsSection({ postId }: CommentsSectionProps) {
   };
 
   return (
-    <section id="comments-section" className="mt-12 pt-8 scroll-mt-20">
-      <h2 className="text-2xl font-bold text-[#212121] dark:text-[#ffffff] mb-6">
-        Comentarios ({commentsCount}) 
+    <section id="comments-section" className="mt-12 scroll-mt-24">
+      <h2 className="mb-6 font-k-display text-[clamp(1.6rem,3vw,2rem)] font-bold leading-[1.1] tracking-[-0.03em] text-k-ink">
+        Comentarios <span className="font-k-mono text-[0.6em] font-medium tracking-normal text-k-ink-muted">({commentsCount})</span>
       </h2>
       
       <div className="space-y-6">
         { user ? (
         <form onSubmit={handleSubmit}>
-          <div className="bg-[#f5f5f5] dark:bg-[#1e1e1e] rounded-xl p-6">
+          <div className="rounded-k-card border border-k-line bg-k-surface p-4 shadow-k-soft sm:p-5">
+            <label htmlFor="blog-comment" className="sr-only">
+              Escribe tu comentario
+            </label>
             <textarea
+              id="blog-comment"
               value={comment}
               onChange={(e) => setComment(e.target.value)}
               placeholder="Escribe tu comentario..."
-              className="w-full min-h-[120px] p-4 rounded-xl border border-[#e0e0e0] dark:border-[#3a3a3a] bg-white dark:bg-[#121212] text-[#212121] dark:text-[#ffffff] placeholder:text-[#616161] dark:placeholder:text-[#b0b0b0] focus:outline-none focus:ring-2 focus:ring-orange-500 dark:focus:ring-orange-400 resize-none"
+              className="min-h-[120px] w-full resize-none rounded-[1.25rem] border-[1.5px] border-k-line bg-k-canvas p-4 leading-relaxed text-k-ink placeholder:text-k-ink-muted focus:border-k-ink-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-k-accent-strong"
               rows={4}
               disabled={isSubmitting || isCreatingComment}
             />
-            <div className="flex justify-end mt-4">
-              <button
+            <div className="mt-3 flex justify-end">
+              <PillButton
                 type="submit"
+                size="sm"
+                arrow={false}
+                fullWidthOnPhone
                 disabled={!comment.trim() || isSubmitting || isCreatingComment}
-                className="px-6 py-2 bg-orange-500 hover:bg-orange-600 dark:bg-orange-500 dark:hover:bg-orange-600 text-white font-semibold rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {isSubmitting || isCreatingComment ? 'Publicando...' : 'Publicar comentario'}
-              </button>
+              </PillButton>
             </div>
           </div>
         </form>
         ) : (
-          <div className="flex flex-col items-center justify-center py-8">
-            <p className="text-center text-[#616161] dark:text-[#b0b0b0] mb-4">
+          <div className="flex flex-col items-start gap-4 rounded-k-card bg-k-tile px-5 py-6 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+            <p className="leading-relaxed text-k-ink-body">
               ¿Quieres unirte a la conversación?{' '}
-              <span className="font-semibold text-orange-500 dark:text-orange-400">
+              <span className="font-semibold text-k-ink">
                 Inicia sesión para dejar tu comentario.
               </span>
             </p>
-            <a
-              href={Routes.auth.login}
-              className="inline-block px-5 py-2 bg-orange-500 hover:bg-orange-600 dark:bg-orange-500 dark:hover:bg-orange-600 text-white font-semibold rounded-lg transition-colors"
-            >
+            <PillButton href={Routes.auth.login} size="sm" fullWidthOnPhone>
               Iniciar sesión
-            </a>
+            </PillButton>
           </div>
         )}
         <div className="space-y-4">
           {comments.length === 0 ? (
-            <p className="text-center text-[#616161] dark:text-[#b0b0b0] py-8">
+            <p className="py-6 text-k-ink-muted">
               No hay comentarios aún. ¡Sé el primero en comentar!
             </p>
           ) : (
             comments.map((commentItem) => (
               <div
                 key={commentItem.id}
-                className="bg-[#f5f5f5] dark:bg-[#1e1e1e] rounded-xl p-6 border border-[#e0e0e0] dark:border-[#3a3a3a]"
+                className="rounded-k-card border border-k-line bg-k-surface p-5 sm:p-6"
               >
-                <div className="flex items-start gap-4">
+                <div className="flex items-start gap-3.5 sm:gap-4">
                   <Avatar
                     author={commentItem.user ? {
                       id: commentItem.user.id,
@@ -116,12 +120,12 @@ export default function CommentsSection({ postId }: CommentsSectionProps) {
                       profileImage: commentItem.user.profileImage,
                       createdAt: '',
                     } : null}
-                    size={48}
+                    size={40}
                     verify={commentItem.user?.verified || false}
                   />
-                  <div className="flex-1">
-                    <div className="flex items-center gap-2 mb-2">
-                      <p className="font-semibold text-[#212121] dark:text-[#ffffff]">
+                  <div className="min-w-0 flex-1">
+                    <div className="mb-1.5 flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                      <p className="font-k-display font-semibold tracking-[-0.01em] text-k-ink">
                         {commentItem.user
                           ? `${commentItem.user.name} ${commentItem.user.lastName}`
                           : 'Usuario anónimo'}
@@ -136,16 +140,16 @@ export default function CommentsSection({ postId }: CommentsSectionProps) {
                         />
                       )}
                       {commentItem.user && (
-                        <span className="text-sm text-[#616161] dark:text-[#b0b0b0]">
+                        <span className="text-[0.88rem] text-k-ink-muted">
                           @{commentItem.user.username}
                         </span>
                       )}
                     </div>
-                    <p className="text-[#212121] dark:text-[#ffffff] whitespace-pre-wrap">
+                    <p className="whitespace-pre-wrap break-words leading-relaxed text-k-ink-body">
                       {commentItem.comment}
                     </p>
-                    <div className="flex items-center gap-2 justify-between">
-                      <p className="text-sm text-[#616161] dark:text-[#b0b0b0] mt-3">
+                    <div className="mt-3 flex items-center justify-between gap-2">
+                      <p className="font-k-mono text-[0.72rem] uppercase tracking-[0.06em] text-k-ink-muted">
                         <time dateTime={commentItem.createdAt}>{formatLongDateMx(commentItem.createdAt)}</time>
                       </p>
                       {
@@ -153,10 +157,11 @@ export default function CommentsSection({ postId }: CommentsSectionProps) {
                           <button
                             onClick={() => openDeleteModal(commentItem.id)}
                             disabled={isDeletingComment}
-                            className="text-sm text-[#616161] dark:text-[#b0b0b0] mt-3 hover:text-red-500 dark:hover:text-red-400 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                            className="grid size-10 place-items-center rounded-full text-k-ink-muted transition-colors hover:bg-k-tile hover:text-[#b42318] disabled:cursor-not-allowed disabled:opacity-50 dark:hover:text-[#ff8a7a]"
                             title="Eliminar comentario"
+                            aria-label="Eliminar comentario"
                           >
-                            <HugeiconsIcon icon={Delete02Icon} size={20} />
+                            <HugeiconsIcon icon={Delete02Icon} size={18} aria-hidden="true" />
                           </button>
                         )
                       }

@@ -2,6 +2,9 @@
 
 import type { ReactNode } from "react";
 import { useQuery } from "@apollo/client";
+import type { IconSvgElement } from "@hugeicons/react";
+import { TONE_FILL_CLASS, type AppTone } from "kadesh/components/app-shell";
+import { TONE_BAR_CLASS } from "../petStyles";
 import { cn } from "kadesh/utils/cn";
 import { AdminErrorState, AdminSectionCard } from "../../ui";
 import type { PetGranularity, PetRangeOption } from "./constants";
@@ -31,6 +34,8 @@ export default function PetSeriesCard({
   unitLabel,
   controls,
   segments,
+  icon,
+  tone = "gray",
 }: {
   title: string;
   help: ReactNode;
@@ -43,6 +48,9 @@ export default function PetSeriesCard({
   /** Chips o selects propios de la tarjeta (desglose, métrica, tipo de lugar). */
   controls?: ReactNode;
   segments?: SeriesSegmentStyle | null;
+  /** Color layer: card icon and the tone of the bars (regular bars tinted, the peak solid). */
+  icon?: IconSvgElement;
+  tone?: AppTone;
 }) {
   const { data, previousData, loading, error } = useQuery<AdminPetSeriesResponse>(ADMIN_PET_SERIES_QUERY, {
     variables: {
@@ -55,29 +63,29 @@ export default function PetSeriesCard({
   const average = series && periods ? series.total / periods : 0;
 
   return (
-    <AdminSectionCard title={title} help={help}>
+    <AdminSectionCard title={title} help={help} icon={icon} tone={tone}>
       <div className="mb-4 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         {series ? (
           <p className="text-sm text-dash-muted">
-            <span className="text-xl font-semibold tabular-nums text-dash-ink">
+            <span className="font-k-display text-xl font-bold tracking-[-0.03em] tabular-nums text-dash-ink">
               {series.total.toLocaleString("es-MX")}
             </span>{" "}
             {unitLabel} {bucketSinceLabel(series.from, series.granularity)}
             <span className="hidden sm:inline"> · </span>
-            <span className="block text-xs text-dash-faint sm:inline">
+            <span className="block font-k-mono text-[0.72rem] text-dash-faint sm:inline">
               {average.toLocaleString("es-MX", { maximumFractionDigits: 1 })} por {PERIOD_WORD[series.granularity]} en promedio
             </span>
           </p>
         ) : (
-          <span className="h-7 w-40 dash-shimmer rounded" />
+          <span className="h-7 w-40 dash-shimmer rounded-full" />
         )}
-        {controls ? <div className="flex flex-col gap-2 sm:flex-row sm:items-center">{controls}</div> : null}
+        {controls ? <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:items-center">{controls}</div> : null}
       </div>
 
       {error && !series ? (
         <AdminErrorState message={adminErrorText(error, "No se pudo cargar esta sección. Intenta de nuevo.")} />
       ) : !series ? (
-        <div className="h-40 dash-shimmer rounded-xl" />
+        <div className="h-40 dash-shimmer rounded-[14px]" />
       ) : (
         <div className={cn("transition-opacity", loading ? "opacity-50" : null)} aria-busy={loading}>
           <StackedSeriesBars
@@ -87,6 +95,8 @@ export default function PetSeriesCard({
             unitLabel={unitLabel}
             ariaLabel={`${title}: ${series.total} ${unitLabel} en ${periods} periodos`}
             segments={series.breakdown !== "none" ? segments : null}
+            barClass={TONE_BAR_CLASS[tone]}
+            peakClass={TONE_FILL_CLASS[tone]}
           />
         </div>
       )}

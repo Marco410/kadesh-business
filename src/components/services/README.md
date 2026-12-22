@@ -10,7 +10,7 @@ Página pública donde Marco ofrece desarrollo a la medida: sistemas, apps Andro
 
 ## Cómo está armada
 
-- `ServicesPage.tsx` es un componente de servidor. Solo son de cliente los botones de WhatsApp (`ServicesWhatsAppButton`), el acordeón (`ServicesFaq`) y el formulario (`DiagnosisForm`).
+- `ServicesPage.tsx` es un componente de servidor. Solo son de cliente los botones de WhatsApp (`ServicesWhatsAppButton`), el acordeón (`FaqAccordion` de `kadesh/components/brand`) y el formulario (`DiagnosisForm`).
 - La página no hace ninguna petición GraphQL al cargar. La única es la mutación `RequestServiceDiagnosis`, al enviar el formulario.
 - Capturas en `public/images/servicios/` (WebP de 28–34 KB). La imagen para compartir es `og-servicios.png` (1200×630).
 - Metadatos en `src/app/servicios/layout.tsx`. El JSON-LD sale de `structuredData.ts` y lo inserta `src/app/servicios/page.tsx`: un `ProfessionalService` con `priceRange` y un `OfferCatalog` con los cuatro precios «desde», y un `FAQPage` con las preguntas frecuentes. Se arma con las mismas constantes de `constants.ts` que muestra la página: al cambiar un precio o una respuesta, el JSON-LD cambia solo.
@@ -30,18 +30,29 @@ Página pública donde Marco ofrece desarrollo a la medida: sistemas, apps Andro
 - `Contact` en cada clic a WhatsApp (`placement`: `hero`, `closing`, `form_success`).
 - Solo salen si la persona aceptó cookies (Consent Mode del píxel). No llevan datos personales.
 
-## Diseño: «Carta de Marco»
+## Diseño: «Carta de Marco» en la marca v2
 
-La página es una carta firmada por Marco: hojas blancas sobre el campo naranja de la home (`DESIGN.md`). La dirección completa está en `.impeccable/surfaces/src-components-services-servicespage-tsx.md`.
+La página sigue siendo una carta firmada por Marco, ahora con el sistema de marca v2 (`DESIGN.md`, componentes en `kadesh/components/brand`), igual que la home. Mismas secciones, mismo orden y mismo texto.
 
-- Encabezado: una hoja con «Hola, soy Marco.», el título, la firma (monograma «MC», sin foto por decisión de Marco) y los dos botones. En escritorio, a la derecha, capturas reales de Kadesh Pet y Kadesh Negocios; en el celular van debajo de la hoja.
-- Problemas, «Qué hago» y «Cómo trabajo» van en hojas sobre un solo fondo gris (`#f8f8f8`), sin franjas blancas entre secciones. Problemas y «Qué hago» son listas con renglones (la libreta que reemplaza), no tarjetas iguales con íconos.
-- En el celular (390×844), parte de las capturas de proyectos tiene que verse en la primera pantalla: por eso el encabezado usa poco espacio arriba (`pt-20`, `gap-6`, `p-5`).
-- «Por qué confiar» es otra hoja firmada sobre el naranja; el formulario es la hoja de respuesta.
-- Botones: `PRIMARY_CTA_CLASS`, `PRIMARY_CTA_ON_DARK_CLASS` y `SECONDARY_CTA_ON_DARK_CLASS` de `home/landing-cta.ts`. Blanco sobre `orange-500` no pasa contraste AA; por eso el principal es `orange-800`.
-- Una sola animación: la hoja del encabezado se asienta al cargar (`services-sheet-settle` en `globals.css`), solo `transform` y apagada con `prefers-reduced-motion`.
+- Raíz `BrandScope product="negocios"` y menú `BrandNavigation` (la píldora flotante de la home).
+- Encabezado: saludo «Hola, soy Marco.» como primera línea de la carta (texto normal, no etiqueta), título con «propio.» en serif, firma (monograma «MC», sin foto por decisión de Marco) y los dos botones. A la derecha, la captura de Kadesh Pet en un `DeviceFrame` sobre el escenario oscuro (`MediaStage`) con una ficha «Kadesh Pet · pet.kadesh.com.mx»; debajo, la línea «Sistemas que construí y opero:» con los tres nombres, que lleva a `#proyectos`.
+- Problemas: lista con renglones (la libreta que reemplaza), íconos en círculos.
+- «Qué hago»: bento; «Sistemas a la medida» en la tarjeta grande de tinta, apps y web a la derecha. Antes eran tres renglones iguales.
+- Proyectos: bento con Kadesh Pet a lo ancho y Negocios y Food debajo, cada captura en un marco de navegador sobre fondo `tile`. Si vuelve un cuarto proyecto, las tarjetas chicas usan `md:col-span-3`: con cuatro conviene `md:col-span-2` y tres por fila.
+- «Cómo trabajo»: pasos numerados (aquí sí importa el orden) en tarjetas en una banda blanca.
+- «Por qué confiar»: una hoja firmada sobre el lienzo.
+- Paquetes: precio grande en Inter Tight, «MXN MÁS IVA» en mono, botones `ghost` («Pedir diagnóstico») para que el naranja quede en la acción principal. Debajo, soporte mensual y una tarjeta de tinta con el pago por etapas: la frase de `PACKAGES_PAYMENT_NOTE` y una barra 50/30/20 que solo la dibuja (oculta a lectores de pantalla porque la frase ya lo dice).
+- FAQ con `FaqAccordion` (respuestas en el HTML aunque estén cerradas, igual que el `FAQPage` del JSON-LD). Se borró `ServicesFaq.tsx`.
+- Formulario sobre banda blanca, en una hoja `canvas`. Campos con tokens `k-`, tipo de proyecto como chips (el elegido en tinta, como `ChipGroup`) pero con radios nativos para no tocar la validación ni el foco del primer error. Enviar es `PillButton` de acento.
+- Cierre: banda oscura redondeada (como el cierre de la home) con el título, «— Marco» y los botones en `light` y `ghost-on-dark`.
+- Botones: `PillButton`. El de WhatsApp (`ServicesWhatsAppButton`) ahora recibe `variant` y sigue mandando el evento `Contact` con su `placement`.
+- Movimiento: el único momento de autor es la ficha del escenario (`k-chip-in`, el mismo de la home). Se quitó la animación de la hoja del encabezado (`services-sheet-settle`); el keyframe también se quitó de `globals.css`.
 
 ## Decisiones
+
+### 2026-12-21: Marca v2
+
+Se migró a la marca v2 para que se vea del mismo mundo que la home aprobada. El campo naranja con hojas blancas, los botones `PRIMARY_CTA_*` de `home/landing-cta.ts` y la fuente Poppins salieron; se quedan la voz de carta, el orden y todo el texto. Las capturas son las mismas de `public/images/servicios/`.
 
 ### 2026-12-21: Rediseño
 
@@ -66,7 +77,7 @@ Marco fijó los precios «desde», todos en MXN **más IVA**: página web $9,900
 - Tiempos de entrega: entre 1 y 4 semanas según la complejidad.
 - El código se entrega en GitHub. El servidor lo paga el cliente, o puede quedarse en el servidor de Marco con una renta mensual aparte.
 - Captura de Kadesh Food tomada de la página de inicio de food.kadesh.com.mx (`public/images/servicios/kadesh-food.webp`, 800×500).
-- Se quitó por ahora la tarjeta pendiente de «Kadesh POS u otros proyectos». Con tres proyectos, la cuadrícula es de dos columnas: el primer proyecto a lo ancho y debajo los otros dos. Si vuelve un cuarto proyecto, hay que regresar a tres columnas (`md:grid-cols-3` y `md:col-span-3` en la tarjeta ancha).
+- Se quitó por ahora la tarjeta pendiente de «Kadesh POS u otros proyectos». Con tres proyectos, la cuadrícula es de dos columnas: el primer proyecto a lo ancho y debajo los otros dos. (Con la marca v2 la cuadrícula es el bento de seis columnas; ver «Diseño».)
 - Las tres capturas de proyectos son ahora la página de inicio (el hero) de cada producto en producción, tomadas a 1440×900 y recortadas a 800×500, sin la burbuja de WhatsApp. Así se ven iguales entre sí y muestran la cara pública de cada producto, no una pantalla interna del panel. En Negocios se tomó el momento en que la demo ya muestra los 12 leads.
 - Kadesh Pet va primero (tarjeta ancha y captura principal del encabezado), luego Negocios y Food, por decisión de Marco. El orden sale de `PORTFOLIO` en `constants.ts`.
 

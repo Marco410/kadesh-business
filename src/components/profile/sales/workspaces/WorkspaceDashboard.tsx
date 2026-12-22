@@ -31,8 +31,8 @@ export default function WorkspaceDashboard({
   return (
     <div className="w-full">
       {enabledTabs.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-dash-line-strong dark:border-[#404040] bg-dash-surface-2 dark:bg-[#181818] px-8 py-16 text-center">
-          <p className="text-sm font-medium text-dash-ink">
+        <div className="rounded-[20px] border border-dashed border-dash-line-strong bg-dash-surface px-6 py-12 text-center sm:px-8 sm:py-16">
+          <p className="font-k-display text-xl font-bold tracking-[-0.02em] text-dash-ink">
             Este workspace no tiene tabs habilitadas
           </p>
           <p className="mt-2 text-sm text-dash-muted max-w-md mx-auto">
@@ -41,17 +41,17 @@ export default function WorkspaceDashboard({
           </p>
         </div>
       ) : isLoadingConfig ? (
-        <div className="flex gap-4 overflow-x-auto pb-2">
+        <div className="flex gap-3 overflow-hidden pb-2" aria-busy="true">
           {[0, 1, 2, 3].map((i) => (
             <div
               key={i}
-              className="h-[min(60vh,520px)] min-h-[420px] w-[min(100%,300px)] shrink-0 dash-shimmer rounded-2xl"
+              className="h-80 w-[17rem] shrink-0 dash-shimmer rounded-[20px] sm:w-[18.5rem]"
             />
           ))}
         </div>
       ) : crmStatuses.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-dash-line-strong dark:border-[#404040] bg-dash-surface-2 dark:bg-[#181818] px-8 py-16 text-center">
-          <p className="text-sm font-medium text-dash-ink">
+        <div className="rounded-[20px] border border-dashed border-dash-line-strong bg-dash-surface px-6 py-12 text-center sm:px-8 sm:py-16">
+          <p className="font-k-display text-xl font-bold tracking-[-0.02em] text-dash-ink">
             No hay estados CRM en este espacio
           </p>
           <p className="mt-2 text-sm text-dash-muted max-w-md mx-auto">

@@ -39,22 +39,22 @@ const NICHE_FOOTER_LINKS = Object.entries(NICHE_TARGET_MAPPING)
 
 export default function Footer() {
   return (
-    <footer className="w-full bg-gray-900 dark:bg-black text-gray-300">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+    <footer className="w-full bg-[#141414] text-[#cfccc8] dark:bg-[#0a0a0a]">
+      <div className="mx-auto max-w-[77.5rem] px-4 py-14 sm:px-6">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-8 mb-8">
           {/* Brand + identidad legal (NAP para verificación de marca) */}
           <div>
             <Logo className="mb-4" />
-            <p className="text-gray-400 text-sm leading-relaxed">
+            <p className="text-sm leading-relaxed text-[#b5b2ad]">
               Prospección B2B inteligente. Extrae leads desde Google Maps e INEGI y gestiona ventas en un CRM integrado.
             </p>
-            <address className="mt-4 not-italic text-sm text-gray-400 leading-relaxed space-y-1">
-              <p className="text-white font-medium">{KADESH_LEGAL.legalName}</p>
+            <address className="mt-4 space-y-1 text-sm not-italic leading-relaxed text-[#b5b2ad]">
+              <p className="font-medium text-[#f4f2ef]">{KADESH_LEGAL.legalName}</p>
               <p>{formatKadeshLegalAddress()}</p>
               <p>
                 <a
                   href={KADESH_LEGAL.tel}
-                  className="hover:text-orange-500 dark:hover:text-orange-400 transition-colors"
+                  className="transition-colors hover:text-white"
                 >
                   {KADESH_LEGAL.phoneDisplay}
                 </a>
@@ -62,7 +62,7 @@ export default function Footer() {
               <p>
                 <a
                   href={`mailto:${KADESH_LEGAL.email}`}
-                  className="hover:text-orange-500 dark:hover:text-orange-400 transition-colors"
+                  className="transition-colors hover:text-white"
                 >
                   {KADESH_LEGAL.email}
                 </a>
@@ -72,13 +72,13 @@ export default function Footer() {
 
           {/* Producto */}
           <div>
-            <h4 className="text-white font-bold mb-4">Producto</h4>
+            <h4 className="mb-4 font-k-display font-semibold tracking-[-0.01em] text-[#f4f2ef]">Producto</h4>
             <ul className="space-y-2">
               {FOOTER_LINKS.producto.map((link) => (
                 <li key={link.href}>
                   <Link
                     href={link.href}
-                    className="text-gray-400 hover:text-orange-500 dark:hover:text-orange-400 transition-colors text-sm"
+                    className="text-sm text-[#b5b2ad] transition-colors hover:text-white"
                   >
                     {link.label}
                   </Link>
@@ -89,13 +89,13 @@ export default function Footer() {
 
           {/* Legal */}
           <div>
-            <h4 className="text-white font-bold mb-4">Legal</h4>
+            <h4 className="mb-4 font-k-display font-semibold tracking-[-0.01em] text-[#f4f2ef]">Legal</h4>
             <ul className="space-y-2">
               {FOOTER_LINKS.legal.map((link) => (
                 <li key={link.href}>
                   <Link
                     href={link.href}
-                    className="text-gray-400 hover:text-orange-500 dark:hover:text-orange-400 transition-colors text-sm"
+                    className="text-sm text-[#b5b2ad] transition-colors hover:text-white"
                   >
                     {link.label}
                   </Link>
@@ -106,7 +106,7 @@ export default function Footer() {
 
           {/* Familia Kadesh y aliados: en medio de la home distraían a quien vino a probar el Radar. */}
           <div>
-            <h4 className="text-white font-bold mb-4">Familia Kadesh y aliados</h4>
+            <h4 className="mb-4 font-k-display font-semibold tracking-[-0.01em] text-[#f4f2ef]">Familia Kadesh y aliados</h4>
             <ul className="space-y-2">
               {ALLIES.map((ally) => (
                 <li key={ally.href}>
@@ -114,7 +114,7 @@ export default function Footer() {
                     href={ally.href}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="text-gray-400 hover:text-orange-500 dark:hover:text-orange-400 transition-colors text-sm"
+                    className="text-sm text-[#b5b2ad] transition-colors hover:text-white"
                   >
                     {ally.name}
                   </a>
@@ -125,13 +125,13 @@ export default function Footer() {
 
           {/* Nichos SEO */}
           <div>
-            <h4 className="text-white font-bold mb-4">Encuentra tus clientes</h4>
+            <h4 className="mb-4 font-k-display font-semibold tracking-[-0.01em] text-[#f4f2ef]">Encuentra tus clientes</h4>
             <ul className="space-y-2">
               {NICHE_FOOTER_LINKS.map((link) => (
                 <li key={link.href}>
                   <Link
                     href={link.href}
-                    className="text-gray-400 hover:text-orange-500 dark:hover:text-orange-400 transition-colors text-sm"
+                    className="text-sm text-[#b5b2ad] transition-colors hover:text-white"
                   >
                     {link.label}
                   </Link>
@@ -141,14 +141,14 @@ export default function Footer() {
           </div>
         </div>
 
-        <div className="border-t border-gray-800 pt-8 mt-8">
+        <div className="mt-8 border-t border-[#2c2c2c] pt-8">
           <div className="flex flex-col md:flex-row justify-between items-center gap-4">
-            <p className="text-gray-400 text-sm text-center md:text-left">
+            <p className="text-center text-sm text-[#b5b2ad] md:text-left">
               {/* El HTML puede venir de caché (ISR) de antes de Año Nuevo: solo este texto. */}
               © <span suppressHydrationWarning>{currentYearMx()}</span> KADESH. Todos los derechos reservados.
             </p>
-            <p className="text-gray-400 text-sm text-center md:text-right">
-              Hecho con ❤️ para equipos de ventas B2B
+            <p className="text-center font-k-mono text-[0.72rem] uppercase tracking-[0.06em] text-[#9a9793] md:text-right">
+              Hecho para equipos de ventas B2B
             </p>
           </div>
         </div>

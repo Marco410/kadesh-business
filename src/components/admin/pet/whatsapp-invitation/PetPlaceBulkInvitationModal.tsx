@@ -97,13 +97,14 @@ export default function PetPlaceBulkInvitationModal({
       }
       footer={
         finished ? (
-          <AdminButton onClick={close}>Cerrar</AdminButton>
+          <AdminButton variant="dark" onClick={close}>Cerrar</AdminButton>
         ) : (
           <>
             <AdminButton variant="outline" onClick={close} disabled={running}>
               Cancelar
             </AdminButton>
             <AdminButton
+              variant="dark"
               icon={WhatsappIcon}
               onClick={() => void sendAll()}
               disabled={running || list.length === 0}
@@ -121,24 +122,24 @@ export default function PetPlaceBulkInvitationModal({
             <li key={place.id} className="flex items-start gap-3 py-3">
               <span className="mt-0.5 flex size-6 shrink-0 items-center justify-center">
                 {state.kind === "sending" ? (
-                  <span className="size-4 animate-spin rounded-full border-2 border-orange-400 border-t-transparent" />
+                  <span className="size-4 animate-spin rounded-full border-2 border-dash-ink border-t-transparent" />
                 ) : state.kind === "done" ? (
                   <HugeiconsIcon
                     icon={state.success ? Tick02Icon : Cancel01Icon}
                     size={18}
-                    className={state.success ? "text-emerald-600" : "text-red-600"}
+                    className={state.success ? "text-tint-green-fg" : "text-tint-red-fg"}
                   />
                 ) : (
                   <span className="size-2 rounded-full bg-dash-line-strong" />
                 )}
               </span>
               <div className="min-w-0">
-                <p className="font-medium text-dash-ink break-words">{place.name}</p>
+                <p className="font-k-display font-semibold text-dash-ink break-words">{place.name}</p>
                 <p
                   className={`text-xs mt-0.5 ${
                     state.kind === "done" && !state.success
-                      ? "text-red-700 dark:text-red-400"
-                      : "text-dash-muted"
+                      ? "text-tint-red-fg"
+                      : "font-k-mono text-dash-muted"
                   }`}
                 >
                   {state.kind === "done"

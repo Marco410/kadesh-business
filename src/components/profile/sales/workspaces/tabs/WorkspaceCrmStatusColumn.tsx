@@ -18,6 +18,18 @@ import { setWorkspaceCrmDragData } from "kadesh/components/profile/sales/workspa
 import WorkspaceColumn from "kadesh/components/profile/sales/workspaces/tabs/WorkspaceColumn";
 import StatusPill from "kadesh/components/profile/sales/workspaces/tabs/StatusPill";
 import CardSkeleton from "kadesh/components/profile/sales/workspaces/tabs/CardSkeleton";
+import {
+  CARD_BODY_CLASS,
+  CARD_CLASS,
+  CARD_META_CLASS,
+  COLUMN_EMPTY_CLASS,
+  DRAG_HANDLE_CLASS,
+  FOCUS_RING_CLASS,
+  crmStatusDotClass,
+  crmStatusPillClass,
+  itemTypeChipClass,
+  type WorkspaceItemType,
+} from "kadesh/components/profile/sales/workspaces/workspaceStyles";
 
 type ActivityRow = TechSalesActivitiesResponse["techSalesActivities"][number];
 type TaskRow = TechFollowUpTasksResponse["techFollowUpTasks"][number];
@@ -27,18 +39,6 @@ type TechTaskRow = TechTasksResponse["techTasks"][number];
 export type WorkspaceCrmEntityTab = "tech" | "act" | "tasks" | "props";
 
 export type WorkspaceCrmBoardViewTab = WorkspaceCrmEntityTab | "hidden";
-
-const emptyLineClass =
-  "rounded-xl border border-dashed border-neutral-300 bg-white py-18 h-42 text-center text-sm font-medium text-neutral-600 shadow-sm dark:border-[#404040] dark:bg-[#1e1e1e]/60 dark:text-[#9e9e9e] ";
-
-const cardShellClass =
-  "flex w-full gap-0 overflow-hidden rounded-xl border border-neutral-200 bg-dash-surface shadow-sm transition-all hover:border-orange-400/50 hover:shadow-md dark:border-[#333] dark:hover:border-orange-500/35 text-left min-h-42";
-
-const dragHandleClass =
-  "flex shrink-0 cursor-grab touch-none items-center justify-center border-r border-neutral-200 bg-neutral-100 px-1.5 text-neutral-500 hover:bg-neutral-200/80 hover:text-neutral-700 active:cursor-grabbing dark:border-[#333] dark:bg-[#222] dark:text-[#9e9e9e] dark:hover:bg-[#2a2a2a] dark:hover:text-[#b0b0b0]";
-
-const cardBodyClass =
-  "min-w-0 flex-1 p-3 text-left outline-none hover:bg-orange-500/[0.03] dark:hover:bg-orange-500/5";
 
 function isHiddenInWorkspace(
   row: { hiddenInWorkspace?: boolean | null }
@@ -127,15 +127,97 @@ export default function WorkspaceCrmStatusColumn({
           : "No hay propuestas en este estado.";
 
   const dropZoneClass = dropHighlight
-    ? "rounded-xl bg-orange-50 ring-2 ring-orange-400/70 ring-inset dark:bg-orange-500/10 dark:ring-orange-500/45"
+    ? "rounded-2xl bg-dash-hover"
     : "";
+
+  const hiddenTypeChip = showHiddenOnly;
+
+  const renderTechTask = (tt: TechTaskRow, key: string) => (
+    <BoardCard
+      key={key}
+      type="tech"
+      showTypeChip={hiddenTypeChip}
+      onDragStart={(e) => {
+        setWorkspaceCrmDragData(e.dataTransfer, { entity: "tech", id: tt.id });
+      }}
+      onDragEnd={onBoardDragEnd}
+      onOpen={() => onEditTechTask(tt)}
+      title={tt.title?.trim() ?? ""}
+      lead={tt.businessLead}
+      meta={`${formatDateShort(tt.startDate)}${tt.dueDate ? ` · Vence ${formatDateShort(tt.dueDate)}` : ""}${tt.priority ? ` · ${tt.priority}` : ""}`}
+      statusLabel={tt.statusCrm?.name ?? "Tarea"}
+      statusToneClass={crmStatusPillClass(tt.statusCrm ?? status)}
+      person={tt.responsible}
+    />
+  );
+
+  const renderActivity = (a: ActivityRow, key: string) => (
+    <BoardCard
+      key={key}
+      type="act"
+      showTypeChip={hiddenTypeChip}
+      onDragStart={(e) => {
+        setWorkspaceCrmDragData(e.dataTransfer, { entity: "act", id: a.id });
+      }}
+      onDragEnd={onBoardDragEnd}
+      onOpen={() => onEditActivity(a)}
+      title={showHiddenOnly ? a.title?.trim() || a.type : a.type}
+      lead={a.businessLead}
+      meta={
+        showHiddenOnly
+          ? `${a.title?.trim() ? `${a.type} · ` : ""}${formatDateShort(a.activityDate)}${a.dueDate ? ` · Vence ${formatDateShort(a.dueDate)}` : ""}${a.priority ? ` · ${a.priority}` : ""}${a.result ? ` · ${a.result}` : ""}`
+          : `${formatDateShort(a.activityDate)}${a.result ? ` · ${a.result}` : ""}`
+      }
+      statusLabel={a.statusCrm?.name ?? "Actividad"}
+      statusToneClass={crmStatusPillClass(a.statusCrm ?? status)}
+      person={a.assignedSeller}
+    />
+  );
+
+  const renderFollowUp = (t: TaskRow, key: string) => (
+    <BoardCard
+      key={key}
+      type="tasks"
+      showTypeChip={hiddenTypeChip}
+      onDragStart={(e) => {
+        setWorkspaceCrmDragData(e.dataTransfer, { entity: "tasks", id: t.id });
+      }}
+      onDragEnd={onBoardDragEnd}
+      onOpen={() => onEditTask(t)}
+      title={(t.notes?.trim() || "Seguimiento").slice(0, 120)}
+      lead={t.businessLead}
+      meta={`${formatDateShort(t.scheduledDate)} · Prioridad ${t.priority}`}
+      statusLabel={t.statusCrm?.name ?? t.status}
+      statusToneClass={crmStatusPillClass(t.statusCrm ?? status)}
+      person={t.assignedSeller}
+    />
+  );
+
+  const renderProposal = (p: ProposalRow, key: string) => (
+    <BoardCard
+      key={key}
+      type="props"
+      showTypeChip={hiddenTypeChip}
+      onDragStart={(e) => {
+        setWorkspaceCrmDragData(e.dataTransfer, { entity: "props", id: p.id });
+      }}
+      onDragEnd={onBoardDragEnd}
+      onOpen={() => onEditProposal(p)}
+      title={p.product?.trim() || "Propuesta"}
+      lead={p.businessLead}
+      meta={`${formatDateShort(p.sentDate)}${p.amount != null ? ` · $${p.amount.toLocaleString("es-MX")}` : ""}`}
+      statusLabel={p.statusCrm?.name ?? p.status}
+      statusToneClass={crmStatusPillClass(p.statusCrm ?? status)}
+      person={p.assignedSeller}
+    />
+  );
 
   return (
     <WorkspaceColumn
       title={status.name}
       count={count}
-      accentColor={status.color}
-      className="w-[min(100%,300px)] shrink-0"
+      dotClassName={crmStatusDotClass(status)}
+      highlighted={dropHighlight}
     >
       {loading ? (
         <>
@@ -145,7 +227,7 @@ export default function WorkspaceCrmStatusColumn({
         </>
       ) : (
         <div
-          className={`flex min-h-[120px] flex-col gap-3 transition-colors ${dropZoneClass}`}
+          className={`flex min-h-[120px] flex-1 flex-col gap-2 transition-colors ${dropZoneClass}`}
           onDragEnter={onColumnDragEnter}
           onDragLeave={onColumnDragLeave}
           onDragOver={(e) => {
@@ -156,439 +238,131 @@ export default function WorkspaceCrmStatusColumn({
         >
           {showHiddenOnly ? (
             hiddenInColumnCount === 0 ? (
-              <p className={emptyLineClass}>{emptyCopy}</p>
+              <p className={COLUMN_EMPTY_CLASS}>{emptyCopy}</p>
             ) : (
               <>
-                {colTechTasks.map((tt) => (
-                  <div key={`tech-${tt.id}`} className={cardShellClass}>
-                    <button
-                      type="button"
-                      draggable
-                      onDragStart={(e) => {
-                        setWorkspaceCrmDragData(e.dataTransfer, { entity: "tech", id: tt.id });
-                      }}
-                      onDragEnd={onBoardDragEnd}
-                      className={dragHandleClass}
-                      aria-label="Arrastrar a otra columna"
-                    >
-                      <HugeiconsIcon icon={DragDropVerticalIcon} size={18} />
-                    </button>
-                    <button
-                      type="button"
-                      className={cardBodyClass}
-                      onClick={() => onEditTechTask(tt)}
-                    >
-                      <p className="text-[10px] font-semibold uppercase tracking-wide text-orange-600 dark:text-orange-400">
-                        Tarea
-                      </p>
-                      <p className="text-sm font-semibold text-dash-ink line-clamp-2">
-                        {tt.title?.trim()}
-                        {tt.businessLead ? ` · ${tt.businessLead.businessName}` : ""}
-                      </p>
-                      {tt.businessLead && (
-                        <Link
-                          href={Routes.panelLead(tt.businessLead.id)}
-                          onClick={(e) => e.stopPropagation()}
-                          className="mt-1 inline-block text-xs font-medium text-orange-600 dark:text-orange-400 hover:underline"
-                        >
-                          Abrir lead
-                        </Link>
-                      )}
-                      <p className="mt-1 text-xs text-dash-muted">
-                        {formatDateShort(tt.startDate)}
-                        {tt.dueDate ? ` · Vence ${formatDateShort(tt.dueDate)}` : ""}
-                        {tt.priority ? ` · ${tt.priority}` : ""}
-                      </p>
-                      <div className="mt-3 flex items-center justify-between gap-2">
-                        <StatusPill label={tt.statusCrm?.name ?? "Tarea"} />
-                        {tt.responsible && (
-                          <AssigneeAvatar
-                            name={tt.responsible.name}
-                            lastName={tt.responsible.lastName}
-                            imageUrl={tt.responsible.profileImage?.url}
-                          />
-                        )}
-                      </div>
-                    </button>
-                  </div>
-                ))}
-                {colActivities.map((a) => (
-                  <div key={`act-${a.id}`} className={cardShellClass}>
-                    <button
-                      type="button"
-                      draggable
-                      onDragStart={(e) => {
-                        setWorkspaceCrmDragData(e.dataTransfer, { entity: "act", id: a.id });
-                      }}
-                      onDragEnd={onBoardDragEnd}
-                      className={dragHandleClass}
-                      aria-label="Arrastrar a otra columna"
-                    >
-                      <HugeiconsIcon icon={DragDropVerticalIcon} size={18} />
-                    </button>
-                    <button
-                      type="button"
-                      className={cardBodyClass}
-                      onClick={() => onEditActivity(a)}
-                    >
-                      <p className="text-[10px] font-semibold uppercase tracking-wide text-orange-600 dark:text-orange-400">
-                        Actividad
-                      </p>
-                      <p className="text-sm font-semibold text-dash-ink line-clamp-2">
-                        {a.title?.trim() || a.type}
-                        {a.businessLead ? ` · ${a.businessLead.businessName}` : ""}
-                      </p>
-                      {a.businessLead && (
-                        <Link
-                          href={Routes.panelLead(a.businessLead.id)}
-                          onClick={(e) => e.stopPropagation()}
-                          className="mt-1 inline-block text-xs font-medium text-orange-600 dark:text-orange-400 hover:underline"
-                        >
-                          Abrir lead
-                        </Link>
-                      )}
-                      <p className="mt-1 text-xs text-dash-muted">
-                        {a.title?.trim() ? `${a.type} · ` : ""}
-                        {formatDateShort(a.activityDate)}
-                        {a.dueDate ? ` · Vence ${formatDateShort(a.dueDate)}` : ""}
-                        {a.priority ? ` · ${a.priority}` : ""}
-                        {a.result ? ` · ${a.result}` : ""}
-                      </p>
-                      <div className="mt-3 flex items-center justify-between gap-2">
-                        <StatusPill label={a.statusCrm?.name ?? "Actividad"} />
-                        {a.assignedSeller && (
-                          <AssigneeAvatar
-                            name={a.assignedSeller.name}
-                            lastName={a.assignedSeller.lastName}
-                            imageUrl={a.assignedSeller.profileImage?.url}
-                          />
-                        )}
-                      </div>
-                    </button>
-                  </div>
-                ))}
-                {colTasks.map((t) => (
-                  <div key={`task-${t.id}`} className={cardShellClass}>
-                    <button
-                      type="button"
-                      draggable
-                      onDragStart={(e) => {
-                        setWorkspaceCrmDragData(e.dataTransfer, { entity: "tasks", id: t.id });
-                      }}
-                      onDragEnd={onBoardDragEnd}
-                      className={dragHandleClass}
-                      aria-label="Arrastrar a otra columna"
-                    >
-                      <HugeiconsIcon icon={DragDropVerticalIcon} size={18} />
-                    </button>
-                    <button
-                      type="button"
-                      className={cardBodyClass}
-                      onClick={() => onEditTask(t)}
-                    >
-                      <p className="text-[10px] font-semibold uppercase tracking-wide text-orange-600 dark:text-orange-400">
-                        Seguimiento
-                      </p>
-                      <p className="text-sm font-semibold text-dash-ink line-clamp-2">
-                        {(t.notes?.trim() || "Seguimiento").slice(0, 120)}
-                        {t.businessLead ? ` · ${t.businessLead.businessName}` : ""}
-                      </p>
-                      {t.businessLead && (
-                        <Link
-                          href={Routes.panelLead(t.businessLead.id)}
-                          onClick={(e) => e.stopPropagation()}
-                          className="mt-1 inline-block text-xs font-medium text-orange-600 dark:text-orange-400 hover:underline"
-                        >
-                          Abrir lead
-                        </Link>
-                      )}
-                      <p className="mt-1 text-xs text-dash-muted">
-                        {formatDateShort(t.scheduledDate)} · Prioridad {t.priority}
-                      </p>
-                      <div className="mt-3 flex items-center justify-between gap-2">
-                        <StatusPill label={t.statusCrm?.name ?? t.status} />
-                        {t.assignedSeller && (
-                          <AssigneeAvatar
-                            name={t.assignedSeller.name}
-                            lastName={t.assignedSeller.lastName}
-                            imageUrl={t.assignedSeller.profileImage?.url}
-                          />
-                        )}
-                      </div>
-                    </button>
-                  </div>
-                ))}
-                {colProposals.map((p) => (
-                  <div key={`prop-${p.id}`} className={cardShellClass}>
-                    <button
-                      type="button"
-                      draggable
-                      onDragStart={(e) => {
-                        setWorkspaceCrmDragData(e.dataTransfer, { entity: "props", id: p.id });
-                      }}
-                      onDragEnd={onBoardDragEnd}
-                      className={dragHandleClass}
-                      aria-label="Arrastrar a otra columna"
-                    >
-                      <HugeiconsIcon icon={DragDropVerticalIcon} size={18} />
-                    </button>
-                    <button
-                      type="button"
-                      className={cardBodyClass}
-                      onClick={() => onEditProposal(p)}
-                    >
-                      <p className="text-[10px] font-semibold uppercase tracking-wide text-orange-600 dark:text-orange-400">
-                        Propuesta
-                      </p>
-                      <p className="text-sm font-semibold text-dash-ink line-clamp-2">
-                        {p.product?.trim() || "Propuesta"}
-                        {p.businessLead ? ` · ${p.businessLead.businessName}` : ""}
-                      </p>
-                      {p.businessLead && (
-                        <Link
-                          href={Routes.panelLead(p.businessLead.id)}
-                          onClick={(e) => e.stopPropagation()}
-                          className="mt-1 inline-block text-xs font-medium text-orange-600 dark:text-orange-400 hover:underline"
-                        >
-                          Abrir lead
-                        </Link>
-                      )}
-                      <p className="mt-1 text-xs text-dash-muted">
-                        {formatDateShort(p.sentDate)}
-                        {p.amount != null ? ` · $${p.amount.toLocaleString("es-MX")}` : ""}
-                      </p>
-                      <div className="mt-3 flex items-center justify-between gap-2">
-                        <StatusPill label={p.statusCrm?.name ?? p.status} />
-                        {p.assignedSeller && (
-                          <AssigneeAvatar
-                            name={p.assignedSeller.name}
-                            lastName={p.assignedSeller.lastName}
-                            imageUrl={p.assignedSeller.profileImage?.url}
-                          />
-                        )}
-                      </div>
-                    </button>
-                  </div>
-                ))}
+                {colTechTasks.map((tt) => renderTechTask(tt, `tech-${tt.id}`))}
+                {colActivities.map((a) => renderActivity(a, `act-${a.id}`))}
+                {colTasks.map((t) => renderFollowUp(t, `task-${t.id}`))}
+                {colProposals.map((p) => renderProposal(p, `prop-${p.id}`))}
               </>
             )
           ) : entityTab === "tech" ? (
             colTechTasks.length === 0 ? (
-              <p className={emptyLineClass}>{emptyCopy}</p>
+              <p className={COLUMN_EMPTY_CLASS}>{emptyCopy}</p>
             ) : (
-              colTechTasks.map((tt) => (
-                <div key={tt.id} className={cardShellClass}>
-                  <button
-                    type="button"
-                    draggable
-                    onDragStart={(e) => {
-                      setWorkspaceCrmDragData(e.dataTransfer, { entity: "tech", id: tt.id });
-                    }}
-                    onDragEnd={onBoardDragEnd}
-                    className={dragHandleClass}
-                    aria-label="Arrastrar a otra columna"
-                  >
-                    <HugeiconsIcon icon={DragDropVerticalIcon} size={18} />
-                  </button>
-                  <button
-                    type="button"
-                    className={cardBodyClass}
-                    onClick={() => onEditTechTask(tt)}
-                  >
-                    <p className="text-sm font-semibold text-dash-ink line-clamp-2">
-                      {tt.title?.trim()}
-                      {tt.businessLead ? ` · ${tt.businessLead.businessName}` : ""}
-                    </p>
-                    {tt.businessLead && (
-                      <Link
-                        href={Routes.panelLead(tt.businessLead.id)}
-                        onClick={(e) => e.stopPropagation()}
-                        className="mt-1 inline-block text-xs font-medium text-orange-600 dark:text-orange-400 hover:underline"
-                      >
-                        Abrir lead
-                      </Link>
-                    )}
-                    <p className="mt-1 text-xs text-dash-muted">
-                      {formatDateShort(tt.startDate)}
-                      {tt.dueDate ? ` · Vence ${formatDateShort(tt.dueDate)}` : ""}
-                      {tt.priority ? ` · ${tt.priority}` : ""}
-                    </p>
-                    <div className="mt-3 flex items-center justify-between gap-2">
-                      <StatusPill label={tt.statusCrm?.name ?? "Tarea"} />
-                      {tt.responsible && (
-                        <AssigneeAvatar
-                          name={tt.responsible.name}
-                          lastName={tt.responsible.lastName}
-                          imageUrl={tt.responsible.profileImage?.url}
-                        />
-                      )}
-                    </div>
-                  </button>
-                </div>
-              ))
+              colTechTasks.map((tt) => renderTechTask(tt, tt.id))
             )
           ) : entityTab === "act" ? (
             colActivities.length === 0 ? (
-              <p className={emptyLineClass}>{emptyCopy}</p>
+              <p className={COLUMN_EMPTY_CLASS}>{emptyCopy}</p>
             ) : (
-              colActivities.map((a) => (
-                <div key={a.id} className={cardShellClass}>
-                  <button
-                    type="button"
-                    draggable
-                    onDragStart={(e) => {
-                      setWorkspaceCrmDragData(e.dataTransfer, { entity: "act", id: a.id });
-                    }}
-                    onDragEnd={onBoardDragEnd}
-                    className={dragHandleClass}
-                    aria-label="Arrastrar a otra columna"
-                  >
-                    <HugeiconsIcon icon={DragDropVerticalIcon} size={18} />
-                  </button>
-                  <button
-                    type="button"
-                    className={cardBodyClass}
-                    onClick={() => onEditActivity(a)}
-                  >
-                    <p className="text-sm font-semibold text-dash-ink line-clamp-2">
-                      {a.type}
-                      {a.businessLead ? ` · ${a.businessLead.businessName}` : ""}
-                    </p>
-                    {a.businessLead && (
-                      <Link
-                        href={Routes.panelLead(a.businessLead.id)}
-                        onClick={(e) => e.stopPropagation()}
-                        className="mt-1 inline-block text-xs font-medium text-orange-600 dark:text-orange-400 hover:underline"
-                      >
-                        Abrir lead
-                      </Link>
-                    )}
-                    <p className="mt-1 text-xs text-dash-muted">
-                      {formatDateShort(a.activityDate)}
-                      {a.result ? ` · ${a.result}` : ""}
-                    </p>
-                    <div className="mt-3 flex items-center justify-between gap-2">
-                      <StatusPill label={a.statusCrm?.name ?? "Actividad"} />
-                      {a.assignedSeller && (
-                        <AssigneeAvatar
-                          name={a.assignedSeller.name}
-                          lastName={a.assignedSeller.lastName}
-                          imageUrl={a.assignedSeller.profileImage?.url}
-                        />
-                      )}
-                    </div>
-                  </button>
-                </div>
-              ))
+              colActivities.map((a) => renderActivity(a, a.id))
             )
           ) : entityTab === "tasks" ? (
             colTasks.length === 0 ? (
-              <p className={emptyLineClass}>{emptyCopy}</p>
+              <p className={COLUMN_EMPTY_CLASS}>{emptyCopy}</p>
             ) : (
-              colTasks.map((t) => (
-                <div key={t.id} className={cardShellClass}>
-                  <button
-                    type="button"
-                    draggable
-                    onDragStart={(e) => {
-                      setWorkspaceCrmDragData(e.dataTransfer, { entity: "tasks", id: t.id });
-                    }}
-                    onDragEnd={onBoardDragEnd}
-                    className={dragHandleClass}
-                    aria-label="Arrastrar a otra columna"
-                  >
-                    <HugeiconsIcon icon={DragDropVerticalIcon} size={18} />
-                  </button>
-                  <button
-                    type="button"
-                    className={cardBodyClass}
-                    onClick={() => onEditTask(t)}
-                  >
-                    <p className="text-sm font-semibold text-dash-ink line-clamp-2">
-                      {(t.notes?.trim() || "Seguimiento").slice(0, 120)}
-                      {t.businessLead ? ` · ${t.businessLead.businessName}` : ""}
-                    </p>
-                    {t.businessLead && (
-                      <Link
-                        href={Routes.panelLead(t.businessLead.id)}
-                        onClick={(e) => e.stopPropagation()}
-                        className="mt-1 inline-block text-xs font-medium text-orange-600 dark:text-orange-400 hover:underline"
-                      >
-                        Abrir lead
-                      </Link>
-                    )}
-                    <p className="mt-1 text-xs text-dash-muted">
-                      {formatDateShort(t.scheduledDate)} · Prioridad {t.priority}
-                    </p>
-                    <div className="mt-3 flex items-center justify-between gap-2">
-                      <StatusPill label={t.statusCrm?.name ?? t.status} />
-                      {t.assignedSeller && (
-                        <AssigneeAvatar
-                          name={t.assignedSeller.name}
-                          lastName={t.assignedSeller.lastName}
-                          imageUrl={t.assignedSeller.profileImage?.url}
-                        />
-                      )}
-                    </div>
-                  </button>
-                </div>
-              ))
+              colTasks.map((t) => renderFollowUp(t, t.id))
             )
           ) : colProposals.length === 0 ? (
-            <p className={emptyLineClass}>{emptyCopy}</p>
+            <p className={COLUMN_EMPTY_CLASS}>{emptyCopy}</p>
           ) : (
-            colProposals.map((p) => (
-              <div key={p.id} className={cardShellClass}>
-                <button
-                  type="button"
-                  draggable
-                  onDragStart={(e) => {
-                    setWorkspaceCrmDragData(e.dataTransfer, { entity: "props", id: p.id });
-                  }}
-                  onDragEnd={onBoardDragEnd}
-                  className={dragHandleClass}
-                  aria-label="Arrastrar a otra columna"
-                >
-                  <HugeiconsIcon icon={DragDropVerticalIcon} size={18} />
-                </button>
-                <button
-                  type="button"
-                  className={cardBodyClass}
-                  onClick={() => onEditProposal(p)}
-                >
-                  <p className="text-sm font-semibold text-dash-ink line-clamp-2">
-                    {p.product?.trim() || "Propuesta"}
-                    {p.businessLead ? ` · ${p.businessLead.businessName}` : ""}
-                  </p>
-                  {p.businessLead && (
-                    <Link
-                      href={Routes.panelLead(p.businessLead.id)}
-                      onClick={(e) => e.stopPropagation()}
-                      className="mt-1 inline-block text-xs font-medium text-orange-600 dark:text-orange-400 hover:underline"
-                    >
-                      Abrir lead
-                    </Link>
-                  )}
-                  <p className="mt-1 text-xs text-dash-muted">
-                    {formatDateShort(p.sentDate)}
-                    {p.amount != null ? ` · $${p.amount.toLocaleString("es-MX")}` : ""}
-                  </p>
-                  <div className="mt-3 flex items-center justify-between gap-2">
-                    <StatusPill label={p.statusCrm?.name ?? p.status} />
-                    {p.assignedSeller && (
-                      <AssigneeAvatar
-                        name={p.assignedSeller.name}
-                        lastName={p.assignedSeller.lastName}
-                        imageUrl={p.assignedSeller.profileImage?.url}
-                      />
-                    )}
-                  </div>
-                </button>
-              </div>
-            ))
+            colProposals.map((p) => renderProposal(p, p.id))
           )}
         </div>
       )}
     </WorkspaceColumn>
+  );
+}
+
+const ITEM_TYPE_LABEL: Record<WorkspaceItemType, string> = {
+  tech: "Tarea",
+  act: "Actividad",
+  tasks: "Seguimiento",
+  props: "Propuesta",
+};
+
+interface BoardCardPerson {
+  id?: string | null;
+  name: string;
+  lastName?: string | null;
+  profileImage?: { url?: string | null } | null;
+}
+
+/** One card of the board (brand v2): drag handle, title, lead, mono meta, status and person. */
+function BoardCard({
+  type,
+  showTypeChip,
+  onDragStart,
+  onDragEnd,
+  onOpen,
+  title,
+  lead,
+  meta,
+  statusLabel,
+  statusToneClass,
+  person,
+}: {
+  type: WorkspaceItemType;
+  showTypeChip: boolean;
+  onDragStart: (e: React.DragEvent<HTMLButtonElement>) => void;
+  onDragEnd: () => void;
+  onOpen: () => void;
+  title: string;
+  lead: { id: string; businessName: string } | null | undefined;
+  meta: string;
+  statusLabel: string;
+  statusToneClass: string;
+  person: BoardCardPerson | null | undefined;
+}) {
+  return (
+    <div className={CARD_CLASS}>
+      <button
+        type="button"
+        draggable
+        onDragStart={onDragStart}
+        onDragEnd={onDragEnd}
+        className={DRAG_HANDLE_CLASS}
+        aria-label="Arrastrar a otra columna"
+      >
+        <HugeiconsIcon icon={DragDropVerticalIcon} size={16} />
+      </button>
+      <button type="button" className={CARD_BODY_CLASS} onClick={onOpen}>
+        {showTypeChip ? (
+          <span className={`mb-1.5 ${itemTypeChipClass(type)}`}>{ITEM_TYPE_LABEL[type]}</span>
+        ) : null}
+        <p className="line-clamp-2 text-sm font-semibold leading-snug tracking-[-0.005em] text-dash-ink">
+          {title}
+        </p>
+        {lead ? (
+          <p className="mt-1 flex min-w-0 items-baseline gap-1.5 text-xs text-dash-soft">
+            <span className="min-w-0 truncate" title={lead.businessName}>
+              {lead.businessName}
+            </span>
+            <Link
+              href={Routes.panelLead(lead.id)}
+              onClick={(e) => e.stopPropagation()}
+              className={`shrink-0 rounded-sm font-medium text-dash-muted underline underline-offset-2 hover:text-dash-ink ${FOCUS_RING_CLASS}`}
+            >
+              Abrir lead
+            </Link>
+          </p>
+        ) : null}
+        <p className={CARD_META_CLASS}>{meta}</p>
+        <div className="mt-2.5 flex items-center justify-between gap-2">
+          <StatusPill label={statusLabel} toneClassName={statusToneClass} />
+          {person ? (
+            <AssigneeAvatar
+              name={person.name}
+              lastName={person.lastName}
+              imageUrl={person.profileImage?.url}
+              toneKey={person.id}
+              size={26}
+            />
+          ) : null}
+        </div>
+      </button>
+    </div>
   );
 }

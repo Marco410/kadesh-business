@@ -17,10 +17,20 @@ import {
   AdminLoadingRows,
   AdminPagination,
   AdminSearchInput,
+  AdminAvatar,
   AdminStatusBadge,
   formatPersonName,
   surfaceClass,
 } from "../ui";
+import { cn } from "kadesh/utils/cn";
+import { CLICK_ROW_CLASS, TD_BASE_CLASS, TH_CLASS } from "../analytics/analyticsStyles";
+import {
+  MONO_META_CLASS,
+  NAME_BUTTON_CLASS,
+  NEUTRAL_PILL_CLASS,
+  PHONE_CARD_CLASS,
+  tonePill,
+} from "./clientsStyles";
 
 const ROLE_FILTERS = [
   { value: "all", label: "Todos" },
@@ -40,8 +50,10 @@ const COMPANY_FILTERS = [
 
 type CompanyFilter = (typeof COMPANY_FILTERS)[number]["value"];
 
-const roleBadgeClass =
-  "bg-dash-surface-2 text-dash-soft";
+/** Role pill: gray for everyone except Kadesh staff (violet, the Personas tone), so they stand out. */
+function roleBadgeClass(role: string) {
+  return role === Role.ADMIN ? tonePill("violet") : NEUTRAL_PILL_CLASS;
+}
 
 export default function AdminPeopleList() {
   const { searchParams, setParams } = useAdminNavigation();
@@ -123,33 +135,38 @@ export default function AdminPeopleList() {
         />
       ) : (
         <>
-          <ul className="flex flex-col gap-3 md:hidden">
+          <ul className="flex flex-col gap-2.5 md:hidden">
             {users.map((user) => (
               <li key={user.id}>
                 <button
                   type="button"
                   onClick={() => openPerson(user.id, user.company?.id)}
-                  className={`${surfaceClass} w-full p-4 text-left cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400`}
+                  className={PHONE_CARD_CLASS}
                 >
-                  <p className="font-semibold text-dash-ink">
-                    {formatPersonName(user.name, user.lastName, user.secondLastName)}
+                  <div className="flex items-start gap-3">
+                    <AdminAvatar name={user.name} lastName={user.lastName} size={36} />
+                    <div className="min-w-0 flex-1">
+                      <p className="font-k-display font-semibold tracking-[-0.01em] text-dash-ink">
+                        {formatPersonName(user.name, user.lastName, user.secondLastName)}
+                      </p>
+                      <p className={cn(MONO_META_CLASS, "mt-0.5 break-all")}>
+                        {user.email ?? "Sin correo"}
+                      </p>
+                    </div>
+                  </div>
+                  <p className="mt-2.5 truncate text-sm text-dash-ink">
+                    {user.company?.name ?? <span className="text-dash-faint">Sin empresa</span>}
                   </p>
-                  <p className="mt-0.5 break-all text-sm text-dash-muted">
-                    {user.email ?? "Sin correo"}
-                  </p>
-                  <p className="mt-2 text-sm text-dash-ink">
-                    {user.company?.name ?? "Sin empresa"}
-                  </p>
-                  <div className="mt-3 flex flex-wrap gap-1.5">
+                  <div className="mt-2 flex flex-wrap gap-1.5">
                     {(user.roles ?? []).map((r) => (
                       <AdminStatusBadge
                         key={`${user.id}-${r.name}`}
                         label={ROLE_LABELS[r.name] ?? r.name}
-                        className={roleBadgeClass}
+                        className={roleBadgeClass(r.name)}
                       />
                     ))}
                   </div>
-                  <p className="mt-3 text-xs text-dash-muted">
+                  <p className="mt-2.5 text-xs text-dash-muted">
                     Alta {formatDateShort(user.createdAt, false)} ·{" "}
                     {user.lastLoginAt
                       ? `Último acceso ${formatDate(user.lastLoginAt)}`
@@ -160,16 +177,16 @@ export default function AdminPeopleList() {
             ))}
           </ul>
 
-          <div className={`${surfaceClass} relative hidden overflow-x-auto md:block`}>
-            <table className="w-full min-w-[860px] text-sm">
+          <div className={cn(surfaceClass, "relative hidden overflow-x-auto md:block")}>
+            <table className="w-full min-w-[860px] text-left text-sm">
               <thead>
-                <tr className="border-b border-dash-line text-left text-dash-muted text-[12px] font-semibold uppercase tracking-[0.04em] bg-dash-surface-2/60">
-                  <th className="px-4 py-3">Persona</th>
-                  <th className="px-4 py-3">Rol</th>
-                  <th className="px-4 py-3">Empresa</th>
-                  <th className="px-4 py-3">Alta</th>
-                  <th className="px-4 py-3">Último acceso</th>
-                  <th className="w-10 px-2 py-3">
+                <tr>
+                  <th className={TH_CLASS}>Persona</th>
+                  <th className={TH_CLASS}>Rol</th>
+                  <th className={TH_CLASS}>Empresa</th>
+                  <th className={TH_CLASS}>Alta</th>
+                  <th className={TH_CLASS}>Último acceso</th>
+                  <th className={cn(TH_CLASS, "w-10")}>
                     <span className="sr-only">Abrir</span>
                   </th>
                 </tr>
@@ -179,24 +196,27 @@ export default function AdminPeopleList() {
                   <tr
                     key={user.id}
                     onClick={() => openPerson(user.id, user.company?.id)}
-                    className="cursor-pointer border-b border-dash-line last:border-0 hover:bg-black/[0.03] dark:hover:bg-white/5"
+                    className={cn("group", CLICK_ROW_CLASS)}
                   >
-                    <td className="px-4 py-3 align-top">
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          openPerson(user.id, user.company?.id);
-                        }}
-                        className="text-left font-semibold text-dash-ink hover:text-orange-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400 rounded dark:hover:text-orange-400 cursor-pointer"
-                      >
-                        {formatPersonName(user.name, user.lastName, user.secondLastName)}
-                      </button>
-                      <div className="mt-0.5 text-xs text-dash-muted">
-                        {user.email ?? "—"}
+                    <td className={cn(TD_BASE_CLASS, "px-3 py-3 align-middle")}>
+                      <div className="flex items-center gap-3">
+                        <AdminAvatar name={user.name} lastName={user.lastName} size={32} />
+                        <div className="min-w-0">
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              openPerson(user.id, user.company?.id);
+                            }}
+                            className={NAME_BUTTON_CLASS}
+                          >
+                            {formatPersonName(user.name, user.lastName, user.secondLastName)}
+                          </button>
+                          <div className={cn(MONO_META_CLASS, "mt-0.5")}>{user.email ?? "—"}</div>
+                        </div>
                       </div>
                     </td>
-                    <td className="px-4 py-3 align-top">
+                    <td className={cn(TD_BASE_CLASS, "px-3 py-3 align-middle")}>
                       <div className="flex flex-wrap gap-1">
                         {(user.roles ?? []).length === 0 ? (
                           <span className="text-dash-faint">—</span>
@@ -205,22 +225,22 @@ export default function AdminPeopleList() {
                             <AdminStatusBadge
                               key={`${user.id}-${r.name}`}
                               label={ROLE_LABELS[r.name] ?? r.name}
-                              className={roleBadgeClass}
+                              className={roleBadgeClass(r.name)}
                             />
                           ))
                         )}
                       </div>
                     </td>
-                    <td className="px-4 py-3 align-top text-dash-ink">
+                    <td className={cn(TD_BASE_CLASS, "px-3 py-3 align-middle text-dash-ink")}>
                       {user.company?.name ?? <span className="text-dash-faint">Sin empresa</span>}
                     </td>
-                    <td className="whitespace-nowrap px-4 py-3 align-top text-dash-muted">
+                    <td className={cn(TD_BASE_CLASS, "whitespace-nowrap px-3 py-3 align-middle text-[13px] text-dash-muted")}>
                       {formatDateShort(user.createdAt, false)}
                     </td>
-                    <td className="whitespace-nowrap px-4 py-3 align-top text-dash-muted">
+                    <td className={cn(TD_BASE_CLASS, "whitespace-nowrap px-3 py-3 align-middle text-[13px] text-dash-muted")}>
                       {user.lastLoginAt ? formatDate(user.lastLoginAt) : "Nunca"}
                     </td>
-                    <td className="px-2 py-3 align-top text-dash-faint">
+                    <td className={cn(TD_BASE_CLASS, "px-2 py-3 align-middle text-dash-faint transition-colors group-hover:text-dash-ink")}>
                       <HugeiconsIcon icon={ArrowRight01Icon} size={18} />
                     </td>
                   </tr>

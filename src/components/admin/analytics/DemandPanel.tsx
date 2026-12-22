@@ -2,7 +2,9 @@
 
 import { useQuery } from "@apollo/client";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { MapPinIcon } from "@hugeicons/core-free-icons";
+import { Alert02Icon, Download04Icon, MapPinIcon, MapsSearchIcon, PercentCircleIcon, Location01Icon, Tag01Icon } from "@hugeicons/core-free-icons";
+import { cn } from "kadesh/utils/cn";
+import { ACCENT_LINK_CLASS } from "kadesh/components/profile/sales/detail_lead/detailLeadStyles";
 import { getCategoryLabel } from "kadesh/components/profile/sales/helpers/category";
 import { formatDate } from "kadesh/utils/format-date";
 import { ANALYTICS_DAY_OPTIONS, parseAnalyticsDays } from "../constants";
@@ -13,6 +15,7 @@ import {
   AdminFilterChips,
   AdminLoadingRows,
   AdminSectionCard,
+  AdminStatStrip,
   AdminStatTile,
   formatCredits,
 } from "../ui";
@@ -20,6 +23,7 @@ import { ADMIN_DEMAND_GAPS_QUERY, type AdminDemandGapsResponse } from "./analyti
 import { HELP } from "./help";
 import ViewGuide from "./ViewGuide";
 import { adminErrorText } from "../errors";
+import { ROW_CLASS, TABLE_WRAP_CLASS, TD_CLASS, TH_CLASS } from "./analyticsStyles";
 
 const THRESHOLD_OPTIONS = [
   { value: "0", label: "Sin resultados" },
@@ -37,7 +41,7 @@ function ZoneLink({ lat, lng }: { lat: number; lng: number }) {
       href={mapsUrl(lat, lng)}
       target="_blank"
       rel="noopener noreferrer"
-      className="inline-flex min-h-11 items-center gap-1 text-sm font-medium text-orange-600 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400 rounded dark:text-orange-400"
+      className={cn(ACCENT_LINK_CLASS, "inline-flex min-h-11 shrink-0 items-center gap-1 text-sm font-medium")}
     >
       <HugeiconsIcon icon={MapPinIcon} size={14} aria-hidden />
       {lat.toFixed(1)}, {lng.toFixed(1)}
@@ -92,15 +96,17 @@ export default function DemandPanel() {
         <AdminEmptyState title="No hay extracciones en este periodo" description="Elige un periodo más largo." />
       ) : (
         <>
-          <div className="grid grid-cols-3 gap-2">
-            <AdminStatTile label="Extracciones" value={formatCredits(demand.runs)} help={HELP.demandRuns} />
-            <AdminStatTile label="Con pocos resultados" value={formatCredits(demand.lowRuns)} tone={demand.lowRuns ? "warning" : "default"} help={HELP.demandLow} />
-            <AdminStatTile label="Porcentaje" value={`${lowPct}%`} />
-          </div>
+          <AdminStatStrip ariaLabel="Extracciones del periodo" columns="grid-cols-2 sm:grid-cols-3">
+            <AdminStatTile bare icon={Download04Icon} iconTone="orange" label="Extracciones" value={formatCredits(demand.runs)} help={HELP.demandRuns} />
+            <AdminStatTile bare icon={Alert02Icon} iconTone="amber" label="Con pocos resultados" value={formatCredits(demand.lowRuns)} tone={demand.lowRuns ? "warning" : "default"} help={HELP.demandLow} />
+            <AdminStatTile bare icon={PercentCircleIcon} iconTone="amber" label="Porcentaje" value={`${lowPct}%`} />
+          </AdminStatStrip>
 
           <AdminSectionCard
             title="Huecos: giro + zona"
             help={HELP.demandGaps}
+            icon={MapsSearchIcon}
+            tone="amber"
             description="Lo que se buscó 2 veces o más en la misma zona y salió con pocos resultados."
           >
             {demand.gaps.length === 0 ? (
@@ -125,26 +131,26 @@ export default function DemandPanel() {
           </AdminSectionCard>
 
           <div className="grid grid-cols-1 gap-4 xl:grid-cols-2 xl:items-start">
-            <AdminSectionCard title="Por giro" description="Giros con más extracciones flojas." help={HELP.demandCategories}>
-              <div className="relative -mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
+            <AdminSectionCard title="Por giro" description="Giros con más extracciones flojas." help={HELP.demandCategories} icon={Tag01Icon} tone="orange">
+              <div className={TABLE_WRAP_CLASS}>
                 <table className="w-full min-w-[420px] text-left text-sm">
-                  <thead className="text-dash-muted text-[12px] font-semibold uppercase tracking-[0.04em] bg-dash-surface-2/60">
+                  <thead>
                     <tr>
-                      <th className="py-2 pr-3 font-medium">Giro</th>
-                      <th className="py-2 pr-3 font-medium">Flojas</th>
-                      <th className="py-2 pr-3 font-medium">Promedio</th>
-                      <th className="py-2 font-medium">Empresas</th>
+                      <th className={TH_CLASS}>Giro</th>
+                      <th className={TH_CLASS}>Flojas</th>
+                      <th className={TH_CLASS}>Promedio</th>
+                      <th className={TH_CLASS}>Empresas</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-dash-line">
+                  <tbody>
                     {demand.categories.map((row) => (
-                      <tr key={row.category}>
-                        <td className="py-2 pr-3 text-dash-ink">{getCategoryLabel(row.category)}</td>
-                        <td className="whitespace-nowrap py-2 pr-3 tabular-nums text-dash-ink">
+                      <tr key={row.category} className={ROW_CLASS}>
+                        <td className={cn(TD_CLASS, "text-dash-ink")}>{getCategoryLabel(row.category)}</td>
+                        <td className={cn(TD_CLASS, "whitespace-nowrap tabular-nums text-dash-ink")}>
                           {row.lowRuns} <span className="text-xs text-dash-faint">de {row.runs}</span>
                         </td>
-                        <td className="py-2 pr-3 tabular-nums text-dash-muted">{row.avgResults}</td>
-                        <td className="py-2 tabular-nums text-dash-muted">{row.companies}</td>
+                        <td className={cn(TD_CLASS, "tabular-nums text-dash-muted")}>{row.avgResults}</td>
+                        <td className={cn(TD_CLASS, "tabular-nums text-dash-muted")}>{row.companies}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -152,7 +158,7 @@ export default function DemandPanel() {
               </div>
             </AdminSectionCard>
 
-            <AdminSectionCard title="Por zona" description="Zonas con más extracciones flojas y qué se buscó ahí." help={HELP.demandZones}>
+            <AdminSectionCard title="Por zona" description="Zonas con más extracciones flojas y qué se buscó ahí." help={HELP.demandZones} icon={Location01Icon} tone="blue">
               <ul className="flex flex-col divide-y divide-dash-line">
                 {demand.zones.map((zone) => (
                   <li key={`${zone.lat}-${zone.lng}`} className="flex flex-col gap-1 py-2 sm:flex-row sm:items-center sm:justify-between sm:gap-3">

@@ -5,15 +5,19 @@ import { useApplyOnKeyChange } from "kadesh/utils/useApplyOnKeyChange";
 import Link from "next/link";
 import { motion, useReducedMotion } from "framer-motion";
 import { useMutation, useQuery } from "@apollo/client";
-import { HugeiconsIcon } from "@hugeicons/react";
+import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react";
 import {
   Add01Icon,
   ArrowLeft01Icon,
+  Building03Icon,
   Copy01Icon,
   Delete02Icon,
   Edit01Icon,
-  Invoice01Icon,
+  FileIcon,
+  LeftToRightListBulletIcon,
+  Note01Icon,
   Pdf01Icon,
+  Tick02Icon,
   ViewIcon,
 } from "@hugeicons/core-free-icons";
 import { sileo } from "sileo";
@@ -29,10 +33,15 @@ import {
 } from "./queries";
 import QuotationProductFormModal from "./QuotationProductFormModal";
 import {
-  quotationTableWrapClass,
-  quotationThClass,
+  quotationCheckboxClass,
+  quotationIconButtonClass,
+  quotationIconButtonDangerClass,
+  quotationInkPillClass,
+  quotationMoneyClass,
   quotationTdClass,
+  quotationThClass,
 } from "./quotation-table-classes";
+import { QuotationStatusPill } from "./QuotationStatusPill";
 import {
   ClientLeadAutocomplete,
   ClientProjectAutocomplete,
@@ -43,9 +52,7 @@ import {
   PLAN_FEATURE_KEYS,
   QUOTATION_CURRENCY_OPTIONS,
   QUOTATION_DISCOUNT_TYPE_OPTIONS,
-  QUOTATION_STATUS_COLORS,
   QUOTATION_STATUS_OPTIONS,
-  QuotationStatus,
 } from "kadesh/constants/constans";
 import { useUser } from "kadesh/utils/UserContext";
 import { can } from "kadesh/components/profile/usuarios/can";
@@ -59,6 +66,21 @@ import { formatDateShort } from "kadesh/utils/format-date";
 import { buildPublicQuotationSlug } from "kadesh/utils/quotation-public-link";
 import { exportQuotationPdf } from "kadesh/utils/export-quotation-pdf";
 import { Routes } from "kadesh/core/routes";
+import { DashAvatar, ToneIcon, type AppTone } from "kadesh/components/app-shell";
+import { cn } from "kadesh/utils/cn";
+import {
+  ACCENT_PILL_CLASS,
+  ACCENT_PILL_DOT_CLASS,
+  FOCUS_RING_CLASS,
+  GHOST_PILL_CLASS,
+  META_CLASS,
+} from "../clientesStyles";
+import {
+  CARD_CLASS,
+  CARD_TITLE_CLASS,
+  FORM_LABEL_CLASS,
+  INPUT_CLASS,
+} from "../detail_lead/detailLeadStyles";
 import {
   quotationFadeUp,
   quotationMotionTransition,
@@ -66,14 +88,10 @@ import {
 } from "./motion";
 import { friendlyErrorText } from "kadesh/utils/errorText";
 
-const inputClassName =
-  "w-full min-h-11 rounded-xl border border-dash-line bg-white dark:bg-[#2a2a2a] px-3 py-2.5 text-dash-ink text-sm placeholder-[#9ca3af] focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-orange-500";
-const labelClassName =
-  "block text-sm font-medium text-dash-muted mb-1.5";
-const secondaryBtnClass =
-  "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-dash-line px-3.5 text-sm font-medium text-dash-ink hover:bg-dash-hover disabled:pointer-events-none disabled:opacity-50";
-const primaryBtnClass =
-  "inline-flex min-h-11 items-center justify-center gap-2 rounded-full dash-grad-accent px-4 text-sm font-semibold text-white hover:shadow-dash-accent-lift disabled:pointer-events-none disabled:opacity-50 shadow-dash-accent";
+const inputClassName = `${INPUT_CLASS} min-h-11 sm:min-h-10`;
+const labelClassName = FORM_LABEL_CLASS;
+/** Secondary header actions (copy link, client view, PDF): ghost pills. */
+const secondaryBtnClass = cn(GHOST_PILL_CLASS, "h-10 px-4 text-sm");
 
 function toDateOnly(iso: string | null | undefined): string {
   if (!iso) return "";
@@ -148,19 +166,36 @@ function formatRowDiscount(
   return String(value);
 }
 
-function StatusBadge({ status }: { status: string }) {
-  const color = status
-    ? QUOTATION_STATUS_COLORS[status as QuotationStatus]
-    : "bg-gray-100 text-gray-800 dark:bg-gray-900/50 dark:text-gray-200";
-  const label =
-    QUOTATION_STATUS_OPTIONS.find((opt) => opt.value === status)?.label ??
-    "Sin estado";
+/** Card of the detail: surface, 20px radius, mono title with a 22px tone tile (color layer). */
+function SectionCard({
+  title,
+  icon,
+  tone,
+  action,
+  className,
+  bodyClassName,
+  children,
+}: {
+  title: React.ReactNode;
+  icon: IconSvgElement;
+  tone: AppTone;
+  action?: React.ReactNode;
+  className?: string;
+  bodyClassName?: string;
+  children: React.ReactNode;
+}) {
   return (
-    <span
-      className={`inline-flex items-center rounded-full px-2.5 py-1 text-xs font-medium ${color}`}
-    >
-      {label}
-    </span>
+    <section className={cn(CARD_CLASS, className)}>
+      <div className="flex flex-wrap items-center justify-between gap-3 px-4 pt-4 sm:px-5">
+        <h2 className={cn(CARD_TITLE_CLASS, "flex items-center gap-2")}>
+          <ToneIcon icon={icon} tone={tone} size="card" />
+          {title}
+        </h2>
+        {action}
+      </div>
+      {/* `cn` does not merge classes: a custom body class replaces the default padding. */}
+      <div className={bodyClassName ?? "px-4 pt-4 pb-5 sm:px-5"}>{children}</div>
+    </section>
   );
 }
 
@@ -172,11 +207,9 @@ function DetailMessage({
   children: React.ReactNode;
 }) {
   return (
-    <div className="mx-auto w-full max-w-lg px-4 py-16 text-center">
-      <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-orange-500/10 text-orange-500">
-        <HugeiconsIcon icon={Invoice01Icon} size={24} />
-      </span>
-      <h1 className="mt-4 text-lg font-bold tracking-tight text-dash-ink">
+    <div className="mx-auto flex w-full max-w-lg flex-col items-center px-4 py-16 text-center">
+      <ToneIcon icon={FileIcon} tone="amber" size="page" />
+      <h1 className="mt-4 font-k-display text-xl font-bold tracking-[-0.02em] text-dash-ink">
         {title}
       </h1>
       <p className="mt-2 text-sm leading-relaxed text-dash-muted">
@@ -184,7 +217,7 @@ function DetailMessage({
       </p>
       <Link
         href={`${Routes.panel}?tab=cotizaciones`}
-        className="mt-5 inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-orange-600 hover:text-orange-700 dark:text-orange-400"
+        className={cn(GHOST_PILL_CLASS, "mt-5 h-10 px-4 text-sm")}
       >
         <HugeiconsIcon icon={ArrowLeft01Icon} size={16} />
         Volver a cotizaciones
@@ -449,21 +482,41 @@ export default function QuotationDetail() {
     return <FeatureLockedSection sectionName="Cotizaciones" />;
   }
 
+  // The one strong-orange action of this screen is «Guardar» (split pill, ink circle).
   const saveButton = canEditQuotation ? (
     <button
       type="submit"
       form="quotation-detail-form"
       disabled={savingQuotation || !detail}
-      className={primaryBtnClass}
+      className={cn(ACCENT_PILL_CLASS, "h-11 pr-1 pl-[18px] text-[0.95rem]")}
     >
       {savingQuotation ? "Guardando…" : "Guardar"}
+      <span aria-hidden="true" className={ACCENT_PILL_DOT_CLASS}>
+        <HugeiconsIcon icon={Tick02Icon} size={17} strokeWidth={2} />
+      </span>
     </button>
   ) : null;
+
+  const sellerName = detail?.assignedSeller
+    ? [detail.assignedSeller.name, detail.assignedSeller.lastName]
+        .filter(Boolean)
+        .join(" ")
+        .trim()
+    : "";
+
+  const totals = detail
+    ? [
+        { label: "Subtotal", value: detail.subtotal },
+        { label: "Descuento", value: detail.discountTotal },
+        { label: "IVA", value: detail.taxTotal },
+        { label: "Total", value: detail.total, strong: true },
+      ]
+    : [];
 
   return (
     <>
       <motion.div
-        className="mx-auto w-full max-w-6xl space-y-6 px-4 py-6 pb-28 sm:px-6 sm:pb-10 lg:px-8"
+        className="mx-auto w-full max-w-6xl space-y-5 px-4 py-6 pb-28 sm:px-6 sm:pb-10 lg:px-8"
         variants={quotationStagger(reduce)}
         initial="hidden"
         animate="show"
@@ -474,9 +527,9 @@ export default function QuotationDetail() {
         >
           <Link
             href={`${Routes.panel}?tab=cotizaciones`}
-            className="inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-dash-muted hover:text-orange-500 dark:hover:text-orange-400"
+            className={`inline-flex min-h-11 items-center gap-1 rounded-sm text-sm text-dash-muted transition-colors hover:text-dash-ink sm:min-h-0 ${FOCUS_RING_CLASS}`}
           >
-            <HugeiconsIcon icon={ArrowLeft01Icon} size={16} />
+            <HugeiconsIcon icon={ArrowLeft01Icon} size={16} aria-hidden="true" />
             Cotizaciones
           </Link>
         </motion.div>
@@ -484,9 +537,12 @@ export default function QuotationDetail() {
         {loading && !detail ? (
           <div className="space-y-4" aria-busy="true">
             <span className="sr-only">Cargando cotización</span>
-            <div className="h-10 w-56 rounded-lg dash-shimmer" />
-            <div className="h-48 rounded-3xl border border-dash-line bg-dash-surface animate-pulse" />
-            <div className="h-64 rounded-3xl border border-dash-line bg-dash-surface animate-pulse" />
+            <div className="flex items-center gap-3">
+              <div className="dash-shimmer size-12 rounded-[15px]" />
+              <div className="dash-shimmer h-10 w-56 rounded-xl" />
+            </div>
+            <div className="h-28 rounded-[20px] border border-dash-line bg-dash-surface" />
+            <div className="h-64 rounded-[20px] border border-dash-line bg-dash-surface" />
           </div>
         ) : error ? (
           <DetailMessage title="No se pudo cargar">
@@ -498,28 +554,49 @@ export default function QuotationDetail() {
           </DetailMessage>
         ) : (
           <>
-            <motion.div
+            <motion.header
               variants={fadeUp}
               transition={quotationMotionTransition(reduce)}
-              className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between"
+              className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4"
             >
-              <div className="min-w-0">
-                <div className="flex flex-wrap items-center gap-2">
-                  <h1 className="text-xl font-bold tracking-tight text-dash-ink sm:text-2xl">
+              <div className="min-w-0 max-w-full">
+                <div className="flex items-center gap-3 sm:gap-3.5">
+                  {/* Color layer: section tone and icon = the sidebar's (Cotizaciones = amber). */}
+                  <ToneIcon icon={FileIcon} tone="amber" size="page" />
+                  <h1 className="min-w-0 font-k-display text-[clamp(1.85rem,3.4vw,2.75rem)] leading-[1.05] font-extrabold tracking-[-0.028em] break-words text-dash-ink">
                     {detail.quotationNumber}
                   </h1>
-                  <StatusBadge status={status} />
                 </div>
-                <p className="mt-1 text-2xl font-bold tabular-nums tracking-tight text-dash-ink">
-                  {formatMoney(detail.total, cc)}
-                </p>
-                {detail.lead?.businessName ? (
-                  <p className="mt-0.5 text-sm text-dash-muted">
-                    {detail.lead.businessName}
+                <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2">
+                  <QuotationStatusPill status={status} fallbackLabel="Sin estado" />
+                  {detail.lead?.businessName || detail.project?.name ? (
+                    <p className={cn(META_CLASS, "flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1 text-[0.7rem]")}>
+                      {[detail.lead?.businessName, detail.project?.name]
+                        .filter((part): part is string => Boolean(part))
+                        .map((part, index) => (
+                          <span
+                            key={`${index}-${part}`}
+                            className={index > 0 ? "before:mr-1.5 before:content-['·']" : undefined}
+                          >
+                            {part}
+                          </span>
+                        ))}
+                    </p>
+                  ) : null}
+                </div>
+                {sellerName ? (
+                  <p className="mt-3 inline-flex items-center gap-2 text-sm text-dash-soft">
+                    <DashAvatar
+                      name={sellerName}
+                      tone="person"
+                      toneKey={detail.assignedSeller?.id}
+                      size="sm"
+                    />
+                    {sellerName}
                   </p>
                 ) : null}
               </div>
-              <div className="flex flex-wrap gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
                   onClick={handleCopyPublicLink}
@@ -547,405 +624,403 @@ export default function QuotationDetail() {
                 </button>
                 <span className="hidden sm:inline-flex">{saveButton}</span>
               </div>
-            </motion.div>
+            </motion.header>
+
+            {/* Totals strip: mono labels, Inter Tight numerals (like the Clientes stats strip). */}
+            <motion.dl
+              variants={fadeUp}
+              transition={quotationMotionTransition(reduce)}
+              className="overflow-hidden rounded-[20px] border border-dash-line bg-dash-surface md:grid md:grid-cols-4"
+            >
+              {/* Phones: one row per amount (label left, value right). From md: four stacked cells. */}
+              {totals.map((cell, index) => (
+                <div
+                  key={cell.label}
+                  className={cn(
+                    "flex min-w-0 items-baseline justify-between gap-3 px-4 py-3 md:block md:px-[18px] md:py-4",
+                    index < totals.length - 1 &&
+                      "border-b border-dash-line md:border-r md:border-b-0",
+                    cell.strong && "bg-tint-amber",
+                  )}
+                >
+                  <dt
+                    className={cn(
+                      "font-k-mono text-[0.64rem] font-medium uppercase tracking-[0.07em]",
+                      cell.strong ? "text-tint-amber-fg" : "text-dash-muted",
+                    )}
+                  >
+                    {cell.label}
+                  </dt>
+                  <dd
+                    className={cn(
+                      "truncate font-k-display font-bold leading-none tracking-[-0.035em] tabular-nums text-dash-ink md:mt-2",
+                      cell.strong
+                        ? "text-[1.5rem] md:text-[1.35rem] xl:text-[1.6rem]"
+                        : "text-[1.05rem] md:text-[1.2rem] xl:text-[1.4rem]",
+                    )}
+                  >
+                    {formatMoney(cell.value, cc)}
+                  </dd>
+                </div>
+              ))}
+            </motion.dl>
 
             <motion.form
               id="quotation-detail-form"
               variants={fadeUp}
               transition={quotationMotionTransition(reduce)}
               onSubmit={handleSaveQuotation}
-              className="space-y-6 rounded-3xl border border-dash-line bg-dash-surface p-4 shadow-sm sm:p-6"
+              className="min-w-0"
             >
               <fieldset
                 disabled={!canEditQuotation}
-                className="space-y-6 min-w-0 border-0 p-0 m-0 disabled:opacity-90"
+                className="m-0 grid min-w-0 grid-cols-1 gap-4 border-0 p-0 disabled:opacity-90 lg:grid-cols-2"
               >
-              <dl className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-                <div>
-                  <dt className="text-xs text-dash-muted">
-                    Subtotal
-                  </dt>
-                  <dd className="mt-0.5 font-medium tabular-nums">
-                    {formatMoney(detail.subtotal, cc)}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-xs text-dash-muted">
-                    Descuento
-                  </dt>
-                  <dd className="mt-0.5 font-medium tabular-nums">
-                    {formatMoney(detail.discountTotal, cc)}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-xs text-dash-muted">
-                    IVA
-                  </dt>
-                  <dd className="mt-0.5 font-medium tabular-nums">
-                    {formatMoney(detail.taxTotal, cc)}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-xs text-dash-muted">
-                    Total
-                  </dt>
-                  <dd className="mt-0.5 font-semibold tabular-nums">
-                    {formatMoney(detail.total, cc)}
-                  </dd>
-                </div>
-              </dl>
-
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <div>
-                  <label htmlFor="qd-number" className={labelClassName}>
-                    Folio
-                  </label>
-                  <input
-                    id="qd-number"
-                    type="text"
-                    readOnly
-                    value={quotationNumber}
-                    className={`${inputClassName} cursor-default opacity-80`}
-                  />
-                </div>
-                <div>
-                  <label htmlFor="qd-status" className={labelClassName}>
-                    Estado
-                  </label>
-                  <select
-                    id="qd-status"
-                    value={status}
-                    onChange={(e) => setStatus(e.target.value)}
-                    className={inputClassName}
-                  >
-                    <option value="">—</option>
-                    {QUOTATION_STATUS_OPTIONS.map((opt) => (
-                      <option key={opt.value} value={opt.value}>
-                        {opt.label}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div>
-                  <label htmlFor="qd-currency" className={labelClassName}>
-                    Moneda
-                  </label>
-                  <select
-                    id="qd-currency"
-                    value={currency}
-                    onChange={(e) => setCurrency(e.target.value)}
-                    className={inputClassName}
-                  >
-                    <option value="">—</option>
-                    {currency.trim() &&
-                    !QUOTATION_CURRENCY_OPTIONS.some(
-                      (opt) => opt.value === currency.trim(),
-                    ) ? (
-                      <option value={currency.trim()}>
-                        {currency.trim()} (actual)
-                      </option>
+                <SectionCard title="Cotización" icon={FileIcon} tone="amber">
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <div>
+                      <label htmlFor="qd-number" className={labelClassName}>
+                        Folio
+                      </label>
+                      <input
+                        id="qd-number"
+                        type="text"
+                        readOnly
+                        value={quotationNumber}
+                        className={`${inputClassName} cursor-default opacity-80`}
+                      />
+                    </div>
+                    <div>
+                      <label htmlFor="qd-status" className={labelClassName}>
+                        Estado
+                      </label>
+                      <select
+                        id="qd-status"
+                        value={status}
+                        onChange={(e) => setStatus(e.target.value)}
+                        className={inputClassName}
+                      >
+                        <option value="">—</option>
+                        {QUOTATION_STATUS_OPTIONS.map((opt) => (
+                          <option key={opt.value} value={opt.value}>
+                            {opt.label}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div>
+                      <label htmlFor="qd-currency" className={labelClassName}>
+                        Moneda
+                      </label>
+                      <select
+                        id="qd-currency"
+                        value={currency}
+                        onChange={(e) => setCurrency(e.target.value)}
+                        className={inputClassName}
+                      >
+                        <option value="">—</option>
+                        {currency.trim() &&
+                        !QUOTATION_CURRENCY_OPTIONS.some(
+                          (opt) => opt.value === currency.trim(),
+                        ) ? (
+                          <option value={currency.trim()}>
+                            {currency.trim()} (actual)
+                          </option>
+                        ) : null}
+                        {QUOTATION_CURRENCY_OPTIONS.map((opt) => (
+                          <option key={opt.value} value={opt.value}>
+                            {opt.label}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div>
+                      <label htmlFor="qd-valid" className={labelClassName}>
+                        Válida hasta
+                      </label>
+                      <DatePickerField
+                        id="qd-valid"
+                        ariaLabel="Válida hasta"
+                        value={validUntil}
+                        onChange={setValidUntil}
+                        granularity="day"
+                      />
+                    </div>
+                    {sentAt ? (
+                      <div>
+                        <p className={`${META_CLASS} mb-1`}>Enviada</p>
+                        <p className="font-k-mono text-[0.82rem] text-dash-ink">
+                          {formatDateShort(sentAt)}
+                        </p>
+                      </div>
                     ) : null}
-                    {QUOTATION_CURRENCY_OPTIONS.map((opt) => (
-                      <option key={opt.value} value={opt.value}>
-                        {opt.label}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div>
-                  <label htmlFor="qd-valid" className={labelClassName}>
-                    Válida hasta
-                  </label>
-                  <DatePickerField
-                    id="qd-valid"
-                    ariaLabel="Válida hasta"
-                    value={validUntil}
-                    onChange={setValidUntil}
-                    granularity="day"
-                  />
-                </div>
-                {sentAt ? (
-                  <div>
-                    <p className={labelClassName}>Enviada</p>
-                    <p className="text-sm text-dash-ink">
-                      {formatDateShort(sentAt)}
-                    </p>
+                    {acceptedAt ? (
+                      <div>
+                        <p className={`${META_CLASS} mb-1`}>Aceptada</p>
+                        <p className="font-k-mono text-[0.82rem] text-dash-ink">
+                          {formatDateShort(acceptedAt)}
+                        </p>
+                      </div>
+                    ) : null}
                   </div>
-                ) : null}
-                {acceptedAt ? (
-                  <div>
-                    <p className={labelClassName}>Aceptada</p>
-                    <p className="text-sm text-dash-ink">
-                      {formatDateShort(acceptedAt)}
-                    </p>
+                </SectionCard>
+
+                <SectionCard title="Cliente" icon={Building03Icon} tone="blue">
+                  <div className="grid grid-cols-1 gap-4">
+                    <ClientLeadAutocomplete
+                      id="qd-lead"
+                      userId={userId}
+                      enabled
+                      selectedLeadId={leadId || null}
+                      onSelectedLeadIdChange={(id) => setLeadId(id ?? "")}
+                      placeholder="Buscar cliente por nombre"
+                      required
+                    />
+                    {leadId ? (
+                      <ClientProjectAutocomplete
+                        id="qd-project"
+                        userId={userId}
+                        leadId={leadId || null}
+                        enabled
+                        selectedProjectId={projectId || null}
+                        onSelectedProjectIdChange={(id) =>
+                          setProjectId(id ?? "")
+                        }
+                        placeholder="Buscar proyecto por nombre"
+                      />
+                    ) : null}
                   </div>
-                ) : null}
-              </div>
+                </SectionCard>
 
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <ClientLeadAutocomplete
-                  id="qd-lead"
-                  userId={userId}
-                  enabled
-                  selectedLeadId={leadId || null}
-                  onSelectedLeadIdChange={(id) => setLeadId(id ?? "")}
-                  placeholder="Buscar cliente por nombre"
-                  required
-                />
-                {leadId ? (
-                  <ClientProjectAutocomplete
-                    id="qd-project"
-                    userId={userId}
-                    leadId={leadId || null}
-                    enabled
-                    selectedProjectId={projectId || null}
-                    onSelectedProjectIdChange={(id) => setProjectId(id ?? "")}
-                    placeholder="Buscar proyecto por nombre"
-                  />
-                ) : null}
-              </div>
-
-              <div className="flex flex-col gap-3 sm:flex-row sm:gap-8">
-                <label
-                  htmlFor="qd-show-discount"
-                  className="inline-flex min-h-11 items-center gap-2 text-sm text-dash-muted"
+                <SectionCard
+                  title="Notas y términos"
+                  icon={Note01Icon}
+                  tone="gray"
+                  className="lg:col-span-2"
                 >
-                  <input
-                    id="qd-show-discount"
-                    type="checkbox"
-                    checked={showDiscount}
-                    onChange={(e) => setShowDiscount(e.target.checked)}
-                    className="h-4 w-4 rounded border-[#d1d5db] text-orange-500 focus:ring-orange-500"
-                  />
-                  Mostrar descuento al cliente
-                </label>
-                <label
-                  htmlFor="qd-show-notes"
-                  className="inline-flex min-h-11 items-center gap-2 text-sm text-dash-muted"
-                >
-                  <input
-                    id="qd-show-notes"
-                    type="checkbox"
-                    checked={showNotes}
-                    onChange={(e) => setShowNotes(e.target.checked)}
-                    className="h-4 w-4 rounded border-[#d1d5db] text-orange-500 focus:ring-orange-500"
-                  />
-                  Mostrar notas al cliente
-                </label>
-              </div>
+                  <div className="space-y-4">
+                    <div className="flex flex-col gap-1 sm:flex-row sm:gap-8">
+                      <label
+                        htmlFor="qd-show-discount"
+                        className="inline-flex min-h-11 items-center gap-2.5 text-sm text-dash-soft sm:min-h-9"
+                      >
+                        <input
+                          id="qd-show-discount"
+                          type="checkbox"
+                          checked={showDiscount}
+                          onChange={(e) => setShowDiscount(e.target.checked)}
+                          className={quotationCheckboxClass}
+                        />
+                        Mostrar descuento al cliente
+                      </label>
+                      <label
+                        htmlFor="qd-show-notes"
+                        className="inline-flex min-h-11 items-center gap-2.5 text-sm text-dash-soft sm:min-h-9"
+                      >
+                        <input
+                          id="qd-show-notes"
+                          type="checkbox"
+                          checked={showNotes}
+                          onChange={(e) => setShowNotes(e.target.checked)}
+                          className={quotationCheckboxClass}
+                        />
+                        Mostrar notas al cliente
+                      </label>
+                    </div>
 
-              <div>
-                <label htmlFor="qd-notes" className={labelClassName}>
-                  Notas
-                </label>
-                <textarea
-                  id="qd-notes"
-                  rows={3}
-                  value={notes}
-                  onChange={(e) => setNotes(e.target.value)}
-                  className={inputClassName}
-                />
-              </div>
-
-              <div>
-                <label htmlFor="qd-terms" className={labelClassName}>
-                  Términos
-                </label>
-                <textarea
-                  id="qd-terms"
-                  rows={5}
-                  value={terms}
-                  onChange={(e) => setTerms(e.target.value)}
-                  className={inputClassName}
-                />
-              </div>
+                    <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+                      <div>
+                        <label htmlFor="qd-notes" className={labelClassName}>
+                          Notas
+                        </label>
+                        <textarea
+                          id="qd-notes"
+                          rows={5}
+                          value={notes}
+                          onChange={(e) => setNotes(e.target.value)}
+                          className={`${inputClassName} resize-y`}
+                        />
+                      </div>
+                      <div>
+                        <label htmlFor="qd-terms" className={labelClassName}>
+                          Términos
+                        </label>
+                        <textarea
+                          id="qd-terms"
+                          rows={5}
+                          value={terms}
+                          onChange={(e) => setTerms(e.target.value)}
+                          className={`${inputClassName} resize-y`}
+                        />
+                      </div>
+                    </div>
+                  </div>
+                </SectionCard>
               </fieldset>
             </motion.form>
 
-            <motion.section
+            <motion.div
               variants={fadeUp}
               transition={quotationMotionTransition(reduce)}
-              className="space-y-4 rounded-3xl border border-dash-line bg-dash-surface p-4 shadow-sm sm:p-6"
             >
-              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                <h2 className="text-base font-semibold text-dash-ink">
-                  Conceptos
-                  <span className="ml-2 font-normal text-dash-muted">
-                    {products.length}
-                  </span>
-                </h2>
-                {canEditQuotation ? (
-                  <button
-                    type="button"
-                    onClick={openCreateProduct}
-                    className={primaryBtnClass}
-                  >
-                    <HugeiconsIcon icon={Add01Icon} size={18} />
-                    Agregar línea
-                  </button>
-                ) : null}
-              </div>
-
-              {products.length === 0 ? (
-                <div className="flex flex-col items-center px-4 py-10 text-center">
-                  <p className="text-sm font-medium text-dash-ink">
-                    Aún no hay conceptos
-                  </p>
-                  <p className="mt-1 max-w-sm text-sm text-dash-muted">
-                    Agrega productos o servicios. El total de la cotización se
-                    calcula con estas líneas.
-                  </p>
-                  {canEditQuotation ? (
+              <SectionCard
+                title={
+                  <>
+                    Conceptos
+                    <span className="tabular-nums text-dash-faint">
+                      {products.length}
+                    </span>
+                  </>
+                }
+                icon={LeftToRightListBulletIcon}
+                tone="amber"
+                bodyClassName={products.length === 0 ? undefined : "pt-4"}
+                action={
+                  canEditQuotation && products.length > 0 ? (
                     <button
                       type="button"
                       onClick={openCreateProduct}
-                      className={`${primaryBtnClass} mt-4`}
+                      className={quotationInkPillClass}
                     >
-                      <HugeiconsIcon icon={Add01Icon} size={18} />
+                      <HugeiconsIcon icon={Add01Icon} size={17} strokeWidth={2} />
                       Agregar línea
                     </button>
-                  ) : null}
-                </div>
-              ) : (
-                <>
-                  <ul className="divide-y divide-dash-line overflow-hidden rounded-xl border border-dash-line md:hidden">
-                    {products.map((row, index) => (
-                      <li
-                        key={row.id}
-                        style={{
-                          animationDelay: `${Math.min(index, 8) * 40}ms`,
-                        }}
-                        className="clientes-row-in p-4"
+                  ) : null
+                }
+              >
+                {products.length === 0 ? (
+                  <div className="flex flex-col items-center px-4 py-8 text-center">
+                    <p className="font-k-display text-lg font-bold tracking-[-0.015em] text-dash-ink">
+                      Aún no hay conceptos
+                    </p>
+                    <p className="mt-1 max-w-sm text-sm text-dash-muted">
+                      Agrega productos o servicios. El total de la cotización
+                      se calcula con estas líneas.
+                    </p>
+                    {canEditQuotation ? (
+                      <button
+                        type="button"
+                        onClick={openCreateProduct}
+                        className={cn(quotationInkPillClass, "mt-4")}
                       >
-                        <p className="font-medium text-dash-ink">
-                          {row.description ?? "—"}
-                        </p>
-                        <p className="mt-1 text-sm text-dash-muted">
-                          {row.quantity ?? "—"} ×{" "}
-                          {formatMoney(row.unitPrice, cc)}
-                          {row.taxRate != null ? ` · IVA ${row.taxRate}%` : ""}
-                          {showDiscount &&
-                          row.discountType &&
-                          row.discountType !== "none"
-                            ? ` · desc. ${formatRowDiscount(row.discountType, row.discountValue, cc)}`
-                            : ""}
-                        </p>
-                        <div className="mt-3 flex items-center justify-between gap-2">
-                          <p className="font-semibold tabular-nums">
-                            {formatMoney(row.lineTotal, cc)}
+                        <HugeiconsIcon icon={Add01Icon} size={17} strokeWidth={2} />
+                        Agregar línea
+                      </button>
+                    ) : null}
+                  </div>
+                ) : (
+                  <>
+                    {/* <md: one item per line. */}
+                    <ul className="divide-y divide-dash-line border-t border-dash-line md:hidden">
+                      {products.map((row) => (
+                        <li key={row.id} className="px-4 py-3.5">
+                          <p className="font-medium text-dash-ink">
+                            {row.description ?? "—"}
                           </p>
-                          {canEditQuotation ? (
-                            <div className="flex gap-2">
-                              <button
-                                type="button"
-                                onClick={() => openEditProduct(row)}
-                                disabled={deletingProduct}
-                                className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-dash-line"
-                                aria-label="Editar concepto"
-                              >
-                                <HugeiconsIcon icon={Edit01Icon} size={16} />
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => openDeleteProductConfirm(row)}
-                                disabled={deletingProduct}
-                                className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-red-200 text-red-700 dark:border-red-900/60 dark:text-red-400"
-                                aria-label="Eliminar concepto"
-                              >
-                                <HugeiconsIcon icon={Delete02Icon} size={16} />
-                              </button>
-                            </div>
-                          ) : null}
-                        </div>
-                      </li>
-                    ))}
-                  </ul>
+                          <p className="mt-1 font-k-mono text-[0.74rem] text-dash-muted">
+                            {row.quantity ?? "—"} ×{" "}
+                            {formatMoney(row.unitPrice, cc)}
+                            {row.taxRate != null ? ` · IVA ${row.taxRate}%` : ""}
+                            {showDiscount &&
+                            row.discountType &&
+                            row.discountType !== "none"
+                              ? ` · desc. ${formatRowDiscount(row.discountType, row.discountValue, cc)}`
+                              : ""}
+                          </p>
+                          <div className="mt-2.5 flex items-center justify-between gap-2">
+                            <p className={cn(quotationMoneyClass, "text-base")}>
+                              {formatMoney(row.lineTotal, cc)}
+                            </p>
+                            {canEditQuotation ? (
+                              <div className="flex gap-2">
+                                <button
+                                  type="button"
+                                  onClick={() => openEditProduct(row)}
+                                  disabled={deletingProduct}
+                                  className={quotationIconButtonClass}
+                                  aria-label="Editar concepto"
+                                >
+                                  <HugeiconsIcon icon={Edit01Icon} size={16} />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => openDeleteProductConfirm(row)}
+                                  disabled={deletingProduct}
+                                  className={quotationIconButtonDangerClass}
+                                  aria-label="Eliminar concepto"
+                                >
+                                  <HugeiconsIcon icon={Delete02Icon} size={16} />
+                                </button>
+                              </div>
+                            ) : null}
+                          </div>
+                        </li>
+                      ))}
+                    </ul>
 
-                  <div className={`${quotationTableWrapClass} hidden md:block`}>
-                    <div className="max-h-[680px] overflow-auto">
-                      <table className="w-full min-w-[720px] border-collapse">
+                    <div className="hidden max-h-[680px] overflow-auto md:block">
+                      <table className="w-full min-w-[720px] border-collapse text-sm">
                         <thead className="sticky top-0 z-[1]">
                           <tr>
-                            <th className={quotationThClass}>Descripción</th>
-                            <th className={`${quotationThClass} text-right`}>
+                            <th className={cn(quotationThClass, "pl-5 border-t")}>Descripción</th>
+                            <th className={cn(quotationThClass, "border-t text-right")}>
                               P. unit.
                             </th>
-                            <th className={`${quotationThClass} text-right`}>
+                            <th className={cn(quotationThClass, "border-t text-right")}>
                               Cant.
                             </th>
-                            <th className={`${quotationThClass} text-right`}>
+                            <th className={cn(quotationThClass, "border-t text-right")}>
                               IVA %
                             </th>
                             {showDiscount ? (
                               <>
-                                <th
-                                  className={`${quotationThClass} text-right`}
-                                >
+                                <th className={cn(quotationThClass, "border-t text-right")}>
                                   Tipo desc.
                                 </th>
-                                <th
-                                  className={`${quotationThClass} text-right`}
-                                >
+                                <th className={cn(quotationThClass, "border-t text-right")}>
                                   Descuento
                                 </th>
                               </>
                             ) : null}
-                            <th className={`${quotationThClass} text-right`}>
+                            <th className={cn(quotationThClass, "border-t text-right")}>
                               Subtotal
                             </th>
-                            <th className={`${quotationThClass} text-right`}>
+                            <th className={cn(quotationThClass, "border-t text-right")}>
                               Total
                             </th>
-                            <th
-                              className={`${quotationThClass} w-28 text-right`}
-                            >
+                            <th className={cn(quotationThClass, "border-t w-28 pr-5 text-right")}>
                               <span className="sr-only">Acciones</span>
                             </th>
                           </tr>
                         </thead>
                         <tbody>
-                          {products.map((row, index) => (
+                          {products.map((row) => (
                             <tr
                               key={row.id}
-                              style={{
-                                animationDelay: `${Math.min(index, 8) * 40}ms`,
-                              }}
-                              className="clientes-row-in"
+                              className="text-dash-soft transition-colors hover:bg-dash-hover [&:last-child>td]:border-b-0"
                             >
-                              <td
-                                className={`${quotationTdClass} max-w-[220px]`}
-                              >
+                              <td className={cn(quotationTdClass, "max-w-[300px] min-w-[200px] pl-5 text-dash-ink")}>
                                 <span className="line-clamp-2">
                                   {row.description ?? "—"}
                                 </span>
                               </td>
-                              <td
-                                className={`${quotationTdClass} text-right tabular-nums`}
-                              >
+                              <td className={cn(quotationTdClass, "text-right whitespace-nowrap tabular-nums")}>
                                 {formatMoney(row.unitPrice, cc)}
                               </td>
-                              <td
-                                className={`${quotationTdClass} text-right tabular-nums`}
-                              >
+                              <td className={cn(quotationTdClass, "text-right tabular-nums")}>
                                 {row.quantity ?? "—"}
                               </td>
-                              <td
-                                className={`${quotationTdClass} text-right tabular-nums`}
-                              >
+                              <td className={cn(quotationTdClass, "text-right tabular-nums")}>
                                 {row.taxRate ?? "—"}
                               </td>
                               {showDiscount ? (
                                 <>
-                                  <td
-                                    className={`${quotationTdClass} text-right tabular-nums`}
-                                  >
+                                  <td className={cn(quotationTdClass, "text-right whitespace-nowrap")}>
                                     {QUOTATION_DISCOUNT_TYPE_OPTIONS.find(
                                       (opt) => opt.value === row.discountType,
                                     )?.label ?? "—"}
                                   </td>
-                                  <td
-                                    className={`${quotationTdClass} text-right tabular-nums`}
-                                  >
+                                  <td className={cn(quotationTdClass, "text-right whitespace-nowrap tabular-nums")}>
                                     {formatRowDiscount(
                                       row.discountType,
                                       row.discountValue,
@@ -954,30 +1029,25 @@ export default function QuotationDetail() {
                                   </td>
                                 </>
                               ) : null}
-                              <td
-                                className={`${quotationTdClass} text-right tabular-nums`}
-                              >
+                              <td className={cn(quotationTdClass, "text-right whitespace-nowrap tabular-nums")}>
                                 {formatMoney(row.lineSubtotal, cc)}
                               </td>
-                              <td
-                                className={`${quotationTdClass} text-right font-medium tabular-nums`}
-                              >
-                                {formatMoney(row.lineTotal, cc)}
+                              <td className={cn(quotationTdClass, "text-right whitespace-nowrap")}>
+                                <span className={quotationMoneyClass}>
+                                  {formatMoney(row.lineTotal, cc)}
+                                </span>
                               </td>
-                              <td className={`${quotationTdClass} text-right`}>
+                              <td className={cn(quotationTdClass, "pr-5 text-right")}>
                                 {canEditQuotation ? (
-                                  <div className="inline-flex items-center justify-end gap-1">
+                                  <div className="inline-flex items-center justify-end gap-1.5">
                                     <button
                                       type="button"
                                       onClick={() => openEditProduct(row)}
                                       disabled={deletingProduct}
-                                      className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-dash-line hover:bg-dash-hover disabled:opacity-50"
+                                      className={quotationIconButtonClass}
                                       aria-label="Editar concepto"
                                     >
-                                      <HugeiconsIcon
-                                        icon={Edit01Icon}
-                                        size={14}
-                                      />
+                                      <HugeiconsIcon icon={Edit01Icon} size={14} />
                                     </button>
                                     <button
                                       type="button"
@@ -985,13 +1055,10 @@ export default function QuotationDetail() {
                                         openDeleteProductConfirm(row)
                                       }
                                       disabled={deletingProduct}
-                                      className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-red-200 text-red-700 hover:bg-red-50 disabled:opacity-50 dark:border-red-900/60 dark:text-red-400 dark:hover:bg-red-950/40"
+                                      className={quotationIconButtonDangerClass}
                                       aria-label="Eliminar concepto"
                                     >
-                                      <HugeiconsIcon
-                                        icon={Delete02Icon}
-                                        size={14}
-                                      />
+                                      <HugeiconsIcon icon={Delete02Icon} size={14} />
                                     </button>
                                   </div>
                                 ) : (
@@ -1003,10 +1070,10 @@ export default function QuotationDetail() {
                         </tbody>
                       </table>
                     </div>
-                  </div>
-                </>
-              )}
-            </motion.section>
+                  </>
+                )}
+              </SectionCard>
+            </motion.div>
           </>
         )}
       </motion.div>
@@ -1017,9 +1084,12 @@ export default function QuotationDetail() {
             type="submit"
             form="quotation-detail-form"
             disabled={savingQuotation}
-            className={`${primaryBtnClass} w-full`}
+            className={cn(ACCENT_PILL_CLASS, "h-12 w-full justify-between pr-1.5 pl-5 text-[0.95rem]")}
           >
             {savingQuotation ? "Guardando…" : "Guardar cotización"}
+            <span aria-hidden="true" className={ACCENT_PILL_DOT_CLASS}>
+              <HugeiconsIcon icon={Tick02Icon} size={17} strokeWidth={2} />
+            </span>
           </button>
         </div>
       ) : null}

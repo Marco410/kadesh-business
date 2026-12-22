@@ -28,6 +28,20 @@ import { Role, SALES_ACTIVITY_TYPE, TASK_PRIORITY } from "kadesh/constants/const
 import { useApplyOnKeyChange } from "kadesh/utils/useApplyOnKeyChange";
 import { useUser } from "kadesh/utils/UserContext";
 import { friendlyErrorText } from "kadesh/utils/errorText";
+import {
+  MODAL_PRIMARY_CLASS,
+  MODAL_SECONDARY_CLASS,
+  WS_BACKDROP_CLASS,
+  WS_INPUT_CLASS,
+  WS_LABEL_CLASS,
+  WS_MODAL_DESCRIPTION_CLASS,
+  WS_MODAL_FOOTER_CLASS,
+  WS_MODAL_FORM_CLASS,
+  WS_MODAL_HEADER_CLASS,
+  WS_MODAL_PANEL_CLASS,
+  WS_MODAL_POSITION_CLASS,
+  WS_MODAL_TITLE_CLASS,
+} from "kadesh/components/profile/sales/workspaces/workspaceStyles";
 
 const ACTIVITY_TYPE_OPTIONS = Object.values(SALES_ACTIVITY_TYPE);
 const TASK_PRIORITY_OPTIONS = Object.values(TASK_PRIORITY);
@@ -64,8 +78,7 @@ function memberDisplayName(m: {
   return m.email ? `${full}` : full;
 }
 
-const inputClassName =
-  "w-full rounded-xl border border-dash-line bg-white dark:bg-[#252525] px-3 py-2.5 text-sm text-dash-ink placeholder:text-[#9ca3af] focus:ring-2 focus:ring-orange-500 focus:border-orange-500";
+const inputClassName = WS_INPUT_CLASS;
 
 export interface CreateWorkspaceActivityModalProps {
   isOpen: boolean;
@@ -194,7 +207,7 @@ export default function CreateWorkspaceActivityModal({
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
-        className="fixed inset-0 bg-black/50 z-[120] flex items-center justify-center p-4"
+        className={`${WS_BACKDROP_CLASS} z-[120]`}
         onClick={onClose}
       />
       <motion.div
@@ -202,28 +215,28 @@ export default function CreateWorkspaceActivityModal({
         initial={{ opacity: 0, scale: 0.96 }}
         animate={{ opacity: 1, scale: 1 }}
         exit={{ opacity: 0, scale: 0.96 }}
-        className="modal fixed inset-0 z-[125] pointer-events-none"
+        className={`${WS_MODAL_POSITION_CLASS} z-[125]`}
       >
         <div
-          className="pointer-events-auto w-full max-w-lg rounded-3xl border border-dash-line bg-dash-surface shadow-2xl"
+          className={`${WS_MODAL_PANEL_CLASS} sm:max-w-lg`}
           onClick={(e) => e.stopPropagation()}
           role="dialog"
           aria-modal="true"
           aria-labelledby="create-ws-activity-title"
         >
-          <div className="border-b border-dash-line px-5 py-4">
+          <div className={WS_MODAL_HEADER_CLASS}>
             <h2
               id="create-ws-activity-title"
-              className="text-lg font-semibold text-dash-ink"
+              className={WS_MODAL_TITLE_CLASS}
             >
               Registrar actividad
             </h2>
-            <p className="mt-1 text-sm text-dash-muted">
+            <p className={WS_MODAL_DESCRIPTION_CLASS}>
               Se registrará dentro del workspace actual.
             </p>
           </div>
 
-          <form onSubmit={handleSubmit} className="p-5 space-y-4">
+          <form onSubmit={handleSubmit} className={WS_MODAL_FORM_CLASS}>
             <ClientLeadAutocomplete
               id="ws-activity-lead"
               label="Cliente"
@@ -238,7 +251,7 @@ export default function CreateWorkspaceActivityModal({
             <div>
               <label
                 htmlFor="ws-activity-title"
-                className="block text-sm font-medium text-dash-muted mb-1.5"
+                className={WS_LABEL_CLASS}
               >
                 Título de la actividad <RequiredFieldMark />
               </label>
@@ -269,7 +282,7 @@ export default function CreateWorkspaceActivityModal({
             )}
 
             <div>
-              <label className="block text-sm font-medium text-dash-muted mb-1.5">
+              <label className={WS_LABEL_CLASS}>
                 Tipo <RequiredFieldMark />
               </label>
               <select
@@ -287,7 +300,7 @@ export default function CreateWorkspaceActivityModal({
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-dash-muted mb-1.5">
+              <label className={WS_LABEL_CLASS}>
                 Fecha y hora <RequiredFieldMark />
               </label>
               <input
@@ -302,7 +315,7 @@ export default function CreateWorkspaceActivityModal({
             <div>
               <label
                 htmlFor="ws-activity-due"
-                className="block text-sm font-medium text-dash-muted mb-1.5"
+                className={WS_LABEL_CLASS}
               >
                 Fecha límite <RequiredFieldMark />
               </label>
@@ -317,7 +330,7 @@ export default function CreateWorkspaceActivityModal({
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-dash-muted mb-1.5">
+              <label className={WS_LABEL_CLASS}>
                 Prioridad <RequiredFieldMark />
               </label>
               <select
@@ -335,7 +348,7 @@ export default function CreateWorkspaceActivityModal({
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-dash-muted mb-1.5">
+              <label className={WS_LABEL_CLASS}>
                 Resultado <RequiredFieldMark />
               </label>
               <input
@@ -349,7 +362,7 @@ export default function CreateWorkspaceActivityModal({
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-dash-muted mb-1.5">
+              <label className={WS_LABEL_CLASS}>
                 Comentarios <RequiredFieldMark />
               </label>
               <textarea
@@ -363,18 +376,18 @@ export default function CreateWorkspaceActivityModal({
               />
             </div>
 
-            <div className="flex justify-end gap-2 pt-2">
+            <div className={WS_MODAL_FOOTER_CLASS}>
               <button
                 type="button"
                 onClick={onClose}
-                className="rounded-xl px-4 py-2 text-sm font-medium text-dash-muted hover:bg-dash-hover"
+                className={MODAL_SECONDARY_CLASS}
               >
                 Cancelar
               </button>
               <button
                 type="submit"
                 disabled={loading}
-                className="rounded-full dash-grad-accent px-4 py-2 text-sm font-semibold text-white hover:shadow-dash-accent-lift disabled:opacity-60 shadow-dash-accent"
+                className={MODAL_PRIMARY_CLASS}
               >
                 {loading ? "Guardando…" : "Registrar"}
               </button>

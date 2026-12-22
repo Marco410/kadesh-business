@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useEffect, useState, useMemo } from "react";
 import { useQuery } from "@apollo/client";
 import { useStableQuery } from "kadesh/providers/useStableQuery";
 import {
@@ -10,7 +10,9 @@ import {
 } from "kadesh/components/profile/sales/queries";
 import { PLAN_FEATURE_KEYS, Role } from "kadesh/constants/constans";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { UserIcon, Search01Icon, UserAdd02Icon } from "@hugeicons/core-free-icons";
+import { UserGroupIcon, Search01Icon, UserAdd02Icon } from "@hugeicons/core-free-icons";
+import { ToneIcon } from "kadesh/components/app-shell";
+import { cn } from "kadesh/utils/cn";
 import {
   COMPANY_VENDEDORES_WITH_STATS_QUERY,
   type CompanyVendedoresWithStatsResponse,
@@ -27,9 +29,27 @@ import { can } from "kadesh/components/profile/usuarios/can";
 import { PERMISSION_KEYS } from "kadesh/components/profile/usuarios/permissions";
 import { canManageCompanyUsers } from "kadesh/utils/user-roles";
 import { friendlyErrorText } from "kadesh/utils/errorText";
+import {
+  ACCENT_PILL_CLASS,
+  ACCENT_PILL_DOT_CLASS,
+  CARD_CLASS,
+  SEARCH_INPUT_CLASS,
+  SECTION_TONE,
+  SPINNER_CLASS,
+  STATE_CARD_CLASS,
+} from "./vendedoresStyles";
+
+/** Counts for the section header meta, taken from the list already loaded. */
+export interface VendedoresListSummary {
+  total: number;
+  shown: number;
+  verified: number;
+}
 
 export interface VendedoresListTabProps {
   userId: string;
+  /** Reports the loaded counts so the section header can show them (no extra request). */
+  onSummaryChange?: (summary: VendedoresListSummary | null) => void;
 }
 
 function formatName(
@@ -49,7 +69,7 @@ function normalizeSearch(value: string): string {
     .trim();
 }
 
-export default function VendedoresListTab({ userId }: VendedoresListTabProps) {
+export default function VendedoresListTab({ userId, onSummaryChange }: VendedoresListTabProps) {
   const router = useRouter();
   const { user } = useUser();
   const [searchInput, setSearchInput] = useState("");
@@ -84,7 +104,7 @@ export default function VendedoresListTab({ userId }: VendedoresListTabProps) {
     skip: !companyId,
   });
 
-  const vendedores = vendedoresData?.users ?? [];
+  const vendedores = useMemo(() => vendedoresData?.users ?? [], [vendedoresData]);
 
   const filteredVendedores = useMemo(() => {
     const query = normalizeSearch(searchInput);
@@ -97,10 +117,21 @@ export default function VendedoresListTab({ userId }: VendedoresListTabProps) {
     });
   }, [vendedores, searchInput]);
 
+  const hasList = Boolean(vendedoresData?.users);
+  const total = vendedores.length;
+  const shown = filteredVendedores.length;
+  const verified = useMemo(
+    () => vendedores.filter((v) => v.salesPersonVerified).length,
+    [vendedores],
+  );
+  useEffect(() => {
+    onSummaryChange?.(hasList ? { total, shown, verified } : null);
+  }, [onSummaryChange, hasList, total, shown, verified]);
+
   if (!companyId) {
     return (
-      <div className="rounded-3xl border border-dash-line bg-dash-surface p-6 sm:p-8 shadow-sm">
-        <p className="text-dash-muted">
+      <div className={STATE_CARD_CLASS}>
+        <p className="text-sm text-dash-muted">
           No tienes una empresa asociada. Asocia un negocio desde la sección de ventas para gestionar vendedores.
         </p>
       </div>
@@ -109,9 +140,9 @@ export default function VendedoresListTab({ userId }: VendedoresListTabProps) {
 
   if (loading) {
     return (
-      <div className="rounded-3xl border border-dash-line bg-dash-surface p-8 shadow-sm flex items-center justify-center min-h-[200px]">
+      <div className={cn(CARD_CLASS, "flex min-h-[200px] items-center justify-center p-8")}>
         <div className="text-center">
-          <div className="animate-spin rounded-full h-10 w-10 border-2 border-orange-500 border-t-transparent mx-auto" />
+          <div className={cn(SPINNER_CLASS, "mx-auto size-8")} />
           <p className="mt-3 text-sm text-dash-muted">Cargando vendedores...</p>
         </div>
       </div>
@@ -120,8 +151,8 @@ export default function VendedoresListTab({ userId }: VendedoresListTabProps) {
 
   if (error) {
     return (
-      <div className="rounded-2xl border border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-900/20 p-6 shadow-sm">
-        <p className="text-red-700 dark:text-red-300">
+      <div className="rounded-[20px] border border-tint-red-fg/30 bg-tint-red p-6">
+        <p className="text-sm text-tint-red-fg">
           {friendlyErrorText(error, "No se pudieron cargar los vendedores. Intenta de nuevo.")}
         </p>
       </div>
@@ -130,60 +161,54 @@ export default function VendedoresListTab({ userId }: VendedoresListTabProps) {
 
   return (
     <>
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <h2 className="text-xl font-bold text-dash-ink mb-1">
-            Vendedores ({filteredVendedores.length}
-            {searchInput.trim() ? ` de ${vendedores.length}` : ""})
-          </h2>
-          <p className="text-sm text-dash-muted">
-            Lista de vendedores de tu empresa y sus métricas.
-          </p>
-        </div>
-        <div className="flex flex-row gap-3 w-full sm:w-auto items-center">
-          {canCreateVendedores &&
-            hasPlanFeature(
-              subscription?.planFeatures,
-              PLAN_FEATURE_KEYS.SALES_PERSON_MANAGEMENT,
-            ) && (
-            <button
-              type="button"
-              onClick={() => router.push(Routes.panelAddSalesperson)}
-              className="inline-flex min-h-11 items-center justify-center gap-2 px-4 py-2.5 rounded-lg text-sm font-semibold text-white bg-blue-500 hover:bg-blue-600 active:bg-blue-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-[#1e1e1e] transition-colors"
-            >
-              <HugeiconsIcon icon={UserAdd02Icon} size={18} strokeWidth={2} />
-              Gestionar vendedores
-            </button>
-          )}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <p className="text-sm text-dash-muted">
+          Lista de vendedores de tu empresa y sus métricas.
+        </p>
+        <div className="flex w-full flex-col-reverse gap-3 sm:w-auto sm:flex-row sm:items-center">
           <div className="relative w-full sm:w-64">
-            <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-dash-muted">
-              <HugeiconsIcon icon={Search01Icon} size={18} />
+            <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-dash-muted">
+              <HugeiconsIcon icon={Search01Icon} size={17} strokeWidth={1.8} />
             </span>
             <input
               type="search"
               placeholder="Buscar por nombre..."
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
-              className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-dash-line bg-dash-surface text-dash-ink placeholder:text-[#616161] dark:placeholder:text-[#b0b0b0] focus:outline-none focus:ring-2 focus:ring-orange-500 dark:focus:ring-orange-400 focus:border-transparent text-sm"
+              className={SEARCH_INPUT_CLASS}
               aria-label="Buscar vendedores por nombre"
             />
           </div>
+          {canCreateVendedores &&
+            hasPlanFeature(
+              subscription?.planFeatures,
+              PLAN_FEATURE_KEYS.SALES_PERSON_MANAGEMENT,
+            ) && (
+            // The one primary action of the list: strong orange split pill.
+            <button
+              type="button"
+              onClick={() => router.push(Routes.panelAddSalesperson)}
+              className={cn(ACCENT_PILL_CLASS, "h-11 justify-between pr-1 pl-[18px] text-[0.95rem]")}
+            >
+              Gestionar vendedores
+              <span aria-hidden="true" className={ACCENT_PILL_DOT_CLASS}>
+                <HugeiconsIcon icon={UserAdd02Icon} size={17} strokeWidth={2} />
+              </span>
+            </button>
+          )}
         </div>
-  
       </div>
 
       {vendedores.length === 0 ? (
-        <div className="rounded-3xl border border-dash-line bg-dash-surface p-8 shadow-sm text-center">
-          <span className="inline-flex items-center justify-center w-14 h-14 rounded-full bg-dash-surface-2 text-dash-muted mb-4">
-            <HugeiconsIcon icon={UserIcon} size={28} />
-          </span>
-          <p className="text-dash-muted">
+        <div className="rounded-[20px] border border-dashed border-dash-line-strong bg-dash-surface px-6 py-10 text-center">
+          <ToneIcon icon={UserGroupIcon} tone={SECTION_TONE} size="page" className="mx-auto mb-4" />
+          <p className="mx-auto max-w-sm text-sm text-dash-muted">
             Aún no hay vendedores en tu empresa. Agrégalos desde la configuración de tu plan.
           </p>
         </div>
       ) : searchInput.trim() && filteredVendedores.length === 0 ? (
-        <div className="rounded-3xl border border-dash-line bg-dash-surface p-8 shadow-sm text-center">
-          <p className="text-dash-muted">
+        <div className={cn(STATE_CARD_CLASS, "text-center")}>
+          <p className="text-sm text-dash-muted">
             No hay vendedores que coincidan con &quot;{searchInput.trim()}&quot;.
           </p>
         </div>

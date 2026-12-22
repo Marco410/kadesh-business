@@ -3,14 +3,14 @@ import { FileNotFoundIcon } from "@hugeicons/core-free-icons";
 
 export default function ChangelogEmptyState() {
   return (
-    <div className="rounded-3xl border border-dashed border-dash-line bg-dash-surface px-6 py-16 text-center">
-      <span className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-orange-500/10 text-orange-500 dark:bg-orange-500/20 dark:text-orange-400">
-        <HugeiconsIcon icon={FileNotFoundIcon} size={28} />
+    <div className="flex flex-col items-start gap-4 rounded-k-card border border-k-line bg-k-surface px-6 py-10 sm:px-10 sm:py-14">
+      <span className="grid size-12 place-items-center rounded-full bg-k-tile text-k-ink">
+        <HugeiconsIcon icon={FileNotFoundIcon} size={22} strokeWidth={1.8} aria-hidden="true" />
       </span>
-      <h2 className="text-lg font-bold text-dash-ink">
+      <h3 className="font-k-display text-[1.5rem] font-bold leading-[1.15] tracking-[-0.025em] text-k-ink">
         Aún no hay novedades publicadas
-      </h2>
-      <p className="mx-auto mt-2 max-w-md text-sm text-dash-muted">
+      </h3>
+      <p className="max-w-[52ch] leading-relaxed text-k-ink-body">
         Cuando publiquemos una nueva versión de KADESH Negocios, aparecerá aquí
         con el detalle de mejoras y correcciones.
       </p>

@@ -4,6 +4,10 @@ import { useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { useQuery } from "@apollo/client";
 import { formatDateShort } from "kadesh/utils/format-date";
+import { cn } from "kadesh/utils/cn";
+import { CLICK_ROW_CLASS, TD_BASE_CLASS, TH_BASE_CLASS } from "../analytics/analyticsStyles";
+import { FOCUS_RING_CLASS } from "kadesh/components/profile/sales/clientesStyles";
+import { PHONE_CARD_CLASS } from "../clients/clientsStyles";
 import { adminErrorText } from "../errors";
 import { useAdminNavigation } from "../hooks/useAdminNavigation";
 import { useDebouncedValue } from "../hooks/useDebouncedValue";
@@ -25,7 +29,24 @@ import {
   formatCents,
   type StoreOrderQueue,
 } from "./constants";
-import { ADMIN_STORE_ORDERS_QUERY, type AdminStoreOrdersResponse } from "./order-queries";
+import { ADMIN_STORE_ORDERS_QUERY, type AdminStoreOrderRow, type AdminStoreOrdersResponse } from "./order-queries";
+import { CODE_CLASS, MONEY_CLASS, MONO_CLASS, toneChip } from "./storeStyles";
+
+const TH = cn(TH_BASE_CLASS, "px-4 py-3");
+const TD = cn(TD_BASE_CLASS, "px-4 py-3 align-middle");
+
+function placeLabel(row: AdminStoreOrderRow) {
+  return [row.shipCity, row.shipStateName].filter(Boolean).join(", ") || "Sin dirección";
+}
+
+function piecesLabel(row: AdminStoreOrderRow) {
+  return `${row.itemsCount} ${row.itemsCount === 1 ? "pieza" : "piezas"}`;
+}
+
+/** Payment method: gray chip (card and transfer are both normal). */
+function MethodChip({ method }: { method: string }) {
+  return <span className={toneChip("gray")}>{STORE_PAYMENT_METHOD_LABELS[method] ?? method}</span>;
+}
 
 /** `?cola=`: no value = «Por surtir» (the daily work); `todos` = every order. */
 function parseQueue(value: string | null): StoreOrderQueue {
@@ -116,39 +137,88 @@ export default function AdminStoreOrdersPanel() {
           }
         />
       ) : (
-        <ul className={`${surfaceClass} divide-y divide-dash-line`}>
-          {rows.map((row) => (
-            <li key={row.id}>
-              <button
-                type="button"
-                onClick={() => setParams({ pedido: row.id }, "push")}
-                className="flex w-full cursor-pointer flex-col gap-2 p-4 text-left transition-colors hover:bg-orange-500/[0.04] sm:flex-row sm:items-center sm:gap-4"
-              >
-                <span className="min-w-0 flex-1">
-                  <span className="flex flex-wrap items-center gap-2">
-                    <span className="font-semibold tabular-nums text-dash-ink">{row.number}</span>
+        <>
+          <ul className="flex flex-col gap-2 lg:hidden">
+            {rows.map((row) => (
+              <li key={row.id}>
+                <button type="button" onClick={() => setParams({ pedido: row.id }, "push")} className={PHONE_CARD_CLASS}>
+                  <span className="flex items-start justify-between gap-3">
+                    <span className="min-w-0">
+                      <span className={CODE_CLASS}>{row.number}</span>
+                      <span className="mt-0.5 block truncate font-k-display font-semibold tracking-[-0.01em] text-dash-ink">
+                        {row.customerName || "Sin nombre"}
+                        {row.guestCheckout ? <span className="font-normal tracking-normal text-dash-muted"> · cuenta nueva</span> : null}
+                      </span>
+                    </span>
+                    <span className={cn(MONEY_CLASS, "shrink-0 text-base")}>{formatCents(row.totalCents)}</span>
+                  </span>
+                  <span className="mt-2 flex flex-wrap gap-1.5">
                     <StoreOrderBadges order={row} />
                   </span>
-                  <span className="mt-0.5 block truncate text-sm text-dash-soft">
-                    {row.customerName || "Sin nombre"}
-                    {row.guestCheckout ? " · cuenta nueva" : ""}
-                  </span>
-                  <span className="mt-0.5 block truncate text-xs text-dash-faint">
-                    {[row.shipCity, row.shipStateName].filter(Boolean).join(", ") || "Sin dirección"} ·{" "}
+                  <span className={cn(MONO_CLASS, "mt-2 block truncate")}>
+                    {placeLabel(row)} · {piecesLabel(row)} · {STORE_PAYMENT_METHOD_LABELS[row.paymentMethod] ?? row.paymentMethod} ·{" "}
                     {formatDateShort(row.createdAt)}
                   </span>
-                </span>
-                <span className="flex items-center justify-between gap-4 sm:flex-col sm:items-end sm:gap-0.5">
-                  <span className="font-semibold tabular-nums text-dash-ink">{formatCents(row.totalCents)}</span>
-                  <span className="text-xs text-dash-muted">
-                    {row.itemsCount} {row.itemsCount === 1 ? "pieza" : "piezas"} ·{" "}
-                    {STORE_PAYMENT_METHOD_LABELS[row.paymentMethod] ?? row.paymentMethod}
-                  </span>
-                </span>
-              </button>
-            </li>
-          ))}
-        </ul>
+                </button>
+              </li>
+            ))}
+          </ul>
+
+          <div className={cn(surfaceClass, "relative hidden overflow-x-auto lg:block")}>
+            <table className="w-full min-w-[880px] text-sm">
+              <thead>
+                <tr>
+                  <th className={TH}>Pedido</th>
+                  <th className={TH}>Cliente</th>
+                  <th className={TH}>Estado</th>
+                  <th className={TH}>Pago</th>
+                  <th className={cn(TH, "text-right")}>Total</th>
+                  <th className={TH}>Fecha</th>
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((row) => (
+                  <tr key={row.id} onClick={() => setParams({ pedido: row.id }, "push")} className={CLICK_ROW_CLASS}>
+                    <td className={cn(TD, "whitespace-nowrap")}>
+                      <button
+                        type="button"
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          setParams({ pedido: row.id }, "push");
+                        }}
+                        className={cn(CODE_CLASS, "cursor-pointer rounded-sm underline-offset-2 hover:underline", FOCUS_RING_CLASS)}
+                      >
+                        {row.number}
+                      </button>
+                    </td>
+                    <td className={cn(TD, "max-w-[18rem]")}>
+                      <span className="block truncate font-k-display font-semibold tracking-[-0.01em] text-dash-ink">
+                        {row.customerName || "Sin nombre"}
+                        {row.guestCheckout ? <span className="text-xs font-normal tracking-normal text-dash-muted"> · cuenta nueva</span> : null}
+                      </span>
+                      <span className={cn(MONO_CLASS, "block truncate")}>{placeLabel(row)}</span>
+                    </td>
+                    <td className={TD}>
+                      <span className="flex flex-wrap gap-1.5">
+                        <StoreOrderBadges order={row} />
+                      </span>
+                    </td>
+                    <td className={cn(TD, "whitespace-nowrap")}>
+                      <span className="flex items-center gap-2">
+                        <MethodChip method={row.paymentMethod} />
+                        <span className="text-xs text-dash-muted">{piecesLabel(row)}</span>
+                      </span>
+                    </td>
+                    <td className={cn(TD, "whitespace-nowrap text-right")}>
+                      <span className={cn(MONEY_CLASS, "text-[15px]")}>{formatCents(row.totalCents)}</span>
+                    </td>
+                    <td className={cn(TD, "whitespace-nowrap", MONO_CLASS)}>{formatDateShort(row.createdAt)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
       )}
 
       <AdminPagination

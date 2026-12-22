@@ -52,14 +52,16 @@
  * Tokens del shell `kadesh/components/app-shell`. Viven en :root / .dark (no dentro de .kd-dash)
  * para que modales y menús en portal (fuera del shell) también los lean. Neutros cálidos y el
  * naranja de Kadesh como único acento; sin morado (es de Kadesh AI). Ver DESIGN.md → Panel.
+ * Brand v2 (2026-12-21): los neutros son los mismos que `--k-*` (lienzo, tinta, tile) y el lienzo
+ * ya no lleva brillos naranja; el panel y el sitio público se leen como una sola marca.
  */
 :root {
   --dash-canvas: #f6f5f3;
   --dash-surface: #ffffff;
-  --dash-surface-2: #f1f0ed;
+  --dash-surface-2: #efedea;
   --dash-surface-3: #e7e5e1;
-  --dash-ink: #161616;
-  --dash-soft: #3d3d3d;
+  --dash-ink: #141414;
+  --dash-soft: #3b3b3b;
   --dash-muted: #6b6b6b;
   --dash-faint: #9a9a9a;
   --dash-line: rgba(20, 20, 20, 0.08);
@@ -78,24 +80,31 @@
     radial-gradient(100% 120% at 105% 115%, rgba(168, 86, 31, 0.5), transparent 60%), #141210;
   --dash-grad-tint: linear-gradient(160deg, #fff3eb 0%, #ffe6d6 100%);
   --dash-tint-line: rgba(247, 148, 94, 0.24);
-  --dash-canvas-glow:
-    radial-gradient(70% 50% at 100% 0%, rgba(247, 148, 94, 0.1), transparent 60%),
-    radial-gradient(60% 40% at 0% 100%, rgba(224, 124, 58, 0.06), transparent 60%);
+  --dash-canvas-glow: none;
+  /* Brand v2 color layer (2026-12-21): soft tints by meaning. bg = tile, fg = text/icon on it. */
+  --tint-blue: #e8f0ff; --tint-blue-fg: #1d4ed8;
+  --tint-green: #e6f6ec; --tint-green-fg: #157a3b;
+  --tint-amber: #fdf3e0; --tint-amber-fg: #b45309;
+  --tint-red: #fdeaea; --tint-red-fg: #b91c1c;
+  --tint-gray: #efedea; --tint-gray-fg: #57534e;
+  --tint-violet: #f0eaff; --tint-violet-fg: #6d28d9;
+  --tint-teal: #e3f5f3; --tint-teal-fg: #0f766e;
+  --tint-orange: #fff1e6; --tint-orange-fg: #a8561f;
 }
 
 .dark {
-  --dash-canvas: #0b0b0b;
+  --dash-canvas: #0e0e0e;
   --dash-surface: #171717;
-  --dash-surface-2: #222222;
+  --dash-surface-2: #1f1f1f;
   --dash-surface-3: #2d2d2d;
-  --dash-ink: #f5f5f5;
-  --dash-soft: #d6d6d6;
+  --dash-ink: #f4f2ef;
+  --dash-soft: #cfccc8;
   --dash-muted: #a3a3a3;
   --dash-faint: #767676;
   --dash-line: rgba(255, 255, 255, 0.08);
   --dash-line-strong: rgba(255, 255, 255, 0.16);
   --dash-hover: rgba(255, 255, 255, 0.05);
-  --dash-on-ink: #121212;
+  --dash-on-ink: #141414;
   --dash-glass: rgba(23, 23, 23, 0.78);
   --dash-shadow: 0 1px 2px rgba(0, 0, 0, 0.5), 0 10px 30px -12px rgba(0, 0, 0, 0.7);
   --dash-shadow-lift: 0 2px 6px rgba(0, 0, 0, 0.5), 0 24px 48px -20px rgba(0, 0, 0, 0.9);
@@ -106,9 +115,169 @@
     radial-gradient(100% 120% at 105% 115%, rgba(168, 86, 31, 0.45), transparent 60%), #0d0b0a;
   --dash-grad-tint: linear-gradient(160deg, rgba(247, 148, 94, 0.17) 0%, rgba(247, 148, 94, 0.06) 100%);
   --dash-tint-line: rgba(247, 148, 94, 0.26);
-  --dash-canvas-glow:
-    radial-gradient(70% 50% at 100% 0%, rgba(247, 148, 94, 0.07), transparent 60%),
-    radial-gradient(60% 40% at 0% 100%, rgba(224, 124, 58, 0.04), transparent 60%);
+  --dash-canvas-glow: none;
+  --tint-blue: #16233d; --tint-blue-fg: #8db4ff;
+  --tint-green: #12291b; --tint-green-fg: #6fdc95;
+  --tint-amber: #2e2412; --tint-amber-fg: #f5c264;
+  --tint-red: #331616; --tint-red-fg: #f59a9a;
+  --tint-gray: #232323; --tint-gray-fg: #bdb8b2;
+  --tint-violet: #221a38; --tint-violet-fg: #b9a0ff;
+  --tint-teal: #10292a; --tint-teal-fg: #6fd6cb;
+  --tint-orange: #2a1a10; --tint-orange-fg: #ffa366;
+}
+
+/*
+ * ── Kadesh brand v2 (DESIGN.md) ────────────────────────────────────────────────────────────
+ * One core for every product (canvas, ink, line, radii, type) plus one accent per product,
+ * resolved from `data-product` on any ancestor. Components in `kadesh/components/brand` only
+ * read these variables, so Pet, Food and POS reuse them by changing `data-product`.
+ * The accent fill always carries ink text (#141414): white on the orange fill fails AA.
+ * `--k-accent-text` is for large type only (accent word, big numerals); small accent text uses
+ * `--k-accent-strong`, which turns light in dark mode. `--k-accent-deep` never changes: it is for
+ * accent marks on surfaces that stay white in both themes (data chips over a stage).
+ */
+:root,
+[data-product="negocios"] {
+  --k-accent: #f7945e;
+  --k-accent-strong: #a8561f;
+  --k-accent-text: #b55e22;
+  --k-accent-soft: #fff1e6;
+  --k-accent-deep: #a8561f;
+}
+
+[data-product="pet"] {
+  --k-accent: #216bfa;
+  --k-accent-strong: #1550c4;
+  --k-accent-text: #1a5ce0;
+  --k-accent-soft: #eaf1ff;
+  --k-accent-deep: #1550c4;
+}
+
+[data-product="food"] {
+  --k-accent: #5aa469;
+  --k-accent-strong: #2f7a43;
+  --k-accent-text: #2f7a43;
+  --k-accent-soft: #ecf6ee;
+  --k-accent-deep: #2f7a43;
+}
+
+:root {
+  --k-canvas: #f6f5f3;
+  --k-surface: #ffffff;
+  --k-tile: #efedea;
+  --k-ink: #141414;
+  --k-ink-body: #3b3b3b;
+  --k-ink-muted: #6b6b6b;
+  --k-line: #e4e1dc;
+  --k-on-ink: #ffffff;
+  --k-stage: #161412;
+  --k-shadow: 0 1px 2px rgba(20, 20, 20, 0.04), 0 18px 40px -18px rgba(20, 20, 20, 0.18);
+}
+
+.dark {
+  --k-canvas: #0e0e0e;
+  --k-surface: #181818;
+  --k-tile: #1f1f1f;
+  --k-ink: #f4f2ef;
+  --k-ink-body: #cfccc8;
+  --k-ink-muted: #9a9793;
+  --k-line: #2c2c2c;
+  --k-on-ink: #141414;
+  --k-stage: #1b1816;
+  --k-shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 18px 40px -18px rgba(0, 0, 0, 0.6);
+}
+
+.dark,
+.dark [data-product="negocios"] {
+  --k-accent-text: #ffa366;
+  --k-accent-strong: #ffa366;
+  --k-accent-soft: #2a1a10;
+}
+
+.dark [data-product="pet"] {
+  --k-accent-text: #6d9dff;
+  --k-accent-strong: #6d9dff;
+  --k-accent-soft: #0f1d3a;
+}
+
+.dark [data-product="food"] {
+  --k-accent-text: #7cc48a;
+  --k-accent-strong: #7cc48a;
+  --k-accent-soft: #13261a;
+}
+
+@theme inline {
+  --color-k-canvas: var(--k-canvas);
+  --color-k-surface: var(--k-surface);
+  --color-k-tile: var(--k-tile);
+  --color-k-ink: var(--k-ink);
+  --color-k-ink-body: var(--k-ink-body);
+  --color-k-ink-muted: var(--k-ink-muted);
+  --color-k-line: var(--k-line);
+  --color-k-on-ink: var(--k-on-ink);
+  --color-k-stage: var(--k-stage);
+  --color-k-accent: var(--k-accent);
+  --color-k-accent-strong: var(--k-accent-strong);
+  --color-k-accent-text: var(--k-accent-text);
+  --color-k-accent-soft: var(--k-accent-soft);
+  --color-k-accent-deep: var(--k-accent-deep);
+  --shadow-k-soft: var(--k-shadow);
+  --radius-k-stage: 2rem;
+  --radius-k-card: 1.5rem;
+  --font-k-display: var(--font-inter-tight), var(--font-inter), system-ui, sans-serif;
+  --font-k-body: var(--font-inter), system-ui, sans-serif;
+  --font-k-accent: var(--font-instrument-serif), Georgia, serif;
+  --font-k-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+/*
+ * A page on brand v2 wraps its content in `.brand-v2`: canvas, body font and browser surfaces.
+ * In `@layer base` so Tailwind utilities still win.
+ */
+@layer base {
+  .brand-v2 {
+    background: var(--k-canvas);
+    color: var(--k-ink);
+    font-family: var(--font-inter), system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .brand-v2 ::selection {
+    background: var(--k-accent);
+    color: #141414;
+  }
+
+  .brand-v2 :focus-visible {
+    outline: 2px solid var(--k-accent-strong);
+    outline-offset: 3px;
+  }
+
+  .brand-v2 a:hover {
+    color: inherit;
+  }
+}
+
+/*
+ * The home's one authored motion: data chips settle onto the hero stage (blur to sharp, small
+ * rise, exponential ease-out). Visible by default when motion is reduced.
+ */
+@keyframes k-chip-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.97);
+    filter: blur(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .k-chip-in {
+    animation: k-chip-in 700ms cubic-bezier(0.16, 1, 0.3, 1) calc(420ms + var(--k-chip-delay, 0ms)) both;
+  }
 }
 
 @theme inline {
@@ -129,6 +298,22 @@
   --shadow-dash-lift: var(--dash-shadow-lift);
   --shadow-dash-accent: var(--dash-shadow-accent);
   --shadow-dash-accent-lift: var(--dash-shadow-accent-lift);
+  --color-tint-blue: var(--tint-blue);
+  --color-tint-blue-fg: var(--tint-blue-fg);
+  --color-tint-green: var(--tint-green);
+  --color-tint-green-fg: var(--tint-green-fg);
+  --color-tint-amber: var(--tint-amber);
+  --color-tint-amber-fg: var(--tint-amber-fg);
+  --color-tint-red: var(--tint-red);
+  --color-tint-red-fg: var(--tint-red-fg);
+  --color-tint-gray: var(--tint-gray);
+  --color-tint-gray-fg: var(--tint-gray-fg);
+  --color-tint-violet: var(--tint-violet);
+  --color-tint-violet-fg: var(--tint-violet-fg);
+  --color-tint-teal: var(--tint-teal);
+  --color-tint-teal-fg: var(--tint-teal-fg);
+  --color-tint-orange: var(--tint-orange);
+  --color-tint-orange-fg: var(--tint-orange-fg);
   --font-dash: var(--font-inter), -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
 }
 
@@ -210,16 +395,6 @@
   }
   to {
     transform: translateX(-50%);
-  }
-}
-
-/* /servicios: the hero letter settles onto the orange field once. Transform only, visible by default. */
-@keyframes services-sheet-settle {
-  from {
-    transform: translate3d(0, 14px, 0) rotate(-0.6deg);
-  }
-  to {
-    transform: translate3d(0, 0, 0) rotate(0deg);
   }
 }
 
@@ -367,8 +542,7 @@ html.dark {
     180deg,
     rgba(255, 255, 255, 0.18) 0%,
     transparent 28%,
-    transparent 72%,
-    rgba(247, 148, 94, 0.05) 100%
+    transparent 100%
   );
 }
 
@@ -389,8 +563,7 @@ html.dark {
     180deg,
     rgba(71, 85, 105, 0.1) 0%,
     rgba(30, 42, 58, 0.04) 30%,
-    transparent 55%,
-    rgba(224, 124, 58, 0.06) 100%
+    transparent 100%
   );
 }
 
@@ -412,8 +585,9 @@ html.dark {
   color: #616161;
 }
 
+/* Attribution links in neutral ink: orange is reserved for the primary action (brand v2). */
 .lead-exploration-map--standard .leaflet-control-attribution a {
-  color: #e07c3a;
+  color: #3b3b3b;
 }
 
 .lead-exploration-map--night .leaflet-control-zoom a {
@@ -435,7 +609,7 @@ html.dark {
 }
 
 .lead-exploration-map--night .leaflet-control-attribution a {
-  color: #f7945e;
+  color: #e8e1d9;
 }
 
 /* Pin y círculo por encima de la capa MapLibre */

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useApplyOnKeyChange } from "kadesh/utils/useApplyOnKeyChange";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { useMutation } from "@apollo/client";
 import { sileo } from "sileo";
 import {
@@ -19,10 +19,21 @@ import {
   QUOTATION_DISCOUNT_TYPE_OPTIONS,
 } from "kadesh/constants/constans";
 import { friendlyErrorText } from "kadesh/utils/errorText";
+import { quotationModalTransition } from "./motion";
+import {
+  FORM_LABEL_CLASS,
+  INPUT_CLASS,
+  MODAL_BACKDROP_CLASS,
+  MODAL_CLOSE_CLASS,
+  MODAL_HEADER_CLASS,
+  MODAL_PANEL_CLASS,
+  MODAL_PRIMARY_CLASS,
+  MODAL_SECONDARY_CLASS,
+  MODAL_TITLE_CLASS,
+  REQUIRED_MARK_CLASS,
+} from "../detail_lead/detailLeadStyles";
 
-const inputClassName =
-  "w-full rounded-lg border border-dash-line bg-white dark:bg-[#2a2a2a] px-3 py-2 text-dash-ink text-sm placeholder-[#9ca3af] focus:ring-2 focus:ring-orange-500 focus:border-orange-500";
-const labelClassName = "block text-sm font-medium text-dash-muted mb-1.5";
+const inputClassName = `${INPUT_CLASS} min-h-10`;
 
 function parseNum(raw: string): number | null {
   const t = raw.trim();
@@ -57,6 +68,7 @@ export default function QuotationProductFormModal({
     QUOTATION_DISCOUNT_TYPE.NONE,
   );
   const [discountValue, setDiscountValue] = useState("");
+  const reduce = useReducedMotion();
 
   useApplyOnKeyChange(
     [
@@ -200,28 +212,28 @@ export default function QuotationProductFormModal({
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
-        className="fixed inset-0 bg-black/50 z-[95] flex items-center justify-center p-4"
+        className={`fixed inset-0 z-[95] ${MODAL_BACKDROP_CLASS}`}
         onClick={handleClose}
       />
       <motion.div
         key="qp-content"
-        initial={{ opacity: 0, scale: 0.95 }}
+        initial={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.98 }}
         animate={{ opacity: 1, scale: 1 }}
-        exit={{ opacity: 0, scale: 0.95 }}
-        transition={{ type: "spring", damping: 25, stiffness: 300 }}
+        exit={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.98 }}
+        transition={quotationModalTransition(reduce)}
         className="fixed inset-0 z-[100] flex items-center justify-center p-4 pointer-events-none"
       >
         <div
-          className="bg-[#ffffff] dark:bg-[#1e1e1e] rounded-2xl shadow-2xl max-w-lg w-full max-h-[85vh] overflow-hidden pointer-events-auto border border-dash-line flex flex-col"
+          className={`${MODAL_PANEL_CLASS} max-h-[85vh] max-w-lg`}
           onClick={(e) => e.stopPropagation()}
           role="dialog"
           aria-modal="true"
           aria-labelledby="quotation-product-modal-title"
         >
-          <div className="flex justify-between items-center p-4 border-b border-dash-line bg-dash-surface-2">
+          <div className={MODAL_HEADER_CLASS}>
             <h4
               id="quotation-product-modal-title"
-              className="text-lg font-bold text-dash-ink"
+              className={MODAL_TITLE_CLASS}
             >
               {mode === "create"
                 ? "Agregar producto / servicio"
@@ -230,7 +242,7 @@ export default function QuotationProductFormModal({
             <button
               type="button"
               onClick={handleClose}
-              className="text-2xl font-bold text-dash-muted hover:text-dash-ink dark:hover:text-[#ffffff] w-8 h-8 flex items-center justify-center rounded-lg hover:bg-[#e5e5e5] dark:hover:bg-[#333]"
+              className={`${MODAL_CLOSE_CLASS} -mr-1.5`}
               aria-label="Cerrar"
             >
               ×
@@ -239,10 +251,10 @@ export default function QuotationProductFormModal({
 
           <form
             onSubmit={handleSubmit}
-            className="p-4 overflow-y-auto space-y-4 flex-1"
+            className="flex-1 space-y-4 overflow-y-auto px-5 py-5 sm:px-6"
           >
             <div>
-              <label htmlFor="qp-description" className={labelClassName}>
+              <label htmlFor="qp-description" className={FORM_LABEL_CLASS}>
                 Descripción
               </label>
               <textarea
@@ -257,8 +269,8 @@ export default function QuotationProductFormModal({
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label htmlFor="qp-unit-price" className={labelClassName}>
-                  Precio unitario <span className="text-red-500">*</span>
+                <label htmlFor="qp-unit-price" className={FORM_LABEL_CLASS}>
+                  Precio unitario <span className={REQUIRED_MARK_CLASS}>*</span>
                 </label>
                 <input
                   id="qp-unit-price"
@@ -272,8 +284,8 @@ export default function QuotationProductFormModal({
                 />
               </div>
               <div>
-                <label htmlFor="qp-qty" className={labelClassName}>
-                  Cantidad <span className="text-red-500">*</span>
+                <label htmlFor="qp-qty" className={FORM_LABEL_CLASS}>
+                  Cantidad <span className={REQUIRED_MARK_CLASS}>*</span>
                 </label>
                 <input
                   id="qp-qty"
@@ -290,7 +302,7 @@ export default function QuotationProductFormModal({
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label htmlFor="qp-tax" className={labelClassName}>
+                <label htmlFor="qp-tax" className={FORM_LABEL_CLASS}>
                   Tasa de impuesto (%)
                 </label>
                 <input
@@ -304,7 +316,7 @@ export default function QuotationProductFormModal({
                 />
               </div>
               <div>
-                <label htmlFor="qp-discount-type" className={labelClassName}>
+                <label htmlFor="qp-discount-type" className={FORM_LABEL_CLASS}>
                   Tipo de descuento
                 </label>
                 <select
@@ -337,7 +349,7 @@ export default function QuotationProductFormModal({
             </div>
 
             <div>
-              <label htmlFor="qp-discount-value" className={labelClassName}>
+              <label htmlFor="qp-discount-value" className={FORM_LABEL_CLASS}>
                 Valor del descuento
               </label>
               <input
@@ -350,18 +362,18 @@ export default function QuotationProductFormModal({
               />
             </div>
 
-            <div className="flex gap-2 justify-end pt-2 border-t border-dash-line">
+            <div className="flex flex-col-reverse gap-3 border-t border-dash-line pt-4 sm:flex-row sm:justify-end">
               <button
                 type="button"
                 onClick={handleClose}
-                className="px-4 py-2 rounded-lg border border-dash-line text-dash-ink text-sm font-medium hover:bg-dash-hover"
+                className={`${MODAL_SECONDARY_CLASS} min-h-11 sm:min-h-10`}
               >
                 Cancelar
               </button>
               <button
                 type="submit"
                 disabled={saving}
-                className="px-4 py-2 rounded-full dash-grad-accent text-white text-sm font-medium hover:shadow-dash-accent-lift disabled:opacity-50 disabled:pointer-events-none shadow-dash-accent"
+                className={`${MODAL_PRIMARY_CLASS} min-h-11 sm:min-h-10`}
               >
                 {saving ? "Guardando…" : mode === "create" ? "Crear" : "Guardar"}
               </button>

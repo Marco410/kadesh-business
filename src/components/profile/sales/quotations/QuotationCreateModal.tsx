@@ -15,13 +15,19 @@ import {
 import { ClientLeadAutocomplete } from "kadesh/components/shared";
 import { useRouter } from "next/navigation";
 import { Routes } from "kadesh/core/routes";
-import { quotationMotionTransition } from "./motion";
+import { quotationModalTransition } from "./motion";
+import {
+  FORM_LABEL_CLASS,
+  INPUT_CLASS,
+  MODAL_BACKDROP_CLASS,
+  MODAL_CLOSE_CLASS,
+  MODAL_HEADER_CLASS,
+  MODAL_PANEL_CLASS,
+  MODAL_PRIMARY_CLASS,
+  MODAL_SECONDARY_CLASS,
+  MODAL_TITLE_CLASS,
+} from "../detail_lead/detailLeadStyles";
 import { friendlyErrorText } from "kadesh/utils/errorText";
-
-const inputClassName =
-  "w-full rounded-xl border border-dash-line bg-white dark:bg-[#2a2a2a] px-3 py-2.5 text-dash-ink text-sm placeholder-[#9ca3af] focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-orange-500";
-const labelClassName =
-  "block text-sm font-medium text-dash-muted mb-1.5";
 
 export interface QuotationCreateModalProps {
   isOpen: boolean;
@@ -43,7 +49,7 @@ export default function QuotationCreateModal({
   const [notes, setNotes] = useState("");
   const router = useRouter();
   const reduce = useReducedMotion();
-  const transition = quotationMotionTransition(reduce);
+  const transition = quotationModalTransition(reduce);
 
   useApplyOnKeyChange(isOpen, () => {
     if (!isOpen) return;
@@ -107,40 +113,40 @@ export default function QuotationCreateModal({
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={transition}
-            className="fixed inset-0 z-[95] bg-black/50"
+            className={`fixed inset-0 z-[95] ${MODAL_BACKDROP_CLASS}`}
             onClick={onClose}
           />
           <motion.div
             key="qc-content"
-            initial={reduce ? { opacity: 0 } : { opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={reduce ? { opacity: 0 } : { opacity: 0, y: 8 }}
+            initial={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.98 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.98 }}
             transition={transition}
             className="pointer-events-none fixed inset-0 z-[100] flex items-center justify-center p-4"
           >
             <div
-              className="pointer-events-auto flex max-h-[85vh] w-full max-w-lg flex-col overflow-hidden rounded-3xl border border-dash-line bg-dash-surface shadow-2xl"
+              className={`${MODAL_PANEL_CLASS} max-h-[85vh] max-w-lg`}
               onClick={(e) => e.stopPropagation()}
               role="dialog"
               aria-modal="true"
               aria-labelledby="quotation-create-modal-title"
             >
-              <div className="flex items-start justify-between gap-3 border-b border-dash-line bg-dash-surface-2 px-5 py-4">
+              <div className={MODAL_HEADER_CLASS}>
                 <div className="min-w-0">
                   <h4
                     id="quotation-create-modal-title"
-                    className="text-lg font-bold text-dash-ink"
+                    className={MODAL_TITLE_CLASS}
                   >
                     Nueva cotización
                   </h4>
-                  <p className="mt-0.5 text-xs text-dash-muted">
+                  <p className="mt-1 text-sm text-dash-muted">
                     Elige el cliente. Fecha y notas son opcionales.
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={onClose}
-                  className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-dash-muted hover:bg-[#e5e5e5] hover:text-dash-ink dark:hover:bg-[#333]"
+                  className={`${MODAL_CLOSE_CLASS} -mr-1.5`}
                   aria-label="Cerrar"
                 >
                   <HugeiconsIcon icon={Cancel01Icon} size={18} />
@@ -149,7 +155,7 @@ export default function QuotationCreateModal({
 
               <form
                 onSubmit={handleSubmit}
-                className="flex-1 space-y-4 overflow-y-auto p-5"
+                className="flex-1 space-y-4 overflow-y-auto px-5 py-5 sm:px-6"
               >
                 <ClientLeadAutocomplete
                   id="qc-lead"
@@ -162,7 +168,7 @@ export default function QuotationCreateModal({
                 />
 
                 <div>
-                  <label htmlFor="qc-valid-until" className={labelClassName}>
+                  <label htmlFor="qc-valid-until" className={FORM_LABEL_CLASS}>
                     Válida hasta
                   </label>
                   <input
@@ -170,12 +176,12 @@ export default function QuotationCreateModal({
                     type="date"
                     value={validUntil}
                     onChange={(e) => setValidUntil(e.target.value)}
-                    className={inputClassName}
+                    className={`${INPUT_CLASS} min-h-10`}
                   />
                 </div>
 
                 <div>
-                  <label htmlFor="qc-notes" className={labelClassName}>
+                  <label htmlFor="qc-notes" className={FORM_LABEL_CLASS}>
                     Notas
                   </label>
                   <textarea
@@ -184,22 +190,22 @@ export default function QuotationCreateModal({
                     value={notes}
                     onChange={(e) => setNotes(e.target.value)}
                     placeholder="Notas internas o para el cliente"
-                    className={inputClassName}
+                    className={`${INPUT_CLASS} min-h-10`}
                   />
                 </div>
 
-                <div className="flex justify-end gap-2 border-t border-dash-line pt-4">
+                <div className="flex flex-col-reverse gap-3 border-t border-dash-line pt-4 sm:flex-row sm:justify-end">
                   <button
                     type="button"
                     onClick={onClose}
-                    className="inline-flex min-h-11 items-center rounded-xl border border-dash-line px-4 text-sm font-medium text-dash-ink hover:bg-dash-hover"
+                    className={`${MODAL_SECONDARY_CLASS} min-h-11 sm:min-h-10`}
                   >
                     Cancelar
                   </button>
                   <button
                     type="submit"
                     disabled={loading || !leadId.trim()}
-                    className="inline-flex min-h-11 items-center rounded-full dash-grad-accent px-4 text-sm font-semibold text-white hover:shadow-dash-accent-lift disabled:pointer-events-none disabled:opacity-50 shadow-dash-accent"
+                    className={`${MODAL_PRIMARY_CLASS} min-h-11 sm:min-h-10`}
                   >
                     {loading ? "Creando…" : "Crear cotización"}
                   </button>

@@ -2,47 +2,26 @@
 
 import { motion, useReducedMotion } from "framer-motion";
 import QuotationsListPanel from "./QuotationsListPanel";
-import {
-  quotationFadeUp,
-  quotationMotionTransition,
-  quotationStagger,
-} from "./motion";
+import { quotationFadeUp, quotationMotionTransition } from "./motion";
 
 export interface QuotationsSectionProps {
   userId: string;
 }
 
+/** The header (tone tile, title, meta and the one orange action) lives in the list panel. */
 export default function QuotationsSection({ userId }: QuotationsSectionProps) {
   const reduce = useReducedMotion();
-  const fadeUp = quotationFadeUp(reduce);
 
   return (
     <motion.div
-      className="space-y-6"
+      className="w-full"
       data-user-id={userId}
-      variants={quotationStagger(reduce)}
+      variants={quotationFadeUp(reduce)}
+      transition={quotationMotionTransition(reduce)}
       initial="hidden"
       animate="show"
     >
-      <motion.div
-        variants={fadeUp}
-        transition={quotationMotionTransition(reduce)}
-      >
-        <h3 className="text-xl font-bold tracking-tight text-dash-ink">
-          Cotizaciones
-        </h3>
-        <p className="mt-1 max-w-prose text-sm leading-relaxed text-dash-muted">
-          Crea propuestas con folio y total, y da seguimiento hasta que el
-          cliente las acepte o rechace.
-        </p>
-      </motion.div>
-
-      <motion.div
-        variants={fadeUp}
-        transition={quotationMotionTransition(reduce, 0.04)}
-      >
-        <QuotationsListPanel userId={userId} />
-      </motion.div>
+      <QuotationsListPanel userId={userId} />
     </motion.div>
   );
 }

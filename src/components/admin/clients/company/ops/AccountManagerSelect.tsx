@@ -2,7 +2,8 @@
 
 import { useMutation, useQuery } from "@apollo/client";
 import { sileo } from "sileo";
-import { formatPersonName } from "../../../ui";
+import { adminSelectClass, formatPersonName } from "../../../ui";
+import { LABEL_CLASS } from "../../clientsStyles";
 import type { AdminPersonRef } from "../../clients-queries";
 import {
   ADMIN_PLATFORM_USERS_QUERY,
@@ -51,15 +52,15 @@ export default function AccountManagerSelect({
   };
 
   return (
-    <label className="flex flex-col gap-1">
-      <span className="text-xs font-medium text-dash-muted">
+    <label className="flex flex-col gap-1.5">
+      <span className={LABEL_CLASS}>
         Dueño de cuenta en Kadesh
       </span>
       <select
         value={manager?.id ?? ""}
         disabled={loading}
         onChange={(e) => change(e.target.value)}
-        className="h-11 w-full rounded-xl border border-dash-line bg-dash-surface px-3 text-sm text-dash-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400 disabled:opacity-60 cursor-pointer"
+        className={adminSelectClass}
       >
         <option value="">Sin asignar</option>
         {showsCurrent ? (

@@ -4,6 +4,9 @@ import { useMemo, useState } from "react";
 import { useMutation, useQuery } from "@apollo/client";
 import { sileo } from "sileo";
 import { formatDateShort } from "kadesh/utils/format-date";
+import { cn } from "kadesh/utils/cn";
+import { TONE_FILL_CLASS } from "kadesh/components/app-shell/tones";
+import { META_CLASS } from "kadesh/components/profile/sales/clientesStyles";
 import {
   ADMIN_PLANS_QUERY,
   UPDATE_ADMIN_PLAN_MUTATION,
@@ -11,10 +14,12 @@ import {
 } from "./queries";
 import { PLAN_FILTERS, PLANS_VISTAS, type PlansVista } from "./constants";
 import type { AdminPlanRow } from "./types";
-import { countIncluded } from "./planFeatures";
+import { countIncluded, mergePlanFeatures } from "./planFeatures";
+import { tonePill } from "./clients/clientsStyles";
 import AdminPlanEditor, { type AdminPlanSavePayload } from "./AdminPlanEditor";
 import AdminPlanModulesPanel from "./AdminPlanModulesPanel";
 import {
+  AdminButton,
   AdminEmptyState,
   AdminErrorState,
   AdminFilterChips,
@@ -117,7 +122,15 @@ function AdminPlansCatalog() {
         </p>
         <AdminFilterChips
           label="Planes"
-          options={[...PLAN_FILTERS]}
+          options={PLAN_FILTERS.map((option) => ({
+            ...option,
+            dot:
+              option.value === "active"
+                ? TONE_FILL_CLASS.green
+                : option.value === "inactive"
+                  ? TONE_FILL_CLASS.gray
+                  : undefined,
+          }))}
           value={filter}
           onChange={setFilter}
         />
@@ -133,7 +146,7 @@ function AdminPlansCatalog() {
           description="Cambia el filtro para ver el resto del catálogo."
         />
       ) : (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 2xl:grid-cols-3">
           {plans.map((plan) => (
             <PlanCard
               key={plan.id}
@@ -147,6 +160,18 @@ function AdminPlansCatalog() {
   );
 }
 
+/** Fact cell of a plan card: mono label, value in Inter Tight (hairline grid, not gray boxes). */
+function PlanFact({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="min-w-0 bg-dash-surface px-3 py-2.5 sm:px-4">
+      <dt className={META_CLASS}>{label}</dt>
+      <dd className="mt-1 truncate font-k-display text-lg font-bold tracking-[-0.02em] tabular-nums text-dash-ink">
+        {value}
+      </dd>
+    </div>
+  );
+}
+
 function PlanCard({
   plan,
   onEdit,
@@ -155,89 +180,82 @@ function PlanCard({
   onEdit: () => void;
 }) {
   const features = countIncluded(plan.planFeatures);
+  const modules = mergePlanFeatures(plan.planFeatures);
   const hasStripe = Boolean(plan.stripePriceId);
 
   return (
-    <article className={`${surfaceClass} p-5 flex flex-col gap-4`}>
+    <article className={cn(surfaceClass, "flex min-w-0 flex-col gap-4 p-5")}>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
-            <h3 className="text-lg font-bold text-dash-ink">
+            <h3 className="font-k-display text-lg font-bold tracking-[-0.02em] text-dash-ink">
               {plan.name ?? "Plan sin nombre"}
             </h3>
             {plan.bestSeller ? (
-              <AdminStatusBadge
-                label="Más vendido"
-                className="bg-orange-500/15 text-orange-700 dark:text-orange-300"
-              />
+              <AdminStatusBadge label="Más vendido" className={tonePill("orange")} />
             ) : null}
             <AdminStatusBadge
               label={plan.active ? "Visible" : "Apagado"}
-              className={
-                plan.active
-                  ? "bg-green-500/15 text-green-700 dark:text-green-400"
-                  : "bg-dash-surface-3 text-dash-muted"
-              }
+              className={tonePill(plan.active ? "green" : "gray")}
             />
           </div>
-          <p className="mt-2 text-2xl font-bold text-dash-ink">
-            {formatMoney(plan.cost, plan.currency)}
-            <span className="ml-1 text-sm font-medium text-dash-muted">
-              {formatPlanFrequency(plan.frequency)}
+          <p className="mt-2 flex flex-wrap items-baseline gap-x-2 gap-y-1">
+            <span className="font-k-display text-[2rem] font-bold leading-none tracking-[-0.04em] tabular-nums text-dash-ink">
+              {formatMoney(plan.cost, plan.currency)}
+            </span>
+            <span className="font-k-mono text-[0.72rem] font-medium uppercase tracking-[0.06em] text-dash-muted">
+              {(plan.currency ?? "mxn").toUpperCase()} · {formatPlanFrequency(plan.frequency)}
             </span>
           </p>
           {plan.costOld ? (
-            <p className="text-xs text-dash-faint line-through">
+            <p className="mt-1 font-k-mono text-xs text-dash-faint line-through">
               {formatMoney(plan.costOld, plan.currency)}
             </p>
           ) : null}
         </div>
-        <button
-          type="button"
-          onClick={onEdit}
-          className="h-11 shrink-0 rounded-full border border-dash-line px-4 text-xs font-semibold hover:border-orange-300 cursor-pointer"
-        >
+        <AdminButton variant="outline" size="sm" onClick={onEdit} className="shrink-0">
           Editar plan
-        </button>
+        </AdminButton>
       </div>
 
-      <dl className="grid grid-cols-3 gap-3">
-        <div className="rounded-xl bg-dash-surface-2 p-3">
-          <dt className="text-xs text-dash-muted">
-            Créditos
-          </dt>
-          <dd className="mt-1 font-semibold text-dash-ink">
-            {formatCredits(plan.leadLimit)}
-          </dd>
-        </div>
-        <div className="rounded-xl bg-dash-surface-2 p-3">
-          <dt className="text-xs text-dash-muted">
-            Módulos
-          </dt>
-          <dd className="mt-1 font-semibold text-dash-ink">
-            {features.included}/{features.total}
-          </dd>
-        </div>
-        <div className="rounded-xl bg-dash-surface-2 p-3">
-          <dt className="text-xs text-dash-muted">
-            Empresas
-          </dt>
-          <dd className="mt-1 font-semibold text-dash-ink">
-            {plan.subscriptionsCount ?? 0}
-          </dd>
-        </div>
+      <dl className="grid grid-cols-3 gap-px overflow-hidden rounded-[14px] border border-dash-line bg-dash-line">
+        <PlanFact label="Créditos" value={formatCredits(plan.leadLimit)} />
+        <PlanFact label="Módulos" value={`${features.included}/${features.total}`} />
+        <PlanFact label="Empresas" value={String(plan.subscriptionsCount ?? 0)} />
       </dl>
 
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-dash-muted">
-        <span
-          className={
-            hasStripe ? "" : "text-amber-700 dark:text-amber-300 font-medium"
-          }
-        >
-          {hasStripe ? "Ligado a Stripe" : "Sin precio de Stripe"}
-        </span>
+      {/* One cell per module, in the catalog order: ink = included, violet = included in beta. */}
+      <ul
+        aria-label={`${features.included} de ${features.total} módulos incluidos`}
+        className="flex flex-wrap gap-1"
+      >
+        {modules.map((module) => (
+          <li
+            key={module.key}
+            title={`${module.name}${module.included ? (module.beta ? " · incluido (beta)" : " · incluido") : " · no incluido"}`}
+            className={cn(
+              "h-2.5 w-4 rounded-[3px]",
+              module.included
+                ? module.beta
+                  ? TONE_FILL_CLASS.violet
+                  : "bg-dash-ink"
+                : "bg-dash-surface-3",
+            )}
+          />
+        ))}
+      </ul>
+
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-dash-muted">
+        {hasStripe ? (
+          <span className="inline-flex items-center gap-1.5 font-medium">
+            <span className={cn("size-2 rounded-full", TONE_FILL_CLASS.green)} aria-hidden />
+            Ligado a Stripe
+          </span>
+        ) : (
+          <AdminStatusBadge label="Sin precio de Stripe" className={tonePill("amber")} />
+        )}
         {plan.updatedAt ? (
-          <span>Editado {formatDateShort(plan.updatedAt, false)}</span>
+          <span className="font-k-mono text-[0.72rem]">Editado {formatDateShort(plan.updatedAt, false)}</span>
         ) : null}
       </div>
     </article>

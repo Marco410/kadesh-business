@@ -86,7 +86,7 @@ export default function UserMenu() {
         aria-expanded={open}
         aria-haspopup="menu"
         aria-label="Menú de tu cuenta"
-        className="flex cursor-pointer items-center gap-2.5 rounded-full py-0.5 pl-1 pr-0.5 transition-colors hover:bg-dash-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400 xl:pl-3"
+        className="flex cursor-pointer items-center gap-2.5 rounded-full py-0.5 pl-1 pr-0.5 transition-colors hover:bg-dash-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-[#a8561f] xl:pl-3"
       >
         {mounted ? (
           <span className="hidden text-right leading-tight xl:block">

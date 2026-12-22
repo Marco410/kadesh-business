@@ -2,8 +2,10 @@
 
 import { useMemo, useState } from "react";
 import { useQuery } from "@apollo/client";
-import { AnimatePresence, motion } from "framer-motion";
-import { DASH_EASE } from "kadesh/components/app-shell";
+import { Note01Icon, Stethoscope02Icon, UserIcon } from "@hugeicons/core-free-icons";
+import { DashAvatar, ToneIcon } from "kadesh/components/app-shell";
+import { FOCUS_RING_CLASS, META_CLASS } from "kadesh/components/profile/sales/clientesStyles";
+import { cn } from "kadesh/utils/cn";
 import { formatDateShort } from "kadesh/utils/format-date";
 import { useApplyOnKeyChange } from "kadesh/utils/useApplyOnKeyChange";
 import {
@@ -12,7 +14,8 @@ import {
 } from "./queries";
 import type { AdminPetPlaceServiceRow } from "./types";
 import { PET_PLACE_SERVICE_STATUS } from "./constants";
-import { AdminSearchInput, formatPersonName } from "./ui";
+import { AdminAvatar, AdminButton, AdminModal, AdminSearchInput, formatPersonName } from "./ui";
+import { DATA_BOX_CLASS, MONO_META_CLASS, NAME_CLASS } from "./pet/petStyles";
 import { useDebouncedValue } from "./hooks/useDebouncedValue";
 
 function placeLabel(place: {
@@ -87,181 +90,143 @@ export default function AdminPetPlaceServiceReviewModal({
 
   const results = searchData?.petPlaces ?? [];
 
+  const footer = service ? (
+    isPending ? (
+      <>
+        <AdminButton variant="danger-outline" disabled={busy} onClick={onReject} className="w-full sm:w-auto">
+          Rechazar solicitud
+        </AdminButton>
+        <AdminButton
+          variant="dark"
+          disabled={busy || !selectedPlace?.id}
+          onClick={() => (selectedPlace?.id ? onApprove(selectedPlace.id) : Promise.resolve())}
+          className="w-full sm:w-auto"
+        >
+          {busy ? "Guardando..." : "Aprobar y asignar a la ficha"}
+        </AdminButton>
+      </>
+    ) : (
+      <p className="mr-auto text-sm text-dash-muted">Esta solicitud ya se resolvió.</p>
+    )
+  ) : null;
+
   return (
-    <AnimatePresence>
-      {isOpen ? (
-        <>
-          <motion.div data-body-scroll-lock
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 bg-black/40 backdrop-blur-[2px] z-50"
-            onClick={onClose}
-          />
-          <motion.div
-            initial={{ opacity: 0, y: 24, scale: 0.98 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 24, scale: 0.98 }}
-            transition={{ duration: 0.3, ease: DASH_EASE }}
-            className="fixed inset-0 z-[60] flex items-end sm:items-center justify-center p-0 sm:p-4 pointer-events-none"
-          >
-            <div
-              className="bg-dash-surface rounded-t-3xl sm:rounded-3xl shadow-dash-lift font-dash text-dash-ink w-full max-w-xl max-h-[92vh] overflow-y-auto pointer-events-auto border border-dash-line"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <div className="sticky top-0 z-[1] bg-dash-surface/95 backdrop-blur px-4 sm:px-6 py-4 border-b border-dash-line flex items-start justify-between gap-3">
-                {service ? (
-                  <div className="min-w-0">
-                    <h3 className="text-xl font-bold text-dash-ink">
-                      {service.name ?? "Servicio"}
-                    </h3>
-                    <p className="text-sm text-dash-muted mt-1">
-                      Pedido {formatDateShort(service.createdAt, false)}
-                    </p>
-                  </div>
-                ) : (
-                  <div className="h-12 w-48 rounded-lg dash-shimmer" />
-                )}
-                <button
-                  type="button"
-                  onClick={onClose}
-                  className="flex size-11 shrink-0 items-center justify-center rounded-full text-2xl leading-none text-dash-muted transition-colors hover:bg-dash-hover hover:text-dash-ink cursor-pointer"
-                  aria-label="Cerrar"
-                >
-                  ×
-                </button>
-              </div>
-
-              <div className="px-4 sm:px-6 py-5 flex flex-col gap-4">
-                {!service ? (
-                  <div className="space-y-3" aria-hidden>
-                    <div className="h-24 rounded-xl dash-shimmer" />
-                  </div>
-                ) : (
-                  <>
-                    <section className="rounded-xl bg-dash-surface-2 p-4">
-                      <h4 className="text-sm font-semibold text-dash-ink">
-                        Quién lo pidió
-                      </h4>
-                      <p className="mt-2 text-sm text-dash-ink">
-                        {formatPersonName(
-                          service.requestedBy?.name,
-                          service.requestedBy?.lastName,
-                        )}
-                      </p>
-                      {service.requestedBy?.email ? (
-                        <p className="text-xs text-dash-muted mt-0.5 break-all">
-                          {service.requestedBy.email}
-                        </p>
-                      ) : null}
-                    </section>
-
-                    <section>
-                      <h4 className="text-sm font-semibold text-dash-ink">
-                        Descripción
-                      </h4>
-                      <p className="mt-2 whitespace-pre-wrap rounded-xl border border-dash-line p-3 text-sm text-dash-soft min-h-16">
-                        {service.description?.trim() || "No dejó descripción."}
-                      </p>
-                    </section>
-
-                    {isPending ? (
-                      <section>
-                        <h4 className="text-sm font-semibold text-dash-ink">
-                          Asignar a la ficha
-                        </h4>
-                        <p className="text-xs text-dash-muted mt-1 mb-3">
-                          Al aprobarlo entra al catálogo y se marca en esta clínica.
-                        </p>
-                        {selectedPlace ? (
-                          <div className="rounded-xl border border-orange-200 dark:border-orange-800/60 bg-orange-50/70 dark:bg-orange-950/20 px-3 py-3 mb-3">
-                            <p className="text-sm font-semibold text-dash-ink">
-                              {selectedPlace.name ?? "Clínica"}
-                            </p>
-                            <p className="text-xs text-dash-muted mt-0.5">
-                              {[selectedPlace.municipality, selectedPlace.state]
-                                .filter(Boolean)
-                                .join(", ") || "Sin ubicación"}
-                            </p>
-                          </div>
-                        ) : (
-                          <p className="text-sm text-dash-muted mb-3">
-                            Elige la clínica a la que se va a conectar.
-                          </p>
-                        )}
-                        <AdminSearchInput
-                          value={search}
-                          onChange={setSearch}
-                          placeholder="Buscar otra clínica por nombre o municipio"
-                        />
-                        {searchWhere ? (
-                          <ul className="mt-2 max-h-48 overflow-y-auto rounded-xl border border-dash-line divide-y divide-dash-line">
-                            {searchLoading ? (
-                              <li className="px-3 py-3 text-sm text-dash-muted">
-                                Buscando...
-                              </li>
-                            ) : results.length === 0 ? (
-                              <li className="px-3 py-3 text-sm text-dash-muted">
-                                No hay clínicas con ese nombre.
-                              </li>
-                            ) : (
-                              results.map((place) => (
-                                <li key={place.id}>
-                                  <button
-                                    type="button"
-                                    onClick={() => {
-                                      setSelectedPlace(place);
-                                      setSearch("");
-                                    }}
-                                    className="w-full text-left px-3 py-3 text-sm hover:bg-dash-hover cursor-pointer"
-                                  >
-                                    {placeLabel(place)}
-                                  </button>
-                                </li>
-                              ))
-                            )}
-                          </ul>
-                        ) : null}
-                      </section>
-                    ) : null}
-
-                    <div className="flex flex-col gap-2 pt-1 pb-2">
-                      {isPending ? (
-                        <>
-                          <button
-                            type="button"
-                            disabled={busy || !selectedPlace?.id}
-                            onClick={() =>
-                              selectedPlace?.id
-                                ? onApprove(selectedPlace.id)
-                                : Promise.resolve()
-                            }
-                            className="h-11 rounded-full dash-grad-accent hover:shadow-dash-accent-lift text-white text-sm font-semibold disabled:opacity-60 cursor-pointer shadow-dash-accent"
-                          >
-                            {busy ? "Guardando..." : "Aprobar y asignar a la ficha"}
-                          </button>
-                          <button
-                            type="button"
-                            disabled={busy}
-                            onClick={onReject}
-                            className="h-11 rounded-xl border border-red-200 dark:border-red-800 text-red-700 dark:text-red-300 text-sm font-semibold disabled:opacity-60 cursor-pointer"
-                          >
-                            Rechazar solicitud
-                          </button>
-                        </>
-                      ) : (
-                        <p className="text-sm text-dash-muted">
-                          Esta solicitud ya se resolvió.
-                        </p>
-                      )}
-                    </div>
-                  </>
-                )}
+    <AdminModal
+      open={isOpen}
+      onClose={onClose}
+      ariaLabel={service ? `Revisar ${service.name ?? "servicio"}` : "Revisar servicio"}
+      title={
+        service ? (
+          <span className="font-k-display tracking-[-0.02em]">{service.name ?? "Servicio"}</span>
+        ) : (
+          <span className="block h-7 w-48 rounded-full dash-shimmer" />
+        )
+      }
+      subtitle={
+        service ? (
+          <span className="font-k-mono text-[0.78rem]">Pedido {formatDateShort(service.createdAt, false)}</span>
+        ) : undefined
+      }
+      footer={footer}
+    >
+      {!service ? (
+        <div className="space-y-3" aria-hidden>
+          <div className="h-24 rounded-[14px] dash-shimmer" />
+        </div>
+      ) : (
+        <div className="flex flex-col gap-5">
+          <section>
+            <h4 className={cn(META_CLASS, "mb-2.5 flex items-center gap-2")}>
+              <ToneIcon icon={UserIcon} tone="blue" size="card" />
+              Quién lo pidió
+            </h4>
+            <div className={cn(DATA_BOX_CLASS, "flex items-center gap-3")}>
+              <AdminAvatar name={service.requestedBy?.name} lastName={service.requestedBy?.lastName} size={40} />
+              <div className="min-w-0">
+                <p className={cn(NAME_CLASS, "text-sm")}>
+                  {formatPersonName(service.requestedBy?.name, service.requestedBy?.lastName)}
+                </p>
+                {service.requestedBy?.email ? (
+                  <p className={cn(MONO_META_CLASS, "mt-0.5 break-all")}>{service.requestedBy.email}</p>
+                ) : null}
               </div>
             </div>
-          </motion.div>
-        </>
-      ) : null}
-    </AnimatePresence>
+          </section>
+
+          <section>
+            <h4 className={cn(META_CLASS, "mb-2.5 flex items-center gap-2")}>
+              <ToneIcon icon={Note01Icon} tone="gray" size="card" />
+              Descripción
+            </h4>
+            <p className="min-h-16 whitespace-pre-wrap rounded-[14px] border border-dash-line p-3.5 text-sm leading-relaxed text-dash-soft">
+              {service.description?.trim() || "No dejó descripción."}
+            </p>
+          </section>
+
+          {isPending ? (
+            <section>
+              <h4 className={cn(META_CLASS, "flex items-center gap-2")}>
+                <ToneIcon icon={Stethoscope02Icon} tone="teal" size="card" />
+                Asignar a la ficha
+              </h4>
+              <p className="mb-3 mt-1.5 text-xs text-dash-muted">
+                Al aprobarlo entra al catálogo y se marca en esta clínica.
+              </p>
+              {selectedPlace ? (
+                <div className="mb-3 flex items-center gap-3 rounded-[14px] border-[1.5px] border-dash-ink bg-dash-surface-2 px-3.5 py-3">
+                  <DashAvatar
+                    name={selectedPlace.name ?? "Clínica"}
+                    tone="person"
+                    toneKey={selectedPlace.id}
+                    size="md"
+                    className="rounded-[14px]"
+                  />
+                  <div className="min-w-0">
+                    <p className={cn(NAME_CLASS, "text-sm")}>{selectedPlace.name ?? "Clínica"}</p>
+                    <p className="mt-0.5 text-xs text-dash-muted">
+                      {[selectedPlace.municipality, selectedPlace.state].filter(Boolean).join(", ") || "Sin ubicación"}
+                    </p>
+                  </div>
+                </div>
+              ) : (
+                <p className="mb-3 text-sm text-dash-muted">Elige la clínica a la que se va a conectar.</p>
+              )}
+              <AdminSearchInput
+                value={search}
+                onChange={setSearch}
+                placeholder="Buscar otra clínica por nombre o municipio"
+              />
+              {searchWhere ? (
+                <ul className="mt-2 max-h-48 divide-y divide-dash-line overflow-y-auto rounded-[14px] border border-dash-line">
+                  {searchLoading ? (
+                    <li className="px-3.5 py-3 text-sm text-dash-muted">Buscando...</li>
+                  ) : results.length === 0 ? (
+                    <li className="px-3.5 py-3 text-sm text-dash-muted">No hay clínicas con ese nombre.</li>
+                  ) : (
+                    results.map((place) => (
+                      <li key={place.id}>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSelectedPlace(place);
+                            setSearch("");
+                          }}
+                          className={cn(
+                            "w-full cursor-pointer px-3.5 py-3 text-left text-sm text-dash-ink transition-colors hover:bg-dash-hover",
+                            FOCUS_RING_CLASS,
+                          )}
+                        >
+                          {placeLabel(place)}
+                        </button>
+                      </li>
+                    ))
+                  )}
+                </ul>
+              ) : null}
+            </section>
+          ) : null}
+        </div>
+      )}
+    </AdminModal>
   );
 }

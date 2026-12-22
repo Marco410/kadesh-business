@@ -1,6 +1,13 @@
 import type { ReactNode } from "react";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { ArrowDown01Icon } from "@hugeicons/core-free-icons";
+import { ArrowDown01Icon, InformationCircleIcon } from "@hugeicons/core-free-icons";
+import { ToneIcon } from "kadesh/components/app-shell";
+import { FOCUS_RING_CLASS } from "kadesh/components/profile/sales/clientesStyles";
+import { cn } from "kadesh/utils/cn";
+
+/* Brand v2: bordered surface with a teal info tile (Analítica's tone), no orange haze. */
+const BOX_CLASS = "rounded-[20px] border border-dash-line bg-dash-surface text-sm leading-relaxed text-dash-soft";
+const TITLE_CLASS = "flex items-center gap-2 font-k-display font-semibold tracking-[-0.01em] text-dash-ink";
 
 /**
  * Instrucciones al inicio de cada vista de Analítica: qué mide y cómo leerla. Recuerda que cada
@@ -29,9 +36,17 @@ export default function ViewGuide({
 
   if (collapsible) {
     return (
-      <details className="group rounded-xl border border-orange-200 bg-orange-50 text-sm text-dash-soft dark:border-orange-900/60 dark:bg-orange-500/10">
-        <summary className="flex cursor-pointer list-none items-center justify-between gap-2 rounded-xl px-3 py-2 font-semibold text-dash-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400 [&::-webkit-details-marker]:hidden">
-          Cómo leer esta vista
+      <details className={cn("group", BOX_CLASS)}>
+        <summary
+          className={cn(
+            "flex cursor-pointer list-none items-center justify-between gap-2 rounded-[20px] px-4 py-2.5 [&::-webkit-details-marker]:hidden",
+            FOCUS_RING_CLASS,
+          )}
+        >
+          <span className={TITLE_CLASS}>
+            <ToneIcon icon={InformationCircleIcon} tone="teal" size="card" />
+            Cómo leer esta vista
+          </span>
           <HugeiconsIcon
             icon={ArrowDown01Icon}
             size={16}
@@ -39,14 +54,17 @@ export default function ViewGuide({
             aria-hidden
           />
         </summary>
-        <div className="px-3 pb-3">{body}</div>
+        <div className="px-4 pb-4">{body}</div>
       </details>
     );
   }
 
   return (
-    <div className="rounded-xl border border-orange-200 bg-orange-50 p-3 text-sm text-dash-soft dark:border-orange-900/60 dark:bg-orange-500/10">
-      <p className="font-semibold text-dash-ink">Cómo leer esta vista</p>
+    <div className={cn(BOX_CLASS, "px-4 py-3.5")}>
+      <p className={TITLE_CLASS}>
+        <ToneIcon icon={InformationCircleIcon} tone="teal" size="card" />
+        Cómo leer esta vista
+      </p>
       {body}
     </div>
   );

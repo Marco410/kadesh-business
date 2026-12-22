@@ -1,7 +1,7 @@
-"use client";
-
-import { motion } from 'framer-motion';
-import { Navigation, Footer } from 'kadesh/components/layout';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { Building03Icon, Call02Icon, Mail01Icon } from '@hugeicons/core-free-icons';
+import { BrandScope, Container, DISPLAY_CLASS, LEAD_CLASS, TILE_TITLE_CLASS } from 'kadesh/components/brand';
+import { BrandNavigation, Footer } from 'kadesh/components/layout';
 import { ContactForm } from 'kadesh/components/contact';
 import {
   KADESH_LEGAL,
@@ -10,6 +10,24 @@ import {
 import { Routes } from 'kadesh/core/routes';
 import { SITE_URL } from 'kadesh/core/site';
 
+const CONTACT_LINK_CLASS =
+  'font-medium text-k-ink underline decoration-k-accent underline-offset-3 hover:text-k-accent-strong';
+
+function ContactRow({ icon, children }: { icon: typeof Mail01Icon; children: React.ReactNode }) {
+  return (
+    <div className="flex items-start gap-3.5">
+      <span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-full bg-k-surface text-k-accent-strong">
+        <HugeiconsIcon icon={icon} size={18} strokeWidth={1.8} />
+      </span>
+      <div className="min-w-0 pt-2 leading-relaxed text-k-ink-body">{children}</div>
+    </div>
+  );
+}
+
+/**
+ * Contact on brand v2: headline, then the contact details (tile) beside the form (surface card).
+ * Server Component: only `ContactForm` runs on the client.
+ */
 export default function ContactPage() {
   // Structured Data (JSON-LD) for SEO
   const structuredData = {
@@ -48,83 +66,63 @@ export default function ContactPage() {
   };
 
   return (
-    <>
+    <BrandScope product="negocios">
       {/* Structured Data for SEO */}
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
       />
-      
-      <main className="min-h-screen bg-[#f5f5f5] dark:bg-[#0a0a0a]">
-        <Navigation />
-        
-        {/* Hero Section */}
-        <header className="w-full py-16 sm:py-24 bg-gradient-to-br from-orange-500 to-orange-600">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <motion.div
-              initial={{ opacity: 0, y: 30 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.6 }}
-              className="text-center max-w-4xl mx-auto"
-            >
-              <h1 className="text-4xl sm:text-5xl lg:text-6xl font-black text-white mb-6">
-                Contáctanos
-              </h1>
-              <p className="text-xl sm:text-2xl text-orange-50 leading-relaxed">
+      <BrandNavigation />
+
+      <main className="min-h-screen">
+        <header className="pb-10 pt-28 lg:pb-14 lg:pt-40">
+          <Container>
+            <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-end lg:gap-14">
+              <h1 className={`${DISPLAY_CLASS} text-k-ink`}>Contáctanos</h1>
+              <p className={LEAD_CLASS}>
                 Estamos aquí para ayudarte. Envíanos tu mensaje y te responderemos lo antes posible.
               </p>
-            </motion.div>
-          </div>
+            </div>
+          </Container>
         </header>
 
-        {/* Contact Form Section */}
-        <section 
-          aria-labelledby="contact-form-heading"
-          className="py-16 sm:py-24 bg-white dark:bg-[#121212]"
-        >
-          <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col gap-10">
-            <address className="not-italic rounded-2xl border border-[#e0e0e0] dark:border-[#3a3a3a] bg-[#fafafa] dark:bg-[#1a1a1a] px-5 py-5 sm:px-6 sm:py-6 text-[#424242] dark:text-[#e0e0e0]">
-              <h2 className="text-lg font-semibold text-[#212121] dark:text-white mb-3">
-                Datos de contacto
-              </h2>
-              <p className="font-medium text-[#212121] dark:text-white">
-                {KADESH_LEGAL.legalName}
-              </p>
-              <p className="mt-1 text-sm leading-relaxed">
-                {formatKadeshLegalAddress()}
-              </p>
-              <p className="mt-3 text-sm">
-                Teléfono:{" "}
-                <a
-                  href={KADESH_LEGAL.tel}
-                  className="text-orange-600 dark:text-orange-400 underline underline-offset-2"
-                >
-                  {KADESH_LEGAL.phoneDisplay}
-                </a>
-              </p>
-              <p className="mt-1 text-sm">
-                Correo:{" "}
-                <a
-                  href={`mailto:${KADESH_LEGAL.email}`}
-                  className="text-orange-600 dark:text-orange-400 underline underline-offset-2"
-                >
-                  {KADESH_LEGAL.email}
-                </a>
-              </p>
-            </address>
+        <section aria-labelledby="contact-form-heading" className="pb-18 lg:pb-30">
+          <Container>
+            <div className="grid gap-3 lg:grid-cols-[minmax(0,0.75fr)_minmax(0,1.25fr)] lg:items-start">
+              <address className="not-italic rounded-k-card bg-k-tile p-6 sm:p-8 lg:sticky lg:top-28">
+                <h2 className={`${TILE_TITLE_CLASS} text-k-ink`}>Datos de contacto</h2>
+                <div className="mt-6 space-y-5">
+                  <ContactRow icon={Building03Icon}>
+                    <p className="font-medium text-k-ink">{KADESH_LEGAL.legalName}</p>
+                    <p className="mt-1 text-[0.95rem]">{formatKadeshLegalAddress()}</p>
+                  </ContactRow>
+                  <ContactRow icon={Call02Icon}>
+                    Teléfono:{' '}
+                    <a href={KADESH_LEGAL.tel} className={`${CONTACT_LINK_CLASS} block`}>
+                      {KADESH_LEGAL.phoneDisplay}
+                    </a>
+                  </ContactRow>
+                  <ContactRow icon={Mail01Icon}>
+                    Correo:{' '}
+                    <a href={`mailto:${KADESH_LEGAL.email}`} className={`${CONTACT_LINK_CLASS} block [overflow-wrap:anywhere]`}>
+                      {KADESH_LEGAL.email}
+                    </a>
+                  </ContactRow>
+                </div>
+              </address>
 
-            <div>
-              <h2 id="contact-form-heading" className="sr-only">
-                Formulario de contacto
-              </h2>
-              <ContactForm />
+              <div className="min-w-0">
+                <h2 id="contact-form-heading" className="sr-only">
+                  Formulario de contacto
+                </h2>
+                <ContactForm />
+              </div>
             </div>
-          </div>
+          </Container>
         </section>
-
-
-        <Footer />
       </main>
-    </>
+
+      <Footer />
+    </BrandScope>
   );
 }

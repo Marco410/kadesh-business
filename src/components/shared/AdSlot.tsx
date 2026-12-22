@@ -37,7 +37,8 @@ function useMediaQuery(query: string | undefined) {
 /**
  * Bloque de publicidad discreto, marcado como "Publicidad" y con el "?" que explica por qué hay
  * anuncios. Solo se pinta en el navegador (no entra al HTML del servidor ni a la hidratación).
- * Mismo bloque que el detalle de animal en kadesh-landing, con los colores de este sitio.
+ * Mismo bloque que el detalle de animal en kadesh-landing, con los tokens de marca v2 (`k-`): solo
+ * lo usan páginas v2 (blog y 404), dentro de `BrandScope`.
  */
 export default function AdSlot({ media, className }: AdSlotProps) {
   const pathname = usePathname();
@@ -51,12 +52,12 @@ export default function AdSlot({ media, className }: AdSlotProps) {
       key={pathname}
       aria-label="Publicidad"
       className={cn(
-        "flex min-h-[284px] min-w-0 flex-col rounded-2xl border border-[#e0e0e0] bg-white p-2 dark:border-[#3a3a3a] dark:bg-[#1e1e1e]",
+        "flex min-h-[284px] min-w-0 flex-col rounded-k-card border border-k-line bg-k-surface p-2",
         className,
       )}
     >
       <div className="mb-1 flex shrink-0 items-center justify-between gap-2 pl-1">
-        <span className="text-[10px] font-medium uppercase tracking-wider text-[#757575] dark:text-[#9e9e9e]">
+        <span className="font-k-mono text-[0.7rem] uppercase tracking-[0.08em] text-k-ink-muted">
           Publicidad
         </span>
         <AdInfoButton />

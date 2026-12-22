@@ -1,4 +1,5 @@
 import { PET_PLACE_PUBLIC_ORIGIN } from "kadesh/components/admin/constants";
+import { TONE_FILL_CLASS, TONE_TILE_CLASS } from "kadesh/components/app-shell/tones";
 
 /** Sub-sections of Operaciones → Kadesh Pet → Tienda (`&seccion=`). No value = orders. */
 export const STORE_SECTIONS = {
@@ -47,10 +48,20 @@ export const STORE_SOURCE_OPTIONS = Object.entries(STORE_SOURCE_LABELS).map(([va
   label,
 }));
 
+/**
+ * Brand v2 color layer: the source is internal data, not a state, so its chip is neutral gray and
+ * only its dot carries the color (own teal, Dropi violet, Mercado Libre amber). See `storeStyles.ts`.
+ */
 export const STORE_SOURCE_CLASS: Record<string, string> = {
-  own: "bg-orange-100 text-orange-800 dark:bg-orange-500/15 dark:text-orange-300",
-  dropi: "bg-violet-100 text-violet-800 dark:bg-violet-500/15 dark:text-violet-300",
-  mercado_libre: "bg-yellow-100 text-yellow-900 dark:bg-yellow-500/15 dark:text-yellow-200",
+  own: TONE_TILE_CLASS.gray,
+  dropi: TONE_TILE_CLASS.gray,
+  mercado_libre: TONE_TILE_CLASS.gray,
+};
+
+export const STORE_SOURCE_DOT: Record<string, string> = {
+  own: TONE_FILL_CLASS.teal,
+  dropi: TONE_FILL_CLASS.violet,
+  mercado_libre: TONE_FILL_CLASS.amber,
 };
 
 /** Same values as `STORE_PRODUCT_STATUS` in kadesh-back. Only `active` is visible to shoppers. */
@@ -68,18 +79,19 @@ export const STORE_STATUS_LABELS: Record<string, string> = {
   archived: "Archivado",
 };
 
+/** Product status → tint: active green, paused amber, draft and archived gray. */
 export const STORE_STATUS_CLASS: Record<string, string> = {
-  draft: "bg-dash-surface-2 text-dash-soft",
-  active: "bg-emerald-100 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300",
-  paused: "bg-amber-100 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300",
-  archived: "bg-stone-200 text-stone-700 dark:bg-stone-500/20 dark:text-stone-300",
+  draft: TONE_TILE_CLASS.gray,
+  active: TONE_TILE_CLASS.green,
+  paused: TONE_TILE_CLASS.amber,
+  archived: TONE_TILE_CLASS.gray,
 };
 
 export const STORE_STATUS_DOT: Record<string, string> = {
-  draft: "bg-stone-400",
-  active: "bg-emerald-500",
-  paused: "bg-amber-500",
-  archived: "bg-stone-600",
+  draft: TONE_FILL_CLASS.gray,
+  active: TONE_FILL_CLASS.green,
+  paused: TONE_FILL_CLASS.amber,
+  archived: "bg-dash-line-strong",
 };
 
 export const STORE_INVENTORY = {
@@ -175,12 +187,12 @@ export const ADMIN_STORE_ORDERS_PAGE_SIZE = 25;
 export type StoreOrderQueue = "" | "toReview" | "toFulfill" | "awaitingPayment" | "shipped" | "completed" | "cancelled";
 
 export const STORE_ORDER_QUEUE_OPTIONS: Array<{ value: StoreOrderQueue; label: string; dot?: string }> = [
-  { value: "toReview", label: "Comprobantes por revisar", dot: "bg-amber-500" },
-  { value: "toFulfill", label: "Por surtir", dot: "bg-orange-500" },
-  { value: "awaitingPayment", label: "Esperando pago", dot: "bg-stone-400" },
-  { value: "shipped", label: "En camino", dot: "bg-sky-500" },
-  { value: "completed", label: "Entregados", dot: "bg-emerald-500" },
-  { value: "cancelled", label: "Cancelados", dot: "bg-stone-600" },
+  { value: "toReview", label: "Comprobantes por revisar", dot: TONE_FILL_CLASS.amber },
+  { value: "toFulfill", label: "Por surtir", dot: TONE_FILL_CLASS.violet },
+  { value: "awaitingPayment", label: "Esperando pago", dot: TONE_FILL_CLASS.gray },
+  { value: "shipped", label: "En camino", dot: TONE_FILL_CLASS.teal },
+  { value: "completed", label: "Entregados", dot: TONE_FILL_CLASS.green },
+  { value: "cancelled", label: "Cancelados", dot: "bg-dash-line-strong" },
   { value: "", label: "Todos" },
 ];
 
@@ -193,12 +205,16 @@ export const STORE_PAYMENT_STATUS_LABELS: Record<string, string> = {
   refunded: "Reembolsado",
 };
 
+/**
+ * Order payment → tint: waiting for the buyer gray, proof to review amber (Kadesh has to act),
+ * paid blue (confirmed; green is kept for delivered), failed red, refunded gray.
+ */
 export const STORE_PAYMENT_STATUS_CLASS: Record<string, string> = {
-  pending: "bg-dash-surface-2 text-dash-soft",
-  in_review: "bg-amber-100 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300",
-  paid: "bg-emerald-100 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300",
-  failed: "bg-red-100 text-red-800 dark:bg-red-500/15 dark:text-red-300",
-  refunded: "bg-violet-100 text-violet-800 dark:bg-violet-500/15 dark:text-violet-300",
+  pending: TONE_TILE_CLASS.gray,
+  in_review: TONE_TILE_CLASS.amber,
+  paid: TONE_TILE_CLASS.blue,
+  failed: TONE_TILE_CLASS.red,
+  refunded: TONE_TILE_CLASS.gray,
 };
 
 /** One payment attempt (`StorePayment.status`); same values as `STORE_PAYMENT_ATTEMPT_STATUS` in kadesh-back. */
@@ -220,12 +236,16 @@ export const STORE_FULFILLMENT_LABELS: Record<string, string> = {
   returned: "Devuelto",
 };
 
+/**
+ * Fulfilment → tint: to fulfil violet (the daily work; amber is taken by «proof to review», which
+ * sits next to it), partial and on its way teal, delivered green, returned gray.
+ */
 export const STORE_FULFILLMENT_CLASS: Record<string, string> = {
-  unfulfilled: "bg-orange-100 text-orange-800 dark:bg-orange-500/15 dark:text-orange-300",
-  partial: "bg-sky-100 text-sky-800 dark:bg-sky-500/15 dark:text-sky-300",
-  shipped: "bg-sky-100 text-sky-800 dark:bg-sky-500/15 dark:text-sky-300",
-  delivered: "bg-emerald-100 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300",
-  returned: "bg-stone-200 text-stone-700 dark:bg-stone-500/20 dark:text-stone-300",
+  unfulfilled: TONE_TILE_CLASS.violet,
+  partial: TONE_TILE_CLASS.teal,
+  shipped: TONE_TILE_CLASS.teal,
+  delivered: TONE_TILE_CLASS.green,
+  returned: TONE_TILE_CLASS.gray,
 };
 
 export const STORE_PAYMENT_METHOD_LABELS: Record<string, string> = {
@@ -302,12 +322,13 @@ export const STORE_COUPON_STATE_LABELS: Record<StoreCouponState, string> = {
   used_up: "Agotado",
 };
 
+/** Coupon state → tint: active green, scheduled blue, used up amber, off and expired gray. */
 export const STORE_COUPON_STATE_CLASS: Record<StoreCouponState, string> = {
-  active: "bg-emerald-100 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300",
-  inactive: "bg-dash-surface-2 text-dash-soft",
-  scheduled: "bg-sky-100 text-sky-800 dark:bg-sky-500/15 dark:text-sky-300",
-  expired: "bg-stone-200 text-stone-700 dark:bg-stone-500/20 dark:text-stone-300",
-  used_up: "bg-amber-100 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300",
+  active: TONE_TILE_CLASS.green,
+  inactive: TONE_TILE_CLASS.gray,
+  scheduled: TONE_TILE_CLASS.blue,
+  expired: TONE_TILE_CLASS.gray,
+  used_up: TONE_TILE_CLASS.amber,
 };
 
 /** Whether a coupon can be used right now, in the same order the backend checks it. */

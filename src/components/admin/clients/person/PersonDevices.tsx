@@ -3,7 +3,17 @@
 import Link from "next/link";
 import { useQuery } from "@apollo/client";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { ComputerIcon, SmartPhone01Icon, Tablet01Icon } from "@hugeicons/core-free-icons";
+import {
+  ComputerIcon,
+  Location01Icon,
+  SmartPhone01Icon,
+  Tablet01Icon,
+  UserMultipleIcon,
+} from "@hugeicons/core-free-icons";
+import { ToneIcon } from "kadesh/components/app-shell";
+import { FOCUS_RING_CLASS } from "kadesh/components/profile/sales/clientesStyles";
+import { cn } from "kadesh/utils/cn";
+import { LABEL_CLASS, NAME_BUTTON_CLASS, tonePill } from "../clientsStyles";
 import { Routes } from "kadesh/core/routes";
 import { formatDate, formatDateShort } from "kadesh/utils/format-date";
 import { describeUserAgent, type DeviceKind } from "kadesh/utils/user-agent";
@@ -36,7 +46,7 @@ function IpLink({ ip }: { ip: string }) {
   return (
     <Link
       href={Routes.panelAdminTab(ADMIN_TABS.ACTIVITY, { ip })}
-      className="font-medium tabular-nums text-dash-soft hover:text-orange-600 hover:underline dark:hover:text-orange-400"
+      className={cn("rounded-sm font-k-mono text-[0.72rem] font-medium text-dash-soft underline-offset-2 hover:text-dash-ink hover:underline", FOCUS_RING_CLASS)}
       title="Ver todo lo que pasó desde esta IP"
     >
       {ip}
@@ -73,16 +83,17 @@ export default function PersonDevices({ userId }: { userId: string }) {
   return (
     <div className="flex flex-col gap-5">
       <section>
-        <h3 className="mb-2 text-sm font-semibold text-dash-ink">
-          Dispositivos e IPs <span className="font-normal text-dash-faint">· últimos {DAYS} días</span>
+        <h3 className={cn(LABEL_CLASS, "mb-2.5 flex items-center gap-2")}>
+          <ToneIcon icon={Location01Icon} tone="blue" size="card" />
+          Dispositivos e IPs <span className="normal-case tracking-normal text-dash-faint">· últimos {DAYS} días</span>
         </h3>
-        <ul className={`${surfaceClass} divide-y divide-dash-line`}>
+        <ul className={cn(surfaceClass, "divide-y divide-dash-line")}>
           {result.devices.map((device) => {
             const ua = describeUserAgent(device.userAgent);
             const label = [ua.os, ua.browser].filter(Boolean).join(" · ") || "Navegador desconocido";
             return (
-              <li key={`${device.ip}|${device.userAgent}`} className="flex gap-3 px-4 py-3">
-                <span className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-full bg-dash-surface-2 text-dash-soft">
+              <li key={`${device.ip}|${device.userAgent}`} className="flex gap-3 px-4 py-3 sm:px-5">
+                <span className={cn("mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-[11px]", tonePill("blue"))}>
                   <HugeiconsIcon icon={DEVICE_ICONS[ua.device]} size={18} aria-hidden />
                 </span>
                 <div className="min-w-0 flex-1">
@@ -113,7 +124,10 @@ export default function PersonDevices({ userId }: { userId: string }) {
       </section>
 
       <section>
-        <h3 className="mb-1 text-sm font-semibold text-dash-ink">Cuentas con la misma IP</h3>
+        <h3 className={cn(LABEL_CLASS, "mb-1.5 flex items-center gap-2")}>
+          <ToneIcon icon={UserMultipleIcon} tone="amber" size="card" />
+          Cuentas con la misma IP
+        </h3>
         <p className="mb-2 text-xs text-dash-muted">
           Otras personas que usaron alguna de sus IPs. Puede ser la misma persona con dos cuentas, o
           gente de la misma casa u oficina.
@@ -121,14 +135,14 @@ export default function PersonDevices({ userId }: { userId: string }) {
         {result.sharedAccounts.length === 0 ? (
           <p className="text-sm text-dash-soft">Ninguna otra cuenta comparte sus IPs.</p>
         ) : (
-          <ul className={`${surfaceClass} divide-y divide-dash-line`}>
+          <ul className={cn(surfaceClass, "divide-y divide-dash-line")}>
             {result.sharedAccounts.map((account) => (
-              <li key={account.person.id} className="flex flex-col gap-1 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+              <li key={account.person.id} className="flex flex-col gap-1 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-5">
                 <div className="min-w-0">
                   <button
                     type="button"
                     onClick={() => openPerson(account.person.id, account.company?.id ?? null)}
-                    className="cursor-pointer text-left text-sm font-medium text-dash-ink hover:text-orange-600 dark:hover:text-orange-400"
+                    className={cn(NAME_BUTTON_CLASS, "text-sm")}
                   >
                     {formatPersonName(account.person.name, account.person.lastName)}
                   </button>
@@ -150,7 +164,7 @@ export default function PersonDevices({ userId }: { userId: string }) {
         )}
         {crowded.length ? (
           <p className="mt-2 flex flex-wrap items-center gap-2 text-xs text-dash-muted">
-            <AdminStatusBadge label="IP de muchas cuentas" className="bg-dash-surface-2 px-2 py-0.5 text-dash-soft" />
+            <AdminStatusBadge label="IP de muchas cuentas" tone="warning" />
             {crowded.map((ip) => `${ip.ip} (${ip.accounts})`).join(", ")}: red compartida (móvil, empresa o VPN),
             no se listan sus cuentas.
           </p>

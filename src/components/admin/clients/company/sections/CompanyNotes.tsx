@@ -3,17 +3,23 @@
 import { useMemo, useState } from "react";
 import { useMutation, useQuery } from "@apollo/client";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { Delete02Icon, PinIcon } from "@hugeicons/core-free-icons";
+import { Delete02Icon, Note01Icon, PinIcon } from "@hugeicons/core-free-icons";
+import { ToneIcon } from "kadesh/components/app-shell";
+import { FOCUS_RING_CLASS } from "kadesh/components/profile/sales/clientesStyles";
 import { sileo } from "sileo";
 import { cn } from "kadesh/utils/cn";
 import { formatDate } from "kadesh/utils/format-date";
 import {
+  AdminButton,
   AdminEmptyState,
   AdminErrorState,
   AdminLoadingRows,
   AdminSectionCard,
+  adminTextareaClass,
   formatPersonName,
+  surfaceClass,
 } from "../../../ui";
+import { HAIRLINE_LIST_CLASS, LABEL_CLASS } from "../../clientsStyles";
 import {
   ADMIN_COMPANY_NOTES_QUERY,
   CREATE_COMPANY_NOTE_MUTATION,
@@ -92,6 +98,8 @@ export default function CompanyNotes({ companyId }: { companyId: string }) {
       <AdminSectionCard
         title="Nueva nota"
         description="Solo la ve el equipo de Kadesh. Queda registrado quién la escribió."
+        icon={Note01Icon}
+        tone="amber"
       >
         <form
           onSubmit={(e) => {
@@ -110,7 +118,7 @@ export default function CompanyNotes({ companyId }: { companyId: string }) {
             onChange={(e) => setBody(e.target.value)}
             rows={4}
             placeholder="Ej.: Llamamos el lunes, quieren probar WhatsApp antes de pagar. Les extendimos 7 días."
-            className="w-full rounded-xl border border-dash-line bg-dash-surface px-3 py-2.5 text-sm text-dash-ink placeholder:text-dash-faint focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400"
+            className={adminTextareaClass}
           />
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <label className="inline-flex min-h-11 items-center gap-2 text-sm text-dash-muted cursor-pointer">
@@ -118,17 +126,13 @@ export default function CompanyNotes({ companyId }: { companyId: string }) {
                 type="checkbox"
                 checked={pinned}
                 onChange={(e) => setPinned(e.target.checked)}
-                className="h-4 w-4 accent-orange-500"
+                className="h-4 w-4 accent-dash-ink"
               />
               Fijar arriba
             </label>
-            <button
-              type="submit"
-              disabled={saving || !body.trim()}
-              className="h-11 rounded-full dash-grad-accent px-5 text-sm font-semibold text-white hover:shadow-dash-accent-lift disabled:cursor-not-allowed disabled:opacity-60 cursor-pointer shadow-dash-accent"
-            >
+            <AdminButton type="submit" variant="dark" disabled={saving || !body.trim()}>
               Guardar nota
-            </button>
+            </AdminButton>
           </div>
         </form>
       </AdminSectionCard>
@@ -143,30 +147,37 @@ export default function CompanyNotes({ companyId }: { companyId: string }) {
           description="Anota aquí lo que el equipo de Kadesh tiene que saber de este cliente."
         />
       ) : (
-        <ul className="flex flex-col gap-3">
-          {notes.map((note) => (
-            <li
-              key={note.id}
-              className={cn(
-                "rounded-2xl border bg-dash-surface p-4",
-                note.pinned
-                  ? "border-orange-300 dark:border-orange-500/40"
-                  : "border-dash-line",
-              )}
-            >
-              <div className="flex items-start justify-between gap-3">
-                <p className="min-w-0 whitespace-pre-wrap break-words text-sm text-dash-ink">
-                  {note.body}
-                </p>
-                <div className="flex shrink-0 items-center">
+        <section aria-label="Notas" className={cn(surfaceClass, "px-5 py-2 md:px-6")}>
+          <ul className={HAIRLINE_LIST_CLASS}>
+            {notes.map((note) => (
+              <li key={note.id} className="flex items-start gap-3 py-4">
+                <ToneIcon
+                  icon={note.pinned ? PinIcon : Note01Icon}
+                  tone={note.pinned ? "amber" : "gray"}
+                  className="mt-0.5"
+                />
+                <div className="min-w-0 flex-1">
+                  <p className="whitespace-pre-wrap break-words text-sm leading-relaxed text-dash-ink">
+                    {note.body}
+                  </p>
+                  <p className="mt-1.5 text-xs text-dash-faint">
+                    {note.author ? formatPersonName(note.author.name, note.author.lastName) : "Kadesh"}
+                    {note.createdAt ? ` · ${formatDate(note.createdAt)}` : ""}
+                    {note.pinned ? (
+                      <span className="font-semibold text-tint-amber-fg"> · Fijada</span>
+                    ) : null}
+                  </p>
+                </div>
+                <div className="-mr-2 -mt-1.5 flex shrink-0 items-center">
                   <button
                     type="button"
                     onClick={() => togglePin(note)}
                     aria-label={note.pinned ? "Desfijar nota" : "Fijar nota"}
                     aria-pressed={Boolean(note.pinned)}
                     className={cn(
-                      "inline-flex h-11 w-11 items-center justify-center rounded-xl hover:bg-dash-hover cursor-pointer",
-                      note.pinned ? "text-orange-600 dark:text-orange-400" : "text-dash-faint",
+                      "inline-flex size-11 cursor-pointer items-center justify-center rounded-full transition-colors hover:bg-dash-hover",
+                      FOCUS_RING_CLASS,
+                      note.pinned ? "text-tint-amber-fg" : "text-dash-faint hover:text-dash-ink",
                     )}
                   >
                     <HugeiconsIcon icon={PinIcon} size={18} />
@@ -175,20 +186,18 @@ export default function CompanyNotes({ companyId }: { companyId: string }) {
                     type="button"
                     onClick={() => remove(note)}
                     aria-label="Borrar nota"
-                    className="inline-flex h-11 w-11 items-center justify-center rounded-xl text-dash-faint hover:bg-red-500/10 hover:text-red-600 cursor-pointer"
+                    className={cn(
+                      "inline-flex size-11 cursor-pointer items-center justify-center rounded-full text-dash-faint transition-colors hover:bg-tint-red hover:text-tint-red-fg",
+                      FOCUS_RING_CLASS,
+                    )}
                   >
                     <HugeiconsIcon icon={Delete02Icon} size={18} />
                   </button>
                 </div>
-              </div>
-              <p className="mt-2 text-xs text-dash-faint">
-                {note.author ? formatPersonName(note.author.name, note.author.lastName) : "Kadesh"}
-                {note.createdAt ? ` · ${formatDate(note.createdAt)}` : ""}
-                {note.pinned ? " · Fijada" : ""}
-              </p>
-            </li>
-          ))}
-        </ul>
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
     </div>
       {confirmDialog}

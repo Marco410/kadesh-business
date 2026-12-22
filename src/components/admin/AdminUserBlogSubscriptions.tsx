@@ -12,7 +12,10 @@ import {
 } from "./queries";
 import { BLOG_PRODUCT_OPTIONS } from "./constants";
 import type { AdminBlogSubscriptionRow } from "./types";
-import { AdminErrorState, AdminStatusBadge } from "./ui";
+import { META_CLASS } from "kadesh/components/profile/sales/clientesStyles";
+import { cn } from "kadesh/utils/cn";
+import { tonePill } from "./clients/clientsStyles";
+import { AdminErrorState, AdminStatusBadge, adminButtonClass, adminInputClass, adminLabelClass } from "./ui";
 import { adminErrorText } from "./errors";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -45,7 +48,7 @@ export default function AdminUserBlogSubscriptions({
 
   return (
     <section>
-      <h4 className="text-sm font-semibold text-dash-ink">
+      <h4 className={META_CLASS}>
         Suscripción al blog
       </h4>
       <p className="text-xs text-dash-muted mt-1 mb-3">
@@ -56,8 +59,8 @@ export default function AdminUserBlogSubscriptions({
         <AdminErrorState message="No se pudieron cargar las suscripciones." />
       ) : !subscriptions ? (
         <div className="space-y-3" aria-hidden>
-          <div className="h-40 rounded-xl dash-shimmer" />
-          <div className="h-40 rounded-xl dash-shimmer" />
+          <div className="h-40 rounded-[16px] dash-shimmer" />
+          <div className="h-40 rounded-[16px] dash-shimmer" />
         </div>
       ) : (
         <div className="flex flex-col gap-3">
@@ -157,10 +160,10 @@ function SubscriptionCard({
   }
 
   return (
-    <div className="rounded-xl border border-dash-line bg-dash-surface-2 p-4">
+    <div className="rounded-[16px] border border-dash-line bg-dash-surface p-4">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-sm font-semibold text-dash-ink">
+          <p className="font-k-display text-[15px] font-semibold tracking-[-0.01em] text-dash-ink">
             {product.label}
           </p>
           <p className="text-xs text-dash-muted mt-0.5">
@@ -170,16 +173,12 @@ function SubscriptionCard({
         {subscription ? (
           <AdminStatusBadge
             label={subscription.active ? "Activa" : "Pausada"}
-            className={
-              subscription.active
-                ? "bg-green-500/15 text-green-700 dark:text-green-400"
-                : "bg-amber-500/15 text-amber-800 dark:text-amber-300"
-            }
+            className={tonePill(subscription.active ? "green" : "amber")}
           />
         ) : (
           <AdminStatusBadge
             label="Sin suscripción"
-            className="bg-dash-surface-3 text-dash-muted"
+            className={tonePill("gray")}
           />
         )}
       </div>
@@ -194,7 +193,7 @@ function SubscriptionCard({
       ) : null}
 
       <label className="block mt-3">
-        <span className="block text-xs font-medium text-dash-muted mb-1">
+        <span className={adminLabelClass}>
           Correo de la suscripción
         </span>
         <input
@@ -203,11 +202,11 @@ function SubscriptionCard({
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           disabled={saving}
-          className="h-11 w-full rounded-xl border border-dash-line bg-dash-surface px-3 text-sm"
+          className={adminInputClass}
         />
       </label>
       {emailError ? (
-        <p className="text-xs text-red-600 dark:text-red-400 mt-2">
+        <p className="mt-2 text-xs font-medium text-tint-red-fg">
           {emailError}
         </p>
       ) : null}
@@ -218,7 +217,7 @@ function SubscriptionCard({
           checked={active}
           disabled={saving}
           onChange={(e) => setActive(e.target.checked)}
-          className="h-4 w-4 accent-orange-500"
+          className="h-4 w-4 accent-dash-ink"
         />
         <span className="text-sm text-dash-ink">
           Recibir avisos de nuevos artículos
@@ -229,7 +228,7 @@ function SubscriptionCard({
         type="button"
         disabled={!canSave}
         onClick={handleSave}
-        className="mt-3 h-11 w-full sm:w-auto rounded-full dash-grad-accent hover:shadow-dash-accent-lift text-white px-5 text-sm font-semibold disabled:opacity-60 cursor-pointer disabled:cursor-not-allowed shadow-dash-accent"
+        className={adminButtonClass({ variant: "outline", className: cn("mt-3 w-full sm:w-auto") })}
       >
         {saving ? "Guardando..." : subscription ? "Guardar suscripción" : "Suscribir"}
       </button>

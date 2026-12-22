@@ -4,6 +4,8 @@ import { useState } from "react";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { ArrowDown01Icon, ArrowUp01Icon } from "@hugeicons/core-free-icons";
 import { getCategoryLabel } from "kadesh/components/profile/sales/helpers/category";
+import { cn } from "kadesh/utils/cn";
+import { FOCUS_RING_CLASS, META_CLASS } from "../clientesStyles";
 import { UNCATEGORIZED_LEAD_CATEGORY } from "./leadCategoryColors";
 
 export interface LeadMapPanelCategory {
@@ -12,8 +14,7 @@ export interface LeadMapPanelCategory {
   count: number;
 }
 
-const FOCUS_RING =
-  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-600 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-[#1e1e1e]";
+const FOCUS_RING = FOCUS_RING_CLASS;
 
 function categoryLabel(category: string): string {
   if (category === UNCATEGORIZED_LEAD_CATEGORY) return "Sin categoría";
@@ -25,7 +26,7 @@ function CategorySwitch({ on, hex }: { on: boolean; hex: string }) {
     <span
       aria-hidden
       className={`relative h-6 w-11 shrink-0 rounded-full motion-safe:transition-colors motion-safe:duration-200 ${
-        on ? "" : "bg-[#d4d4d4] dark:bg-[#3f3f3f]"
+        on ? "" : "bg-dash-surface-3"
       }`}
       style={on ? { backgroundColor: hex } : undefined}
     >
@@ -61,13 +62,11 @@ export default function LeadMapCategoryPanel({
   const allHidden = visibleCount === 0;
 
   return (
-    <div className="pointer-events-none absolute bottom-4 left-4 z-10 w-[min(17.5rem,calc(100%-5.5rem))] sm:bottom-6 sm:left-6">
-      <div className="pointer-events-auto flex max-h-[min(22rem,46vh)] flex-col overflow-hidden rounded-2xl border border-black/8 bg-white/92 shadow-[0_10px_30px_rgba(0,0,0,0.14)] backdrop-blur-md dark:border-white/10 dark:bg-[#171717]/92 dark:shadow-[0_14px_36px_rgba(0,0,0,0.45)]">
-        <div className="flex items-center gap-2 pr-1 pl-3">
-          <p className="text-[11px] font-semibold tracking-wide text-dash-muted dark:text-[#a3a3a3]">
-            Categorías
-          </p>
-          <p className="ml-auto text-[11px] font-medium tabular-nums text-dash-faint">
+    <div className="pointer-events-none absolute bottom-3 left-3 z-10 w-[min(17.5rem,calc(100%-5rem))] sm:bottom-4 sm:left-4">
+      <div className="pointer-events-auto flex max-h-[min(22rem,46vh)] flex-col overflow-hidden rounded-[18px] border border-dash-line bg-dash-surface shadow-dash">
+        <div className="flex items-center gap-2 pr-1 pl-3.5">
+          <p className={cn(META_CLASS, "text-[0.64rem]")}>Categorías</p>
+          <p className="ml-auto font-k-mono text-[0.64rem] font-medium text-dash-faint tabular-nums">
             {visibleCount} en el mapa
           </p>
           <button
@@ -75,7 +74,7 @@ export default function LeadMapCategoryPanel({
             aria-expanded={!isCollapsed}
             aria-controls="lead-map-categories"
             onClick={() => setIsCollapsed((collapsed) => !collapsed)}
-            className={`flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-xl text-dash-muted motion-safe:transition-colors motion-safe:duration-150 hover:bg-dash-hover dark:text-[#c7c7c7] dark:hover:bg-white/6 ${FOCUS_RING}`}
+            className={`flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full text-dash-muted motion-safe:transition-colors motion-safe:duration-150 hover:bg-dash-hover hover:text-dash-ink ${FOCUS_RING}`}
           >
             <HugeiconsIcon
               icon={isCollapsed ? ArrowUp01Icon : ArrowDown01Icon}
@@ -105,7 +104,7 @@ export default function LeadMapCategoryPanel({
                   role="switch"
                   aria-checked={isVisible}
                   onClick={() => onToggle(item.category)}
-                  className={`flex min-h-11 w-full cursor-pointer items-center gap-2.5 rounded-xl px-2 text-left motion-safe:transition-colors motion-safe:duration-150 hover:bg-dash-hover dark:hover:bg-white/6 ${FOCUS_RING}`}
+                  className={`flex min-h-11 w-full cursor-pointer items-center gap-2.5 rounded-xl px-2 text-left motion-safe:transition-colors motion-safe:duration-150 hover:bg-dash-hover ${FOCUS_RING}`}
                 >
                   <span
                     className={`size-2.5 shrink-0 rounded-full motion-safe:transition-opacity motion-safe:duration-200 ${
@@ -124,10 +123,8 @@ export default function LeadMapCategoryPanel({
                     {label}
                   </span>
                   <span
-                    className={`shrink-0 text-xs font-semibold tabular-nums ${
-                      isVisible
-                        ? "text-dash-muted dark:text-[#c7c7c7]"
-                        : "text-[#bdbdbd] dark:text-[#6b6b6b]"
+                    className={`shrink-0 font-k-mono text-[0.7rem] font-medium tabular-nums ${
+                      isVisible ? "text-dash-muted" : "text-dash-faint"
                     }`}
                   >
                     {item.count}
@@ -138,12 +135,12 @@ export default function LeadMapCategoryPanel({
             );
           })}
         </ul>
-        <div className="grid grid-cols-2 border-t border-black/6 dark:border-white/8">
+        <div className="grid grid-cols-2 border-t border-dash-line">
           <button
             type="button"
             onClick={onHideAll}
             disabled={allHidden}
-            className={`min-h-11 cursor-pointer text-xs font-semibold text-dash-soft motion-safe:transition-colors motion-safe:duration-150 hover:bg-dash-hover disabled:cursor-default disabled:opacity-35 dark:hover:bg-white/6 ${FOCUS_RING}`}
+            className={`min-h-11 cursor-pointer font-k-display text-xs font-semibold text-dash-soft motion-safe:transition-colors motion-safe:duration-150 hover:bg-dash-hover hover:text-dash-ink disabled:cursor-default disabled:opacity-35 ${FOCUS_RING}`}
           >
             Quitar todos
           </button>
@@ -151,7 +148,7 @@ export default function LeadMapCategoryPanel({
             type="button"
             onClick={onShowAll}
             disabled={allVisible}
-            className={`min-h-11 cursor-pointer border-l border-black/6 text-xs font-semibold text-dash-soft motion-safe:transition-colors motion-safe:duration-150 hover:bg-dash-hover disabled:cursor-default disabled:opacity-35 dark:border-white/8 dark:hover:bg-white/6 ${FOCUS_RING}`}
+            className={`min-h-11 cursor-pointer border-l border-dash-line font-k-display text-xs font-semibold text-dash-soft motion-safe:transition-colors motion-safe:duration-150 hover:bg-dash-hover hover:text-dash-ink disabled:cursor-default disabled:opacity-35 ${FOCUS_RING}`}
           >
             Ver todos
           </button>

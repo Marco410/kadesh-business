@@ -5,6 +5,8 @@ import { useQuery } from "@apollo/client";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { CharityIcon } from "@hugeicons/core-free-icons";
 import { formatDateShort } from "kadesh/utils/format-date";
+import { TONE_TILE_CLASS } from "kadesh/components/app-shell/tones";
+import { cn } from "kadesh/utils/cn";
 import { useAdminNavigation } from "../hooks/useAdminNavigation";
 import { useDebouncedValue } from "../hooks/useDebouncedValue";
 import {
@@ -16,8 +18,17 @@ import {
   AdminPagination,
   AdminSearchInput,
   AdminStatusBadge,
-  surfaceClass,
 } from "../ui";
+import {
+  LIST_CLASS,
+  MONO_META_CLASS,
+  NAME_CLASS,
+  RESCUE_ALLY_TONE,
+  RESCUE_STATUS_TONE,
+  THUMB_CLASS,
+  THUMB_EMPTY_CLASS,
+  toneDot,
+} from "../pet/petStyles";
 import AdminRescueOrgReviewModal from "./AdminRescueOrgReviewModal";
 import {
   ADMIN_RESCUE_PAGE_SIZE,
@@ -131,7 +142,11 @@ export default function AdminRescueOrgsPanel() {
         />
         <AdminFilterChips
           label="Estado"
-          options={RESCUE_ORG_FILTERS.map((option) => ({ ...option, count: counts[option.value] }))}
+          options={RESCUE_ORG_FILTERS.map((option) => ({
+            ...option,
+            count: counts[option.value],
+            dot: toneDot(option.value === "allies" ? RESCUE_ALLY_TONE : (RESCUE_STATUS_TONE[option.value] ?? "gray")),
+          }))}
           value={filter}
           onChange={(value) => {
             setFilter(value);
@@ -147,41 +162,46 @@ export default function AdminRescueOrgsPanel() {
       ) : rows.length === 0 ? (
         <AdminEmptyState icon={CharityIcon} title={empty.title} description={empty.description} />
       ) : (
-        <ul className={`${surfaceClass} divide-y divide-dash-line`}>
+        <ul className={LIST_CLASS}>
           {rows.map((row) => {
             const status = row.status ?? "";
             const isPending = status === RESCUE_ORG_STATUS.PENDING;
             const logo = row.logo?.url ?? null;
             return (
-              <li key={row.id} className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center">
+              <li
+                key={row.id}
+                className="flex flex-col gap-3 p-4 transition-colors hover:bg-dash-hover sm:flex-row sm:items-center sm:px-5"
+              >
                 <button
                   type="button"
                   onClick={() => setSelected(row.id)}
-                  className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 text-left"
+                  className="flex min-w-0 flex-1 cursor-pointer items-center gap-3.5 rounded-[14px] text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#a8561f] dark:focus-visible:outline-[#ffa366]"
                 >
                   {logo ? (
                     // eslint-disable-next-line @next/next/no-img-element
-                    <img src={logo} alt="" className="size-14 shrink-0 rounded-full object-cover" loading="lazy" />
+                    <img src={logo} alt="" className={cn(THUMB_CLASS, "size-14")} loading="lazy" />
                   ) : (
-                    <span className="flex size-14 shrink-0 items-center justify-center rounded-full bg-dash-surface-2 text-dash-faint">
+                    <span className={cn(THUMB_EMPTY_CLASS, "size-14", TONE_TILE_CLASS.green)}>
                       <HugeiconsIcon icon={CharityIcon} size={22} />
                     </span>
                   )}
                   <span className="min-w-0">
-                    <span className="flex flex-wrap items-center gap-2">
-                      <span className="truncate font-semibold text-dash-ink">{row.name}</span>
+                    <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                      <span className={cn(NAME_CLASS, "truncate text-[15px]")}>{row.name}</span>
                       <AdminStatusBadge
                         label={RESCUE_ORG_STATUS_LABELS[status] ?? "Sin estado"}
                         tone={RESCUE_ORG_STATUS_TONE[status] ?? "neutral"}
                       />
-                      {row.isAlly ? <AdminStatusBadge label="Aliado" tone="accent" /> : null}
+                      {row.isAlly ? (
+                        <AdminStatusBadge label="Aliado" className={TONE_TILE_CLASS[RESCUE_ALLY_TONE]} />
+                      ) : null}
                     </span>
-                    <span className="mt-0.5 block truncate text-xs text-dash-muted">
+                    <span className="mt-0.5 block truncate text-[13px] text-dash-soft">
                       {[RESCUE_ORG_TYPE_LABELS[row.type ?? ""] ?? row.type, [row.city, row.state].filter(Boolean).join(", ")]
                         .filter(Boolean)
                         .join(" · ")}
                     </span>
-                    <span className="mt-0.5 block truncate text-xs text-dash-faint">
+                    <span className={cn(MONO_META_CLASS, "mt-1 block truncate")}>
                       {[
                         row.createdAt ? `Activó el ${formatDateShort(row.createdAt, false)}` : null,
                         `${(row.membersCount ?? 0).toLocaleString("es-MX")} en el equipo`,

@@ -3,6 +3,11 @@
 import { useMemo, useState } from "react";
 import { useQuery } from "@apollo/client";
 import { formatDateShort } from "kadesh/utils/format-date";
+import { Coins01Icon, Invoice01Icon } from "@hugeicons/core-free-icons";
+import { ToneIcon } from "kadesh/components/app-shell";
+import { cn } from "kadesh/utils/cn";
+import { ROW_CLASS, TD_BASE_CLASS, TH_CLASS } from "../../../../analytics/analyticsStyles";
+import { HAIRLINE_LIST_CLASS, LABEL_CLASS } from "../../../clientsStyles";
 import { ADMIN_PAGE_SIZE, CREDIT_LEDGER_TYPE_LABELS } from "../../../../constants";
 import {
   AdminEmptyState,
@@ -50,7 +55,12 @@ export default function CreditsView({ companyId }: { companyId: string }) {
 
   return (
     <div className="flex flex-col gap-4">
-      <AdminSectionCard title="Por mes" description="Cupo del plan + extra, y cuánto se usó.">
+      <AdminSectionCard
+        title="Por mes"
+        description="Cupo del plan + extra, y cuánto se usó."
+        icon={Coins01Icon}
+        tone="orange"
+      >
         {periods.error ? (
           <AdminErrorState message={adminErrorText(periods.error, "No se pudo cargar esta sección. Intenta de nuevo.")} />
         ) : periods.loading && periodRows.length === 0 ? (
@@ -60,15 +70,15 @@ export default function CreditsView({ companyId }: { companyId: string }) {
             Todavía no hay meses registrados. El primero se abre cuando usan o consultan créditos.
           </p>
         ) : (
-          <ul className="flex flex-col gap-3">
+          <ul className={HAIRLINE_LIST_CLASS}>
             {periodRows.map((p) => {
               const plan = p.planAllowance ?? 0;
               const bonus = p.bonusAllowance ?? 0;
               const used = p.used ?? 0;
               return (
-                <li key={p.id}>
+                <li key={p.id} className="py-3 first:pt-0 last:pb-0">
                   <div className="flex items-baseline justify-between gap-3">
-                    <p className="text-sm font-medium capitalize text-dash-ink">
+                    <p className="font-k-display text-sm font-semibold capitalize tracking-[-0.01em] text-dash-ink">
                       {monthLabel(p.year, p.month)}
                     </p>
                     <p className="text-xs tabular-nums text-dash-muted">
@@ -91,7 +101,10 @@ export default function CreditsView({ companyId }: { companyId: string }) {
       </AdminSectionCard>
 
       <div className="flex flex-col gap-3">
-        <h3 className="text-sm font-semibold text-dash-ink">Movimientos</h3>
+        <h3 className={cn(LABEL_CLASS, "flex items-center gap-2")}>
+          <ToneIcon icon={Invoice01Icon} tone="gray" size="card" />
+          Movimientos
+        </h3>
         {ledger.error ? (
           <AdminErrorState message={adminErrorText(ledger.error, "No se pudo cargar esta sección. Intenta de nuevo.")} />
         ) : ledger.loading && rows.length === 0 ? (
@@ -103,44 +116,48 @@ export default function CreditsView({ companyId }: { companyId: string }) {
           />
         ) : (
           <>
-            <div className={`${surfaceClass} relative overflow-x-auto`}>
+            <div className={cn(surfaceClass, "relative overflow-x-auto")}>
               <table className="w-full min-w-[720px] text-left text-sm">
-                <thead className="border-b border-dash-line text-dash-muted text-[12px] font-semibold uppercase tracking-[0.04em] bg-dash-surface-2/60">
+                <thead>
                   <tr>
-                    <th className="px-4 py-3">Fecha</th>
-                    <th className="px-4 py-3">Tipo</th>
-                    <th className="px-4 py-3">Monto</th>
-                    <th className="px-4 py-3">Saldo</th>
-                    <th className="px-4 py-3">Notas</th>
+                    <th className={TH_CLASS}>Fecha</th>
+                    <th className={TH_CLASS}>Tipo</th>
+                    <th className={cn(TH_CLASS, "text-right")}>Monto</th>
+                    <th className={cn(TH_CLASS, "text-right")}>Saldo</th>
+                    <th className={TH_CLASS}>Notas</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-dash-line">
-                  {rows.map((row) => (
-                    <tr key={row.id}>
-                      <td className="whitespace-nowrap px-4 py-3 text-dash-muted">
-                        {formatDateShort(row.createdAt, true)}
-                      </td>
-                      <td className="px-4 py-3 font-medium text-dash-ink">
-                        {CREDIT_LEDGER_TYPE_LABELS[row.type] ?? row.type}
-                      </td>
-                      <td
-                        className={`px-4 py-3 font-semibold tabular-nums ${
-                          row.amount < 0
-                            ? "text-red-600 dark:text-red-400"
-                            : "text-emerald-600 dark:text-emerald-400"
-                        }`}
-                      >
-                        {row.amount > 0 ? "+" : ""}
-                        {formatCredits(row.amount)}
-                      </td>
-                      <td className="px-4 py-3 tabular-nums text-dash-ink">
-                        {row.balanceAfter != null ? formatCredits(row.balanceAfter) : "—"}
-                      </td>
-                      <td className="max-w-[280px] truncate px-4 py-3 text-dash-muted">
-                        {row.notes ?? "—"}
-                      </td>
-                    </tr>
-                  ))}
+                <tbody>
+                  {rows.map((row) => {
+                    const td = `${TD_BASE_CLASS} px-3 py-3 align-middle`;
+                    return (
+                      <tr key={row.id} className={ROW_CLASS}>
+                        <td className={cn(td, "whitespace-nowrap text-[13px] text-dash-muted")}>
+                          {formatDateShort(row.createdAt, true)}
+                        </td>
+                        <td className={cn(td, "font-medium text-dash-ink")}>
+                          {CREDIT_LEDGER_TYPE_LABELS[row.type] ?? row.type}
+                        </td>
+                        {/* Color layer: spend in red, top-ups and allowances in green. */}
+                        <td
+                          className={cn(
+                            td,
+                            "text-right font-k-display font-semibold tabular-nums",
+                            row.amount < 0 ? "text-tint-red-fg" : "text-tint-green-fg",
+                          )}
+                        >
+                          {row.amount > 0 ? "+" : ""}
+                          {formatCredits(row.amount)}
+                        </td>
+                        <td className={cn(td, "text-right tabular-nums text-dash-ink")}>
+                          {row.balanceAfter != null ? formatCredits(row.balanceAfter) : "—"}
+                        </td>
+                        <td className={cn(td, "max-w-[280px] truncate text-dash-muted")}>
+                          {row.notes ?? "—"}
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>

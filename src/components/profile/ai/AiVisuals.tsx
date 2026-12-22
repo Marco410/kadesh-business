@@ -1,22 +1,31 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { motion, useReducedMotion } from "framer-motion";
-import { HugeiconsIcon } from "@hugeicons/react";
+import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react";
 import {
   AlertCircleIcon,
   ArrowRight01Icon,
   CheckmarkCircle02Icon,
   CircleIcon,
 } from "@hugeicons/core-free-icons";
+import { TONE_TEXT_CLASS, TONE_TILE_CLASS, type AppTone } from "kadesh/components/app-shell/tones";
 import { cn } from "kadesh/utils/cn";
 import { AI_ACTION_KINDS, type AiActionKind } from "./actionKinds";
 import { PILLAR_POINTS, type PillarState } from "./companyKnowledge";
 import type { AiActionLink } from "./useAiActionLinks";
-import { AI_MOTION_EASE } from "./motion";
+import {
+  AI_KIND_TONE,
+  CARD_CLASS,
+  METER_FILL_CLASS,
+  METER_TRACK_CLASS,
+  META_CLASS,
+  PILLAR_STATE_TONE,
+  QUIET_LINK_CLASS,
+  SPINNER_CLASS,
+} from "./aiStyles";
 
-/** Avance contra un tope (0–100). Riel del mismo tono que el relleno. */
+/** Avance contra un tope (0–100): barra violeta plana, sin degradado ni animación. */
 export function AiMeter({
   value,
   label,
@@ -26,7 +35,6 @@ export function AiMeter({
   label: string;
   className?: string;
 }) {
-  const reduce = useReducedMotion();
   const clamped = Math.min(100, Math.max(0, value));
 
   return (
@@ -36,19 +44,9 @@ export function AiMeter({
       aria-valuemin={0}
       aria-valuemax={100}
       aria-valuenow={clamped}
-      className={cn(
-        "h-2 w-full overflow-hidden rounded-full bg-violet-100 dark:bg-violet-500/20",
-        className,
-      )}
+      className={cn(METER_TRACK_CLASS, className)}
     >
-      <motion.div
-        className="ai-urim-fill h-full rounded-full"
-        initial={reduce ? false : { width: 0 }}
-        animate={{ width: `${clamped}%` }}
-        transition={
-          reduce ? { duration: 0 } : { duration: 0.6, ease: AI_MOTION_EASE }
-        }
-      />
+      <div className={METER_FILL_CLASS} style={{ width: `${clamped}%` }} />
     </div>
   );
 }
@@ -72,9 +70,7 @@ export function AiSegmentMeter({
           key={index}
           className={cn(
             "h-1.5 w-4 rounded-full",
-            index < covered
-              ? "bg-violet-500 dark:bg-violet-400"
-              : "bg-violet-100 dark:bg-violet-500/20",
+            index < covered ? "bg-tint-violet-fg" : "bg-tint-violet",
           )}
         />
       ))}
@@ -84,53 +80,135 @@ export function AiSegmentMeter({
 
 export const PILLAR_STATE_META: Record<
   PillarState,
-  { label: string; icon: typeof CircleIcon; className: string }
+  { label: string; icon: IconSvgElement; tone: AppTone }
 > = {
   complete: {
     label: "Completo",
     icon: CheckmarkCircle02Icon,
-    className: "text-emerald-600 dark:text-emerald-400",
+    tone: PILLAR_STATE_TONE.complete,
   },
   partial: {
     label: "Falta afinar",
     icon: AlertCircleIcon,
-    className: "text-amber-600 dark:text-amber-400",
+    tone: PILLAR_STATE_TONE.partial,
   },
   empty: {
     label: "Sin responder",
     icon: CircleIcon,
-    className: "text-dash-faint dark:text-[#7a7a7a]",
+    tone: PILLAR_STATE_TONE.empty,
   },
 };
 
-export function PillarStateIcon({
-  state,
-  size = 18,
-}: {
-  state: PillarState;
-  size?: number;
-}) {
+/** Estado de una pregunta: ícono en un círculo teñido (siempre con texto para lectores). */
+export function PillarStateIcon({ state }: { state: PillarState }) {
   const meta = PILLAR_STATE_META[state];
   return (
-    <span className={cn("inline-flex shrink-0", meta.className)}>
-      <HugeiconsIcon icon={meta.icon} size={size} />
+    <span
+      className={cn(
+        "inline-grid size-7 shrink-0 place-items-center rounded-full",
+        TONE_TILE_CLASS[meta.tone],
+      )}
+    >
+      <HugeiconsIcon icon={meta.icon} size={15} strokeWidth={1.8} />
       <span className="sr-only">{meta.label}</span>
     </span>
   );
 }
 
-export function AiKindChip({ kind }: { kind: AiActionKind }) {
+/** Cuadro teñido con el ícono del tipo de acción (32 px; `sm` 22 px). */
+export function AiKindTile({
+  kind,
+  size = "md",
+}: {
+  kind: AiActionKind;
+  size?: "sm" | "md";
+}) {
   const meta = AI_ACTION_KINDS[kind];
   return (
-    <span className="inline-flex items-center gap-1 rounded-full bg-violet-50 px-2 py-0.5 text-xs font-medium text-violet-700 dark:bg-violet-500/15 dark:text-violet-300">
-      <HugeiconsIcon icon={meta.icon} size={12} />
-      {meta.label}
+    <span
+      aria-hidden="true"
+      className={cn(
+        "inline-grid shrink-0 place-items-center",
+        size === "sm" ? "size-[22px] rounded-[7px]" : "size-8 rounded-[10px]",
+        TONE_TILE_CLASS[AI_KIND_TONE[kind]],
+      )}
+    >
+      <HugeiconsIcon icon={meta.icon} size={size === "sm" ? 13 : 16} strokeWidth={1.8} />
     </span>
   );
 }
 
-const LINK_CLASS =
-  "inline-flex items-center gap-1 text-sm font-medium text-orange-600 hover:underline dark:text-orange-400";
+/** Etiqueta mono del tipo, en el tono del tipo. */
+export function AiKindLabel({
+  kind,
+  prefix,
+}: {
+  kind: AiActionKind;
+  prefix?: string;
+}) {
+  const meta = AI_ACTION_KINDS[kind];
+  return (
+    <p className={cn(META_CLASS, "truncate")}>
+      {prefix ? <span className="tabular-nums">{prefix} · </span> : null}
+      <span className={TONE_TEXT_CLASS[AI_KIND_TONE[kind]]}>{meta.label}</span>
+    </p>
+  );
+}
+
+/**
+ * Encabezado de tarjeta: cuadro de 22 px (la marca de IA en degradado o un tono), título en mono
+ * y una línea de meta; a la derecha, la acción secundaria de la tarjeta.
+ */
+export function AiCardHeader({
+  icon,
+  tone,
+  title,
+  meta,
+  action,
+  className,
+}: {
+  icon: IconSvgElement;
+  /** Sin tono: la marca de Kadesh AI (ícono en degradado sobre violeta tenue). */
+  tone?: AppTone;
+  title: ReactNode;
+  meta?: ReactNode;
+  action?: ReactNode;
+  className?: string;
+}) {
+  return (
+    <div className={cn("flex items-start justify-between gap-3", className)}>
+      <div className="min-w-0">
+        <div className="flex min-w-0 items-center gap-2">
+          <span
+            aria-hidden="true"
+            className={cn(
+              "inline-grid size-[22px] shrink-0 place-items-center rounded-[7px]",
+              tone ? TONE_TILE_CLASS[tone] : "ai-urim-icon justify-center bg-tint-violet",
+            )}
+          >
+            <HugeiconsIcon icon={icon} size={13} strokeWidth={1.8} />
+          </span>
+          <h3 className={cn(META_CLASS, "truncate text-dash-ink")}>{title}</h3>
+        </div>
+        {meta ? (
+          <p className="mt-1.5 text-xs text-dash-muted">{meta}</p>
+        ) : null}
+      </div>
+      {action}
+    </div>
+  );
+}
+
+/** Marco de tarjeta v2 (20 px, superficie, línea fina). */
+export function AiCard({
+  children,
+  className,
+}: {
+  children: ReactNode;
+  className?: string;
+}) {
+  return <section className={cn(CARD_CLASS, "p-4 sm:p-5", className)}>{children}</section>;
+}
 
 export function AiActionLinkButton({
   link,
@@ -147,7 +225,7 @@ export function AiActionLinkButton({
   );
   if (link.href) {
     return (
-      <Link href={link.href} className={cn(LINK_CLASS, className)}>
+      <Link href={link.href} className={cn(QUIET_LINK_CLASS, className)}>
         {content}
       </Link>
     );
@@ -156,7 +234,7 @@ export function AiActionLinkButton({
     <button
       type="button"
       onClick={link.onClick}
-      className={cn(LINK_CLASS, className)}
+      className={cn(QUIET_LINK_CLASS, className)}
     >
       {content}
     </button>
@@ -189,10 +267,13 @@ export function AiThinking({
     <div
       role="status"
       aria-live="polite"
-      className="rounded-xl border border-violet-200 bg-violet-50/70 p-4 dark:border-violet-500/25 dark:bg-violet-500/10"
+      className="rounded-2xl border border-dash-line bg-dash-surface-2 p-4"
     >
-      <p className="flex items-center gap-2 text-sm font-semibold text-dash-ink">
-        <span className="size-4 shrink-0 animate-spin rounded-full border-2 border-violet-500 border-t-transparent" />
+      <p className="flex items-center gap-2.5 font-k-display text-[0.95rem] font-semibold tracking-[-0.01em] text-dash-ink">
+        <span
+          className="size-4 shrink-0 animate-spin rounded-full border-2 border-tint-violet-fg border-t-transparent motion-reduce:animate-none"
+          aria-hidden="true"
+        />
         {title}
       </p>
       <ul className="mt-3 space-y-2">
@@ -203,24 +284,24 @@ export function AiThinking({
             <li
               key={step}
               className={cn(
-                "flex items-center gap-2.5 text-sm transition-colors",
+                "flex items-center gap-2.5 text-sm",
                 done
                   ? "text-dash-muted"
                   : current
                     ? "font-medium text-dash-ink"
-                    : "text-dash-faint dark:text-[#7a7a7a]",
+                    : "text-dash-faint",
               )}
             >
               {done ? (
                 <HugeiconsIcon
                   icon={CheckmarkCircle02Icon}
                   size={16}
-                  className="shrink-0 text-emerald-600 dark:text-emerald-400"
+                  className="shrink-0 text-tint-green-fg"
                 />
               ) : current ? (
-                <span className="size-4 shrink-0 rounded-full border-2 border-violet-500 animate-pulse" />
+                <span className="size-4 shrink-0 rounded-full border-2 border-tint-violet-fg" />
               ) : (
-                <span className="size-4 shrink-0 rounded-full border-2 border-[#d6d6d6] dark:border-[#4a4a4a]" />
+                <span className="size-4 shrink-0 rounded-full border-2 border-dash-line-strong" />
               )}
               {step}
             </li>
@@ -229,4 +310,9 @@ export function AiThinking({
       </ul>
     </div>
   );
+}
+
+/** Cargador neutro en tinta (sustituye a los naranjas). */
+export function AiSpinner({ className }: { className?: string }) {
+  return <span aria-hidden="true" className={cn(SPINNER_CLASS, "size-8", className)} />;
 }

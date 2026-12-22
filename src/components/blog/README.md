@@ -10,7 +10,7 @@ El módulo se portó de Pet: los cambios de estructura conviene hacerlos en los 
 
 ## Cómo se presenta
 
-- **Índice (`/blog`)**: grid de artículos publicados; filtro opcional `?category=<url-de-categoría>`. Vacío: `EmptyBlogState`. Hero con el degradado naranja del home (sin foto: la imagen `public/images/sections/blog.jpg` es de Pet y no aplica).
+- **Índice (`/blog`)**: grid de artículos publicados; filtro opcional `?category=<url-de-categoría>`. Vacío: `EmptyBlogState`. Encabezado tranquilo sobre el lienzo (marca v2, ver abajo); sin foto: la imagen `public/images/sections/blog.jpg` es de Pet y no aplica.
 - **Detalle (`/blog/<url>`)**: artículo completo, autor, fechas, etiquetas, likes, favoritos, comentarios y relacionados. Si el post no existe, no está publicado o es de Pet, es **404** con `noindex`.
 - **Autor**: se pide como `author: authorProfile { … }`, no como `author { … }`. `Post.author` apunta a `User` y un visitante no puede leer `User`, así que `author` siempre le llegaba `null` y el blog nunca mostraba quién escribió el artículo (ni en la ficha, ni en tarjetas, ni en el JSON-LD para Google). `authorProfile` (kadesh-back, `models/Blog/Post/Post.authorProfile.ts`) da solo nombre, apellido, usuario, verificado, foto y fecha de alta, sin `id` ni correo. Requiere ese back desplegado.
 - La paginación es de cliente (`take`/`skip`). Solo la **página 1** se hidrata con el HTML del servidor, y **el navegador no la vuelve a pedir** (`useBlogPosts` salta la consulta mientras tenga los artículos del servidor). Cambiar `?category=` vuelve a la página 1.
@@ -31,11 +31,28 @@ El módulo se portó de Pet: los cambios de estructura conviene hacerlos en los 
 
 ## Cuerpo del artículo
 
-El cuerpo lo pinta `src/utils/renderes.tsx` (renderer del campo de contenido del CMS) y **ahí** vive el espaciado: margen y color por bloque (párrafo, lista, título, divisor). No está instalado `@tailwindcss/typography`, así que las clases `prose` **no hacen nada**: no las reintroduzcas esperando que separen los párrafos (eso fue lo que dejó el texto "amontonado" aunque el editor sí tenía los espacios). El contenedor solo fija el tamaño de lectura (`text-lg`).
+El cuerpo lo pinta `src/utils/renderes.tsx` (renderer del campo de contenido del CMS) y **ahí** vive el espaciado: margen y color por bloque (párrafo, lista, título, divisor). No está instalado `@tailwindcss/typography`, así que las clases `prose` **no hacen nada**: no las reintroduzcas esperando que separen los párrafos (eso fue lo que dejó el texto "amontonado" aunque el editor sí tenía los espacios). El contenedor fija la tipografía de lectura (ver abajo).
 
 `kadesh-landing/src/utils/renderes.tsx` debe quedar igual.
 
-La miga de pan lleva `pt-24` porque el `Navigation` es `fixed`; sin ese margen se encima con el menú.
+La miga de pan lleva `pt-24` (`lg:pt-28`) porque `BrandNavigation` es `fixed`; sin ese margen se encima con el menú.
+
+**Tipografía de lectura (marca v2).** Como el renderer no se toca (se comparte con kadesh-landing), la tipografía del cuerpo se aplica desde el contenedor con `ARTICLE_BODY_CLASS` (`post/article-body.ts`): selectores descendientes (`[&_p]`, `[&_h2]`, `[&_a]`…) con Inter 18 px / 1.7, títulos en Inter Tight, enlaces en `accent-strong` subrayados, citas en un bloque `tile` (no una franja de un solo lado), código en mono y las imágenes redondeadas. El renderer pone colores con `dark:`, que compila a `.dark .clase` y le gana a un selector descendiente; por eso los colores que el renderer también fija llevan `!`. Si cambias el renderer, revisa que esta capa siga ganando.
+
+## Marca v2 (2026-12-21)
+
+`/blog`, `/blog/<url>`, el 404 del artículo y `/blog/desuscribirse` usan la marca v2 (`DESIGN.md`, `kadesh/components/brand`), igual que la home: `BrandScope` + `BrandNavigation`, tokens `k-*` (sin `dark:` repetido), Inter Tight en títulos y mono solo para datos (fechas, vistas, conteos, etiquetas). Qué cambió y por qué:
+
+- **Índice:** se quitó el hero con degradado naranja y las animaciones de entrada (framer-motion) en tarjetas, títulos y carrusel: en una pantalla de lectura distraían y el texto blanco sobre naranja no pasaba contraste. El título va sobre el lienzo con el párrafo a la derecha (como `SectionHeading` dividido).
+- **Artículo destacado:** el primer artículo de la página 1 ocupa todo el ancho de la cuadrícula (`BlogSection featuredFirst`, `BlogCard featured`): portada a la izquierda y título grande desde `md`. Así la página no es una fila de tarjetas iguales. Mismos datos y enlaces que una tarjeta normal.
+- **Tarjetas:** `rounded-k-card`, borde `k-line`, `shadow-k-soft`. La categoría va como ficha de vidrio clara sobre la portada; los colores por categoría (`CATEGORY_COLORS`) ya no se usan en el blog público (siguen en `constants.ts` para Operaciones). El botón de guardar salió del enlace (antes era un `<button>` dentro de un `<a>`, HTML inválido); hace lo mismo.
+- **Selección en tinta:** categoría activa de la columna, página actual de la paginación, like y guardado activos van en tinta, no en naranja. El acento queda para la acción principal de cada vista: suscribirse al blog en el índice, iniciar sesión o publicar comentario en el artículo, volver al blog en el 404 y cancelar la suscripción en `/desuscribirse`.
+- **Artículo:** sin foto a sangre con degradado oscuro encima. Título y fechas (en mono) sobre el lienzo, la categoría como ficha de tinta junto a las fechas (no como etiqueta encima del título) y la portada debajo en un marco redondeado. Si no hay portada, no se pinta un bloque vacío. Columna de lectura de 44rem (~68 caracteres a 18 px).
+- **Estados:** esqueletos, vacío y error con los mismos tokens. El error usa `BlogErrorState` (propio del blog) porque `shared/ErrorState` sigue en v1 y lo usa el panel.
+- **Newsletter:** `kadesh/components/newsletter/NewsletterSubscription` (solo lo usa el blog) pasó a una tarjeta v2 con el botón de acento; la lógica de la suscripción no cambió.
+- **Sin cambios** en consultas, caché, `revalidate`, metadata, JSON-LD, favoritos en lote, likes, comentarios, vistas ni compartir.
+
+Pendiente fuera de este módulo: el bloque de publicidad (`shared/AdSlot`) y los modales (`shared/ConfirmModal`) siguen con sus colores v1.
 
 ## Categorías
 

@@ -4,7 +4,9 @@ import { useEffect } from "react";
 import { useQuery } from "@apollo/client";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { ArrowLeft01Icon } from "@hugeicons/core-free-icons";
+import { FOCUS_RING_CLASS } from "kadesh/components/profile/sales/clientesStyles";
 import { formatDate, formatDateShort } from "kadesh/utils/format-date";
+import { cn } from "kadesh/utils/cn";
 import { TRACK_EVENT, trackActivity } from "kadesh/utils/activity";
 import { ROLE_LABELS } from "../../constants";
 import { useAdminNavigation } from "../../hooks/useAdminNavigation";
@@ -22,6 +24,7 @@ import {
   type AdminPersonHeaderResponse,
 } from "../clients-queries";
 import PersonPanels from "./PersonPanels";
+import { LABEL_CLASS, MONO_META_CLASS, NAME_BUTTON_CLASS, NEUTRAL_PILL_CLASS, tonePill } from "../clientsStyles";
 
 /**
  * Ficha de una persona sin empresa (cuentas Pet o que aún no crean negocio).
@@ -47,7 +50,7 @@ export default function AdminPerson360({ userId }: { userId: string }) {
       <button
         type="button"
         onClick={back}
-        className="inline-flex min-h-10 items-center gap-1.5 self-start text-sm text-dash-muted hover:text-orange-500 cursor-pointer"
+        className={`inline-flex min-h-10 cursor-pointer items-center gap-1.5 self-start rounded-full pr-2 text-sm font-medium text-dash-muted transition-colors hover:text-dash-ink ${FOCUS_RING_CLASS}`}
       >
         <HugeiconsIcon icon={ArrowLeft01Icon} size={16} />
         Clientes
@@ -64,14 +67,14 @@ export default function AdminPerson360({ userId }: { userId: string }) {
         />
       ) : (
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-[320px_minmax(0,1fr)] lg:items-start">
-          <aside className={`${surfaceClass} p-4 sm:p-5 lg:sticky lg:top-24`}>
-            <div className="flex items-start gap-3">
-              <AdminAvatar name={person.name} lastName={person.lastName} size={44} />
-              <div className="min-w-0">
-                <h2 className="text-xl font-bold text-dash-ink">
+          <aside className={cn(surfaceClass, "p-4 sm:p-5 lg:sticky lg:top-24")}>
+            <div className="flex items-start gap-3.5">
+              <AdminAvatar name={person.name} lastName={person.lastName} size={64} />
+              <div className="min-w-0 pt-1">
+                <h2 className="font-k-display text-[1.45rem] font-bold leading-tight tracking-[-0.03em] text-dash-ink [overflow-wrap:anywhere]">
                   {formatPersonName(person.name, person.lastName, person.secondLastName)}
                 </h2>
-                <p className="break-all text-sm text-dash-muted">
+                <p className={cn(MONO_META_CLASS, "mt-1 break-all")}>
                   {person.email ?? "Sin correo"}
                 </p>
               </div>
@@ -81,25 +84,20 @@ export default function AdminPerson360({ userId }: { userId: string }) {
                 <AdminStatusBadge
                   key={r.name}
                   label={ROLE_LABELS[r.name] ?? r.name}
-                  className="bg-dash-surface-2 text-dash-soft"
+                  className={r.name === "admin" ? tonePill("violet") : NEUTRAL_PILL_CLASS}
                 />
               ))}
-              {person.verified ? (
-                <AdminStatusBadge
-                  label="Verificada"
-                  className="bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
-                />
-              ) : null}
+              {person.verified ? <AdminStatusBadge label="Verificada" tone="ok" /> : null}
             </div>
-            <dl className="mt-4 space-y-2 text-sm">
-              <div>
-                <dt className="text-xs text-dash-faint">Empresa</dt>
-                <dd className="text-dash-ink">
+            <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 rounded-[14px] border border-dash-line p-3.5 text-sm lg:grid-cols-1">
+              <div className="min-w-0">
+                <dt className={LABEL_CLASS}>Empresa</dt>
+                <dd className="mt-1 text-dash-ink">
                   {person.company ? (
                     <button
                       type="button"
                       onClick={() => openPerson(person.id, person.company?.id)}
-                      className="font-medium text-orange-600 hover:underline dark:text-orange-400 cursor-pointer"
+                      className={NAME_BUTTON_CLASS}
                     >
                       {person.company.name}
                     </button>
@@ -108,22 +106,20 @@ export default function AdminPerson360({ userId }: { userId: string }) {
                   )}
                 </dd>
               </div>
-              <div>
-                <dt className="text-xs text-dash-faint">Alta</dt>
-                <dd className="text-dash-ink">
-                  {formatDateShort(person.createdAt, false)}
-                </dd>
+              <div className="min-w-0">
+                <dt className={LABEL_CLASS}>Alta</dt>
+                <dd className="mt-1 text-dash-ink">{formatDateShort(person.createdAt, false)}</dd>
               </div>
-              <div>
-                <dt className="text-xs text-dash-faint">Último acceso</dt>
-                <dd className="text-dash-ink">
+              <div className="min-w-0">
+                <dt className={LABEL_CLASS}>Último acceso</dt>
+                <dd className="mt-1 text-dash-ink">
                   {person.lastLoginAt ? formatDate(person.lastLoginAt) : "Nunca"}
                 </dd>
               </div>
               {person.phone ? (
-                <div>
-                  <dt className="text-xs text-dash-faint">Teléfono</dt>
-                  <dd className="text-dash-ink">{person.phone}</dd>
+                <div className="min-w-0">
+                  <dt className={LABEL_CLASS}>Teléfono</dt>
+                  <dd className="mt-1 font-k-mono text-[0.8rem] text-dash-ink">{person.phone}</dd>
                 </div>
               ) : null}
             </dl>

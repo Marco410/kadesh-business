@@ -1,15 +1,14 @@
 "use client";
 
 import { HugeiconsIcon } from "@hugeicons/react";
-import { Cancel01Icon } from "@hugeicons/core-free-icons";
+import { Cancel01Icon, ViewIcon } from "@hugeicons/core-free-icons";
+import { ToneIcon } from "kadesh/components/app-shell";
+import { FOCUS_RING_CLASS } from "kadesh/components/profile/sales/clientesStyles";
+import { cn } from "kadesh/utils/cn";
 import { formatDate } from "kadesh/utils/format-date";
 import { ROLE_LABELS } from "../../constants";
-import {
-  AdminAvatar,
-  AdminStatusBadge,
-  formatPersonName,
-  surfaceClass,
-} from "../../ui";
+import { AdminAvatar, AdminButton, AdminStatusBadge, formatPersonName } from "../../ui";
+import { LABEL_CLASS, MONO_META_CLASS, NEUTRAL_PILL_CLASS } from "../clientsStyles";
 import type { AdminCompanyMember, AdminTeamMemberStats } from "../clients-queries";
 
 /**
@@ -32,26 +31,27 @@ export default function PersonFocusBanner({
   onClear: () => void;
 }) {
   return (
+    // Brand v2: ink border marks the focus (no orange); violet tile = the Personas tone.
     <section
       aria-label="Persona en foco"
-      className={`${surfaceClass} border-orange-300 p-4 dark:border-orange-500/60`}
+      className="rounded-[20px] border-[1.5px] border-dash-ink bg-dash-surface p-4 sm:p-5"
     >
       <div className="flex items-start gap-3">
-        <AdminAvatar name={person.name} lastName={person.lastName} size={40} />
+        <AdminAvatar name={person.name} lastName={person.lastName} size={48} />
         <div className="min-w-0 flex-1">
+          <p className={cn(LABEL_CLASS, "mb-1 flex items-center gap-1.5")}>
+            <ToneIcon icon={ViewIcon} tone="violet" size="card" />
+            En foco
+          </p>
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-            <p className="font-semibold text-dash-ink">
+            <p className="font-k-display text-lg font-bold tracking-[-0.02em] text-dash-ink">
               {formatPersonName(person.name, person.lastName, person.secondLastName)}
             </p>
             {person.roles.map((r) => (
-              <AdminStatusBadge
-                key={r.name}
-                label={ROLE_LABELS[r.name] ?? r.name}
-                className="bg-dash-surface-2 px-2 py-0.5 text-dash-soft"
-              />
+              <AdminStatusBadge key={r.name} label={ROLE_LABELS[r.name] ?? r.name} className={NEUTRAL_PILL_CLASS} />
             ))}
           </div>
-          <p className="mt-0.5 break-all text-sm text-dash-muted">
+          <p className={cn(MONO_META_CLASS, "mt-0.5 break-all")}>
             {person.email ?? "Sin correo"}
             {person.phone ? ` · ${person.phone}` : ""}
           </p>
@@ -60,33 +60,30 @@ export default function PersonFocusBanner({
               ? `Último acceso: ${formatDate(person.lastLoginAt)}`
               : "Nunca ha entrado"}
             {stats ? ` · ${stats.logins} acceso${stats.logins === 1 ? "" : "s"} en ${days} días` : ""}
-            {stats?.failedLogins
-              ? ` · ${stats.failedLogins} fallido${stats.failedLogins === 1 ? "" : "s"}`
-              : ""}
+            {stats?.failedLogins ? (
+              <span className="font-semibold text-tint-red-fg">
+                {` · ${stats.failedLogins} fallido${stats.failedLogins === 1 ? "" : "s"}`}
+              </span>
+            ) : null}
             {stats?.lastActivityAt ? ` · Última acción: ${formatDate(stats.lastActivityAt)}` : ""}
           </p>
           <div className="mt-3 flex flex-wrap gap-2">
-            <button
-              type="button"
-              onClick={onEdit}
-              className="h-10 rounded-xl border border-orange-300 px-4 text-sm font-semibold text-orange-700 hover:bg-orange-500/10 dark:border-orange-500/60 dark:text-orange-300 cursor-pointer"
-            >
+            <AdminButton variant="dark" size="sm" onClick={onEdit}>
               Editar persona
-            </button>
-            <button
-              type="button"
-              onClick={onShowActivity}
-              className="h-10 rounded-full border border-dash-line px-4 text-sm font-semibold text-dash-ink hover:border-orange-300 cursor-pointer"
-            >
+            </AdminButton>
+            <AdminButton variant="outline" size="sm" onClick={onShowActivity}>
               Ver su actividad
-            </button>
+            </AdminButton>
           </div>
         </div>
         <button
           type="button"
           onClick={onClear}
           aria-label="Quitar a la persona del foco"
-          className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-dash-muted hover:bg-dash-hover cursor-pointer"
+          className={cn(
+            "inline-flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-full text-dash-muted transition-colors hover:bg-dash-hover hover:text-dash-ink",
+            FOCUS_RING_CLASS,
+          )}
         >
           <HugeiconsIcon icon={Cancel01Icon} size={18} />
         </button>

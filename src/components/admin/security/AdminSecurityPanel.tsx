@@ -3,9 +3,19 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useQuery } from "@apollo/client";
+import {
+  Alert02Icon,
+  SecurityBlockIcon,
+  UserMultipleIcon,
+} from "@hugeicons/core-free-icons";
+import { ToneIcon } from "kadesh/components/app-shell";
+import { FOCUS_RING_CLASS } from "kadesh/components/profile/sales/clientesStyles";
 import { Routes } from "kadesh/core/routes";
 import { cn } from "kadesh/utils/cn";
 import { formatDate, formatDateShort } from "kadesh/utils/format-date";
+import { toneChip } from "../activity/activityStyles";
+import { ROW_CLASS, TABLE_WRAP_CLASS, TD_BASE_CLASS, TH_BASE_CLASS } from "../analytics/analyticsStyles";
+import { HAIRLINE_LIST_CLASS, NAME_BUTTON_CLASS } from "../clients/clientsStyles";
 import { ADMIN_TABS } from "../constants";
 import { useAdminNavigation } from "../hooks/useAdminNavigation";
 import {
@@ -13,17 +23,12 @@ import {
   AdminErrorState,
   AdminFilterChips,
   AdminLoadingRows,
-  AdminStatusBadge,
+  AdminSectionCard,
+  AdminStatStrip,
+  AdminStatTile,
   adminInputClass,
   adminLabelClass,
-  adminRowClass,
-  adminTableClass,
-  adminTableWrapClass,
-  adminTdClass,
-  adminTheadClass,
-  adminThClass,
   formatPersonName,
-  surfaceClass,
 } from "../ui";
 import { BlockIpButton, UnblockIpButton } from "./BlockIpButton";
 import {
@@ -33,11 +38,18 @@ import {
   type AdminSecurityResponse,
 } from "./security-queries";
 
+const TH = `${TH_BASE_CLASS} px-3 py-2.5`;
+const TD = `${TD_BASE_CLASS} px-3 py-3 align-middle`;
+
+/** IP in mono, quiet ink link to Actividad filtered by that IP. */
 function IpCell({ ip }: { ip: string }) {
   return (
     <Link
       href={Routes.panelAdminTab(ADMIN_TABS.ACTIVITY, { ip })}
-      className="font-medium tabular-nums text-dash-ink hover:text-orange-600 hover:underline dark:hover:text-orange-400"
+      className={cn(
+        "rounded-sm font-k-mono text-[0.8rem] font-medium tabular-nums text-dash-ink underline-offset-2 hover:underline [overflow-wrap:anywhere]",
+        FOCUS_RING_CLASS,
+      )}
       title="Ver todo lo que pasó desde esta IP"
     >
       {ip}
@@ -46,8 +58,15 @@ function IpCell({ ip }: { ip: string }) {
 }
 
 function BlockedBadge() {
+  return <span className={cn(toneChip("red"), "ml-2 align-[1px]")}>Bloqueada</span>;
+}
+
+/** Count in Inter Tight. */
+function CountCell({ value }: { value: number }) {
   return (
-    <AdminStatusBadge label="Bloqueada" className="ml-2 bg-red-500/15 px-2 py-0.5 text-red-700 dark:text-red-300" />
+    <span className="font-k-display text-[15px] font-semibold tracking-[-0.01em] tabular-nums text-dash-ink">
+      {value.toLocaleString("es-MX")}
+    </span>
   );
 }
 
@@ -56,8 +75,8 @@ function ManualBlock() {
   const [ip, setIp] = useState("");
   const value = ip.trim();
   return (
-    <div className={cn(surfaceClass, "flex flex-col gap-3 p-4 sm:flex-row sm:items-end")}>
-      <div className="flex-1">
+    <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
+      <div className="min-w-0 flex-1">
         <label htmlFor="manual-block-ip" className={adminLabelClass}>
           Bloquear una IP
         </label>
@@ -67,10 +86,12 @@ function ManualBlock() {
           onChange={(event) => setIp(event.target.value)}
           placeholder="187.192.209.183"
           inputMode="decimal"
-          className={adminInputClass}
+          className={cn(adminInputClass, "font-k-mono")}
         />
       </div>
-      {value ? <BlockIpButton ip={value} variant="danger" size="md" label="Bloquear" onDone={() => setIp("")} /> : null}
+      {value ? (
+        <BlockIpButton ip={value} variant="danger-outline" size="md" label="Bloquear" onDone={() => setIp("")} />
+      ) : null}
     </div>
   );
 }
@@ -92,15 +113,13 @@ export default function AdminSecurityPanel() {
   const blockedIps = data?.adminBlockedIps ?? [];
 
   return (
-    <div className="flex flex-col gap-6">
-      <div>
-        <h2 className="text-lg font-semibold text-dash-ink">Seguridad</h2>
-        <p className="mt-1 text-sm text-dash-muted">
-          Límites contra abuso (logins, registros, reportes, comentarios, reseñas, contacto y
-          veterinarias), IPs con varias cuentas nuevas e IPs bloqueadas. Cuando alguien se pasa de un
-          límite varias veces, te llega un aviso a la campana.
-        </p>
-      </div>
+    <div className="flex flex-col gap-4">
+      {/* The page header already shows the «Seguridad» title; only the how-to line stays. Table shells are `relative` so the sr-only «Acciones» header cannot widen the page. */}
+      <p className="max-w-3xl text-sm text-dash-muted">
+        Límites contra abuso (logins, registros, reportes, comentarios, reseñas, contacto y
+        veterinarias), IPs con varias cuentas nuevas e IPs bloqueadas. Cuando alguien se pasa de un
+        límite varias veces, te llega un aviso a la campana.
+      </p>
 
       <AdminFilterChips
         label="Periodo"
@@ -113,43 +132,73 @@ export default function AdminSecurityPanel() {
       {loading && !data ? <AdminLoadingRows rows={6} /> : null}
 
       {summary ? (
+        /* Color layer: limits amber (Seguridad), blocked IPs red, shared-IP accounts violet (Personas). */
+        <AdminStatStrip ariaLabel="Resumen de seguridad" columns="grid-cols-1 sm:grid-cols-3">
+          <AdminStatTile
+            bare
+            label="Límites rebasados"
+            icon={Alert02Icon}
+            iconTone="amber"
+            value={summary.rateLimited.length}
+            tone={summary.rateLimited.length ? "warning" : "default"}
+          />
+          <AdminStatTile
+            bare
+            label="IPs con varias cuentas nuevas"
+            icon={UserMultipleIcon}
+            iconTone="violet"
+            value={summary.signupIps.length}
+          />
+          <AdminStatTile
+            bare
+            label="IPs bloqueadas"
+            icon={SecurityBlockIcon}
+            iconTone="red"
+            value={summary.blockedCount}
+            tone={summary.blockedCount ? "danger" : "default"}
+          />
+        </AdminStatStrip>
+      ) : null}
+
+      {summary ? (
         <>
-          <section className="flex flex-col gap-2">
-            <h3 className="text-base font-semibold text-dash-ink">Límites rebasados</h3>
+          <AdminSectionCard title="Límites rebasados" icon={Alert02Icon} tone="amber" index={1}>
             {summary.rateLimited.length === 0 ? (
               <AdminEmptyState
                 title="Nadie se pasó de los límites"
                 description="Cuando alguien haga demasiados intentos, aparece aquí."
               />
             ) : (
-              <div className={adminTableWrapClass}>
-                <table className={adminTableClass}>
-                  <thead className={adminTheadClass}>
+              <div className={cn(TABLE_WRAP_CLASS, "relative")}>
+                <table className="w-full text-left text-sm">
+                  <thead>
                     <tr>
-                      <th className={adminThClass}>IP</th>
-                      <th className={adminThClass}>Límite</th>
-                      <th className={cn(adminThClass, "hidden md:table-cell")}>Persona</th>
-                      <th className={cn(adminThClass, "text-right")}>Veces</th>
-                      <th className={cn(adminThClass, "hidden lg:table-cell")}>Última vez</th>
-                      <th className={adminThClass}>
+                      <th className={TH}>IP</th>
+                      <th className={TH}>Límite</th>
+                      <th className={cn(TH, "hidden md:table-cell")}>Persona</th>
+                      <th className={cn(TH, "text-right")}>Veces</th>
+                      <th className={cn(TH, "hidden lg:table-cell")}>Última vez</th>
+                      <th className={TH}>
                         <span className="sr-only">Acciones</span>
                       </th>
                     </tr>
                   </thead>
                   <tbody>
                     {summary.rateLimited.map((hit) => (
-                      <tr key={`${hit.ip}|${hit.rule}|${hit.actor?.id ?? ""}`} className={adminRowClass}>
-                        <td className={adminTdClass}>
+                      <tr key={`${hit.ip}|${hit.rule}|${hit.actor?.id ?? ""}`} className={ROW_CLASS}>
+                        <td className={cn(TD, "min-w-[8.5rem]")}>
                           {hit.ip ? <IpCell ip={hit.ip} /> : "—"}
                           {hit.blocked ? <BlockedBadge /> : null}
                         </td>
-                        <td className={cn(adminTdClass, "text-dash-soft")}>{hit.ruleLabel}</td>
-                        <td className={cn(adminTdClass, "hidden md:table-cell")}>
+                        <td className={TD}>
+                          <span className={toneChip("amber")}>{hit.ruleLabel}</span>
+                        </td>
+                        <td className={cn(TD, "hidden md:table-cell")}>
                           {hit.actor ? (
                             <button
                               type="button"
                               onClick={() => openPerson(hit.actor!.id, null)}
-                              className="cursor-pointer text-left font-medium text-dash-ink hover:text-orange-600 dark:hover:text-orange-400"
+                              className={NAME_BUTTON_CLASS}
                             >
                               {formatPersonName(hit.actor.name, hit.actor.lastName)}
                             </button>
@@ -157,11 +206,13 @@ export default function AdminSecurityPanel() {
                             <span className="text-dash-faint">Sin sesión</span>
                           )}
                         </td>
-                        <td className={cn(adminTdClass, "text-right tabular-nums")}>{hit.count}</td>
-                        <td className={cn(adminTdClass, "hidden text-dash-soft lg:table-cell")}>
+                        <td className={cn(TD, "text-right")}>
+                          <CountCell value={hit.count} />
+                        </td>
+                        <td className={cn(TD, "hidden whitespace-nowrap text-dash-soft lg:table-cell")}>
                           {formatDate(hit.lastAt)}
                         </td>
-                        <td className={cn(adminTdClass, "text-right")}>
+                        <td className={cn(TD, "text-right")}>
                           {hit.ip && !hit.blocked ? <BlockIpButton ip={hit.ip} /> : null}
                         </td>
                       </tr>
@@ -170,41 +221,44 @@ export default function AdminSecurityPanel() {
                 </table>
               </div>
             )}
-          </section>
+          </AdminSectionCard>
 
-          <section className="flex flex-col gap-2">
-            <h3 className="text-base font-semibold text-dash-ink">IPs con varias cuentas nuevas</h3>
-            <p className="text-sm text-dash-muted">
-              Dos o más registros desde la misma IP en el periodo. Puede ser una familia o una
-              oficina; muchas cuentas seguidas suelen ser bots o multicuentas.
-            </p>
+          <AdminSectionCard
+            title="IPs con varias cuentas nuevas"
+            description="Dos o más registros desde la misma IP en el periodo. Puede ser una familia o una oficina; muchas cuentas seguidas suelen ser bots o multicuentas."
+            icon={UserMultipleIcon}
+            tone="violet"
+            index={2}
+          >
             {summary.signupIps.length === 0 ? (
               <p className="text-sm text-dash-soft">Ninguna IP creó varias cuentas en el periodo.</p>
             ) : (
-              <div className={adminTableWrapClass}>
-                <table className={adminTableClass}>
-                  <thead className={adminTheadClass}>
+              <div className={cn(TABLE_WRAP_CLASS, "relative")}>
+                <table className="w-full text-left text-sm">
+                  <thead>
                     <tr>
-                      <th className={adminThClass}>IP</th>
-                      <th className={cn(adminThClass, "text-right")}>Cuentas</th>
-                      <th className={cn(adminThClass, "hidden sm:table-cell")}>Última</th>
-                      <th className={adminThClass}>
+                      <th className={TH}>IP</th>
+                      <th className={cn(TH, "text-right")}>Cuentas</th>
+                      <th className={cn(TH, "hidden sm:table-cell")}>Última</th>
+                      <th className={TH}>
                         <span className="sr-only">Acciones</span>
                       </th>
                     </tr>
                   </thead>
                   <tbody>
                     {summary.signupIps.map((row) => (
-                      <tr key={row.ip} className={adminRowClass}>
-                        <td className={adminTdClass}>
+                      <tr key={row.ip} className={ROW_CLASS}>
+                        <td className={cn(TD, "min-w-[8.5rem]")}>
                           <IpCell ip={row.ip} />
                           {row.blocked ? <BlockedBadge /> : null}
                         </td>
-                        <td className={cn(adminTdClass, "text-right tabular-nums")}>{row.accounts}</td>
-                        <td className={cn(adminTdClass, "hidden text-dash-soft sm:table-cell")}>
+                        <td className={cn(TD, "text-right")}>
+                          <CountCell value={row.accounts} />
+                        </td>
+                        <td className={cn(TD, "hidden whitespace-nowrap text-dash-soft sm:table-cell")}>
                           {formatDate(row.lastAt)}
                         </td>
-                        <td className={cn(adminTdClass, "text-right")}>
+                        <td className={cn(TD, "text-right")}>
                           {!row.blocked ? <BlockIpButton ip={row.ip} /> : null}
                         </td>
                       </tr>
@@ -213,41 +267,47 @@ export default function AdminSecurityPanel() {
                 </table>
               </div>
             )}
-          </section>
+          </AdminSectionCard>
         </>
       ) : null}
 
-      <section className="flex flex-col gap-2">
-        <h3 className="text-base font-semibold text-dash-ink">
-          IPs bloqueadas{summary ? ` (${summary.blockedCount})` : ""}
-        </h3>
+      <AdminSectionCard
+        title={`IPs bloqueadas${summary ? ` (${summary.blockedCount})` : ""}`}
+        icon={SecurityBlockIcon}
+        tone="red"
+        index={3}
+      >
         <ManualBlock />
         {blockedIps.length === 0 ? (
-          data ? <p className="text-sm text-dash-soft">No hay IPs bloqueadas.</p> : null
+          data ? <p className="mt-4 text-sm text-dash-soft">No hay IPs bloqueadas.</p> : null
         ) : (
-          <ul className={cn(surfaceClass, "divide-y divide-dash-line")}>
+          <ul className={cn(HAIRLINE_LIST_CLASS, "mt-4 border-t border-dash-line")}>
             {blockedIps.map((row) => (
-              <li key={row.id} className="flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-                <div className="min-w-0">
-                  <p className="text-sm">
-                    <IpCell ip={row.ip} />
-                    {!row.active ? (
-                      <AdminStatusBadge label="Vencido" className="ml-2 bg-dash-surface-2 px-2 py-0.5 text-dash-soft" />
-                    ) : null}
-                  </p>
-                  {row.reason ? <p className="text-xs text-dash-muted">{row.reason}</p> : null}
-                  <p className="text-xs text-dash-faint">
-                    {row.expiresAt ? `Hasta ${formatDateShort(row.expiresAt, true)}` : "Indefinido"} · desde{" "}
-                    {formatDateShort(row.createdAt, false)}
-                    {row.createdBy ? ` · ${formatPersonName(row.createdBy.name, row.createdBy.lastName)}` : ""}
-                  </p>
+              <li key={row.id} className="flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+                <div className="flex min-w-0 items-start gap-3">
+                  {/* Active block red; an expired one gray. */}
+                  <ToneIcon icon={SecurityBlockIcon} tone={row.active ? "red" : "gray"} className="mt-0.5" />
+                  <div className="min-w-0">
+                    <p className="text-sm">
+                      <IpCell ip={row.ip} />
+                      {!row.active ? <span className={cn(toneChip("gray"), "ml-2 align-[1px]")}>Vencido</span> : null}
+                    </p>
+                    {row.reason ? <p className="mt-0.5 text-xs text-dash-muted">{row.reason}</p> : null}
+                    <p className="mt-0.5 font-k-mono text-[0.7rem] text-dash-faint">
+                      {row.expiresAt ? `Hasta ${formatDateShort(row.expiresAt, true)}` : "Indefinido"} · desde{" "}
+                      {formatDateShort(row.createdAt, false)}
+                      {row.createdBy ? ` · ${formatPersonName(row.createdBy.name, row.createdBy.lastName)}` : ""}
+                    </p>
+                  </div>
                 </div>
-                <UnblockIpButton ip={row.ip} />
+                <div className="shrink-0 pl-[38px] sm:pl-0">
+                  <UnblockIpButton ip={row.ip} />
+                </div>
               </li>
             ))}
           </ul>
         )}
-      </section>
+      </AdminSectionCard>
     </div>
   );
 }

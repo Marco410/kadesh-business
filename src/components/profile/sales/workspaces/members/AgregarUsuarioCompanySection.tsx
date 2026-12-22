@@ -20,6 +20,12 @@ import { useUser } from "kadesh/utils/UserContext";
 import { canManageCompanyUsers } from "kadesh/utils/user-roles";
 import RoleAccessDeniedSection from "kadesh/components/profile/sales/RoleAccessDeniedSection";
 import AddCompanyUserForm from "kadesh/components/profile/sales/workspaces/members/AddCompanyUserForm";
+import { DashAvatar } from "kadesh/components/app-shell";
+import {
+  FOCUS_RING_CLASS,
+  META_CLASS,
+  SPINNER_CLASS,
+} from "kadesh/components/profile/sales/workspaces/workspaceStyles";
 
 export default function AgregarUsuarioCompanySection() {
   const { user, loading: sessionLoading, sessionPending } = useUser();
@@ -76,7 +82,7 @@ export default function AgregarUsuarioCompanySection() {
     return (
       <div className="max-w-7xl mx-auto flex justify-center py-20">
         <span
-          className="size-10 border-2 border-orange-500 border-t-transparent rounded-full animate-spin"
+          className={`size-10 ${SPINNER_CLASS}`}
           aria-hidden
         />
       </div>
@@ -97,11 +103,11 @@ export default function AgregarUsuarioCompanySection() {
   }
 
   return (
-    <div className="w-full max-w-6xl mx-auto px-4 py-8">
+    <div className="mx-auto w-full max-w-6xl px-4 py-6 sm:py-8">
       <div className="mb-6">
         <Link
           href={`${Routes.panel}?tab=workspaces`}
-          className="inline-flex items-center gap-1.5 text-sm text-dash-muted hover:text-orange-500 dark:hover:text-orange-400"
+          className={`inline-flex items-center gap-1.5 rounded-sm text-sm text-dash-muted hover:text-dash-ink ${FOCUS_RING_CLASS}`}
         >
           <HugeiconsIcon icon={ArrowLeft01Icon} size={16} />
           Volver a Espacios
@@ -116,9 +122,12 @@ export default function AgregarUsuarioCompanySection() {
           listRefetchQueries={listRefetchQueries}
         />
 
-        <div className="rounded-xl border border-dash-line bg-dash-surface overflow-hidden">
-          <h2 className="px-4 py-3 text-lg font-bold text-dash-ink bg-dash-surface-2 border-b border-dash-line">
-            Usuarios empresa ({companyUsers.length})
+        <div className="overflow-hidden rounded-[20px] border border-dash-line bg-dash-surface">
+          <h2 className="flex items-baseline justify-between gap-3 border-b border-dash-line px-4 py-3.5 sm:px-5">
+            <span className={META_CLASS}>Usuarios empresa</span>
+            <span className="font-k-display text-lg font-bold tabular-nums tracking-[-0.02em] text-dash-ink">
+              ({companyUsers.length})
+            </span>
           </h2>
           <div className="p-4">
             {!companyId ? (
@@ -127,46 +136,52 @@ export default function AgregarUsuarioCompanySection() {
               </p>
             ) : listLoading && companyUsers.length === 0 ? (
               <div className="flex justify-center py-10">
-                <span className="size-8 border-2 border-orange-500 border-t-transparent rounded-full animate-spin" />
+                <span className={`size-8 ${SPINNER_CLASS}`} />
               </div>
             ) : companyUsers.length === 0 ? (
               <p className="text-sm text-dash-muted">
                 Aún no hay usuarios con rol empresa. Crea uno con el formulario.
               </p>
             ) : (
-              <ul className="space-y-3">
+              <ul className="space-y-2">
                 {companyUsers.map((u) => (
                   <li
                     key={u.id}
-                    className={`flex flex-wrap items-center justify-between gap-2 py-3 px-3 rounded-lg border ${
+                    className={`flex items-center gap-3 rounded-2xl border px-3 py-2.5 ${
                       editingId === u.id
-                        ? "border-orange-500 dark:border-orange-500 bg-orange-50/50 dark:bg-orange-900/10"
-                        : "border-dash-line bg-dash-surface-2"
+                        ? "border-dash-ink bg-dash-surface-2"
+                        : "border-dash-line bg-dash-surface"
                     }`}
                   >
+                    <DashAvatar
+                      name={[u.name, u.lastName].filter(Boolean).join(" ") || u.email || "?"}
+                      tone="person"
+                      toneKey={u.id}
+                    />
                     <div className="min-w-0 flex-1">
-                      <p className="font-medium text-dash-ink truncate">
+                      <p className="truncate text-sm font-semibold text-dash-ink">
                         {[u.name, u.lastName].filter(Boolean).join(" ") || "—"}
                       </p>
                       <p className="text-sm text-dash-muted truncate">
                         {u.email || "Sin correo"}
                       </p>
                       {u.phone && (
-                        <p className="text-xs text-dash-muted mt-0.5">
+                        <p className="mt-0.5 font-k-mono text-[0.7rem] text-dash-muted">
                           {u.phone}
                         </p>
                       )}
                     </div>
                     <div className="flex items-center gap-2 shrink-0">
                       {user?.id === u.id && (
-                        <span className="inline-flex items-center gap-1 text-xs font-semibold text-orange-600 dark:text-orange-400 bg-orange-100 dark:bg-orange-900/40 px-2 py-1 rounded">
+                        <span className="inline-flex h-[22px] items-center rounded-full bg-tint-gray px-2 text-[0.74rem] font-semibold text-tint-gray-fg">
                           Tú
                         </span>
                       )}
                       <button
                         type="button"
                         onClick={() => setEditingId(u.id)}
-                        className="inline-flex items-center justify-center p-2 rounded-lg text-dash-muted hover:bg-[#eee] dark:hover:bg-[#333] hover:text-orange-500"
+                        aria-label="Editar"
+                        className={`grid size-10 place-items-center rounded-full text-dash-muted transition-colors hover:bg-dash-hover hover:text-dash-ink ${FOCUS_RING_CLASS}`}
                         title="Editar"
                       >
                         <HugeiconsIcon icon={Edit02Icon} size={18} />

@@ -9,9 +9,9 @@ import {
 } from "../constants";
 import type { AdminHealthFlag } from "./analytics-queries";
 
-const NEUTRAL = "bg-dash-surface-2 text-dash-muted";
+const NEUTRAL = "bg-tint-gray text-tint-gray-fg";
 
-/** Salud de 0 a 100 con el color de su nivel (sana, por observar, en riesgo). */
+/** Salud de 0 a 100 en una píldora teñida de su nivel: sana verde, por observar ámbar, en riesgo rojo. */
 export function HealthBadge({
   score,
   label,
@@ -28,13 +28,14 @@ export function HealthBadge({
     <span
       title={`Salud ${score} de 100 · ${levelLabel}`}
       className={cn(
-        "inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-semibold tabular-nums",
+        "inline-flex h-[22px] items-center gap-1.5 whitespace-nowrap rounded-full px-2 text-xs font-semibold tabular-nums",
         HEALTH_LEVEL_CLASSES[label] ?? NEUTRAL,
         className,
       )}
     >
+      <span aria-hidden className="size-[7px] shrink-0 rounded-full bg-current" />
       <span className="sr-only">Salud</span>
-      {score}
+      <span className="font-k-display">{score}</span>
       {showLabel ? <span className="font-medium">· {levelLabel}</span> : null}
     </span>
   );
@@ -45,9 +46,9 @@ export function HealthTrend({ trend, changePct }: { trend: string; changePct: nu
   const icon = trend === "up" ? ArrowUpRight01Icon : trend === "down" ? ArrowDownRight01Icon : null;
   const tone =
     trend === "up"
-      ? "text-emerald-700 dark:text-emerald-400"
+      ? "text-tint-green-fg"
       : trend === "down"
-        ? "text-red-700 dark:text-red-400"
+        ? "text-tint-red-fg"
         : "text-dash-muted";
   return (
     <span className={cn("inline-flex items-center gap-0.5 whitespace-nowrap text-xs font-medium", tone)}>
@@ -75,10 +76,8 @@ export function HealthSignals({
           key={`${flag.key}-${flag.reason}`}
           title={flag.label}
           className={cn(
-            "rounded-lg px-2 py-0.5 text-xs font-medium",
-            flag.key === "churn_risk"
-              ? "bg-red-500/10 text-red-800 dark:text-red-300"
-              : "bg-emerald-500/10 text-emerald-800 dark:text-emerald-300",
+            "rounded-full px-2 py-0.5 text-xs font-medium",
+            flag.key === "churn_risk" ? "bg-tint-red text-tint-red-fg" : "bg-tint-green text-tint-green-fg",
           )}
         >
           {compact ? (HEALTH_SIGNAL_LABELS[flag.key] ?? flag.key) : flag.label}

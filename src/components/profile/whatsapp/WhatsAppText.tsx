@@ -74,7 +74,7 @@ export default function WhatsAppText({ text }: { text: string }) {
             href={part}
             target="_blank"
             rel="noopener noreferrer"
-            className="break-all text-sky-700 underline decoration-sky-700/40 underline-offset-2 hover:decoration-sky-700 dark:text-sky-300 dark:decoration-sky-300/40"
+            className="break-all text-tint-blue-fg underline decoration-current/40 underline-offset-2 hover:decoration-current"
           >
             {part}
           </a>

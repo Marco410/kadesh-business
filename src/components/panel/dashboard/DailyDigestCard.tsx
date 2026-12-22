@@ -13,8 +13,15 @@ import type { NavAccessContext } from "kadesh/components/profile/usuarios/can";
 import { KADESH_URIM_AI_NAME } from "kadesh/components/profile/ai/constants";
 import { useDailyDigest } from "kadesh/components/profile/ai/useDailyDigest";
 import { useAiActionLinks } from "kadesh/components/profile/ai/useAiActionLinks";
-import { AiStepTimeline } from "kadesh/components/profile/ai/AiActionList";
 import { AiThinking } from "kadesh/components/profile/ai/AiVisuals";
+import { AiStepTimeline } from "kadesh/components/profile/ai/AiActionList";
+import { cn } from "kadesh/utils/cn";
+import {
+  AI_LINK_CLASS,
+  FOCUS_RING_CLASS,
+  GHOST_BUTTON_CLASS,
+  META_CLASS,
+} from "./dashboardStyles";
 
 type DailyDigestCardProps = {
   companyId: string;
@@ -42,22 +49,33 @@ const DIGEST_STEPS = [
   "Eligiendo tus 3 pasos de hoy",
 ] as const;
 
+const CARD_CLASS = "rounded-[20px] border border-dash-line bg-dash-surface p-5 md:p-6";
+
+/** AI mark: the sparkles glyph in the Kadesh AI gradient, on a neutral tile. */
+function AiMark() {
+  return (
+    <span className="ai-urim-icon grid size-10 shrink-0 place-items-center rounded-xl bg-dash-surface-2">
+      <HugeiconsIcon icon={SparklesIcon} size={20} />
+    </span>
+  );
+}
+
 function DigestDescription({ isCompanyWide }: { isCompanyWide: boolean }) {
   return (
-    <div className="space-y-2">
+    <div className="space-y-3">
       <p className="text-sm text-dash-muted">
         {isCompanyWide
           ? `${KADESH_URIM_AI_NAME} revisa el pipeline de la empresa y te propone 3 siguientes pasos para hoy: a quién contactar, qué cotización empujar y qué seguimiento no puede esperar.`
           : `${KADESH_URIM_AI_NAME} revisa tus clientes y te propone 3 siguientes pasos para hoy: a quién contactar, qué cotización empujar y qué seguimiento no puede esperar.`}
       </p>
-      <ul className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1">
+      <ul className="grid grid-cols-1 gap-x-4 gap-y-1.5 sm:grid-cols-2">
         {DIGEST_SOURCES.map((source) => (
           <li
             key={source}
-            className="flex items-center gap-2 text-sm text-dash-muted"
+            className="flex items-center gap-2 text-sm text-dash-soft"
           >
             <span
-              className="h-1.5 w-1.5 shrink-0 rounded-full"
+              className="size-1.5 shrink-0 rounded-full"
               style={{
                 background:
                   "linear-gradient(135deg, var(--ai-urim-purple), var(--ai-urim-blue))",
@@ -94,31 +112,30 @@ export function DailyDigestCard({
 
   if (digest.liveLoading && !configured) {
     return (
-      <section
-        className="rounded-3xl border border-dash-line bg-dash-surface p-4 shadow-sm"
-        aria-hidden
-      >
+      <section className={CARD_CLASS} aria-hidden>
         <div className="h-20 rounded-xl dash-shimmer" />
       </section>
     );
   }
 
   if (!digest.isAiLive) {
+    const configureLabel = configured
+      ? "Probar conexión"
+      : `Configurar ${KADESH_URIM_AI_NAME}`;
     return (
-      <section className="rounded-3xl border border-dash-line bg-dash-surface p-4 shadow-sm">
-        <div className="flex items-start gap-3">
-          <span className="ai-urim-icon mt-0.5">
-            <HugeiconsIcon icon={SparklesIcon} size={22} />
-          </span>
+      <section className={CARD_CLASS}>
+        <div className="flex items-start gap-3.5">
+          <AiMark />
           <div className="min-w-0 flex-1">
-            <h3 className="text-lg font-semibold text-dash-ink">
+            <p className={META_CLASS}>{KADESH_URIM_AI_NAME}</p>
+            <h3 className="mt-1 font-k-display text-xl font-bold leading-tight tracking-[-0.015em] text-dash-ink">
               {title}
             </h3>
-            <div className="mt-1">
+            <div className="mt-2">
               <DigestDescription isCompanyWide={isCompanyWide} />
             </div>
             {configured ? (
-              <p className="mt-2 text-sm text-dash-muted">
+              <p className="mt-3 text-sm text-dash-muted">
                 Prueba la conexión de {KADESH_URIM_AI_NAME} para desbloquearlo.
               </p>
             ) : null}
@@ -127,26 +144,19 @@ export function DailyDigestCard({
                 <button
                   type="button"
                   onClick={onConfigure}
-                  className="mt-3 inline-flex items-center gap-1 text-sm font-medium text-orange-600 hover:underline dark:text-orange-400"
+                  className={cn(AI_LINK_CLASS, "mt-4")}
                 >
-                  {configured
-                    ? "Probar conexión"
-                    : `Configurar ${KADESH_URIM_AI_NAME}`}
+                  {configureLabel}
                   <HugeiconsIcon icon={ArrowRight01Icon} size={12} />
                 </button>
               ) : (
-                <Link
-                  href={Routes.panelAi}
-                  className="mt-3 inline-flex items-center gap-1 text-sm font-medium text-orange-600 hover:underline dark:text-orange-400"
-                >
-                  {configured
-                    ? "Probar conexión"
-                    : `Configurar ${KADESH_URIM_AI_NAME}`}
+                <Link href={Routes.panelAi} className={cn(AI_LINK_CLASS, "mt-4")}>
+                  {configureLabel}
                   <HugeiconsIcon icon={ArrowRight01Icon} size={12} />
                 </Link>
               )
             ) : (
-              <p className="mt-2 text-sm text-dash-faint dark:text-[#7a7a7a]">
+              <p className="mt-3 text-sm text-dash-faint">
                 Pide al administrador de la empresa que active{" "}
                 {KADESH_URIM_AI_NAME}.
               </p>
@@ -158,22 +168,19 @@ export function DailyDigestCard({
   }
 
   return (
-    <section className="rounded-3xl border border-dash-line bg-dash-surface p-4 shadow-sm">
-      <div className="flex items-start justify-between gap-3 mb-3">
-        <div className="min-w-0">
-          <div className="flex items-center gap-2">
-            <span className="ai-urim-icon">
-              <HugeiconsIcon icon={SparklesIcon} size={20} />
-            </span>
-            <h3 className="text-base font-semibold text-dash-ink">
+    <section className={CARD_CLASS}>
+      <div className="mb-4 flex items-start justify-between gap-3">
+        <div className="flex min-w-0 items-center gap-3.5">
+          <AiMark />
+          <div className="min-w-0">
+            <h3 className="font-k-display text-xl font-bold leading-tight tracking-[-0.015em] text-dash-ink">
               {title}
             </h3>
-          </div>
-          {insight?.generatedAt ? (
-            <p className="mt-0.5 text-xs text-dash-faint dark:text-[#7a7a7a]">
-              {formatDate(insight.generatedAt)}
+            <p className={cn(META_CLASS, "mt-1 truncate")}>
+              {KADESH_URIM_AI_NAME}
+              {insight?.generatedAt ? ` · ${formatDate(insight.generatedAt)}` : ""}
             </p>
-          ) : null}
+          </div>
         </div>
         {insight ? (
           <button
@@ -181,14 +188,17 @@ export function DailyDigestCard({
             onClick={() => void digest.generate(true)}
             disabled={digest.generating}
             title={digest.isManaged ? digest.creditHint : undefined}
-            className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-dash-line px-2.5 py-1.5 text-xs font-medium text-dash-muted hover:border-violet-300 hover:text-violet-700 disabled:opacity-50 dark:hover:border-violet-500/50 dark:hover:text-violet-300"
+            aria-label={digest.generating ? "Regenerando…" : "Regenerar"}
+            className={cn(GHOST_BUTTON_CLASS, "h-9 px-3 sm:px-3.5")}
           >
             <HugeiconsIcon
               icon={RefreshIcon}
               size={14}
-              className={digest.generating ? "animate-spin" : undefined}
+              className={digest.generating ? "animate-spin motion-reduce:animate-none" : undefined}
             />
-            {digest.generating ? "Regenerando…" : "Regenerar"}
+            <span className="hidden sm:inline">
+              {digest.generating ? "Regenerando…" : "Regenerar"}
+            </span>
           </button>
         ) : null}
       </div>
@@ -199,7 +209,7 @@ export function DailyDigestCard({
           steps={DIGEST_STEPS}
         />
       ) : digest.error ? (
-        <p className="text-sm text-red-700 dark:text-red-400">
+        <p className="text-sm text-[#c0392b] dark:text-[#ff7b6b]">
           No se pudo cargar el resumen del día. Inténtalo de nuevo en un
           momento.
         </p>
@@ -210,13 +220,14 @@ export function DailyDigestCard({
       ) : (
         <div>
           <DigestDescription isCompanyWide={isCompanyWide} />
-          <p className="mt-2 text-sm text-dash-faint dark:text-[#7a7a7a]">
-            {digest.creditHint}
-          </p>
+          <p className="mt-3 text-sm text-dash-faint">{digest.creditHint}</p>
           <button
             type="button"
             onClick={() => void digest.generate(false)}
-            className="ai-urim-fill mt-3 inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium"
+            className={cn(
+              "ai-urim-fill mt-4 inline-flex h-10 items-center gap-2 rounded-full px-4 font-k-display text-sm font-semibold tracking-[-0.01em]",
+              FOCUS_RING_CLASS,
+            )}
           >
             <HugeiconsIcon icon={SparklesIcon} size={16} />
             {generateLabel}

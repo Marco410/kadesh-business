@@ -2,6 +2,7 @@
 
 import { useLayoutEffect, useRef, useState } from "react";
 import { useApplyOnKeyChange } from "kadesh/utils/useApplyOnKeyChange";
+import { FOCUS_RING_CLASS } from "./aiStyles";
 
 type ExpandableCopyProps = {
   text: string;
@@ -52,7 +53,7 @@ export function ExpandableCopy({ text, lines = 2 }: ExpandableCopyProps) {
         <button
           type="button"
           onClick={() => setOpen((current) => !current)}
-          className="mt-0.5 text-xs font-medium text-orange-600 hover:underline dark:text-orange-400"
+          className={`mt-1 rounded-sm text-xs font-semibold text-dash-ink underline underline-offset-2 decoration-dash-line-strong hover:decoration-dash-ink ${FOCUS_RING_CLASS}`}
           aria-expanded={open}
         >
           {open ? "Ver menos" : "Ver más"}

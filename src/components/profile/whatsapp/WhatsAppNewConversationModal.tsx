@@ -16,9 +16,24 @@ import {
 } from "./queries";
 import type { WhatsAppChatTarget } from "./WhatsAppChatPanel";
 import { friendlyErrorText } from "kadesh/utils/errorText";
-
-const inputClass =
-  "w-full rounded-lg border border-dash-line bg-dash-surface px-3 py-2.5 text-sm text-dash-ink placeholder:text-dash-faint focus:outline-none focus:ring-2 focus:ring-orange-500 disabled:opacity-60";
+import { DashAvatar } from "kadesh/components/app-shell";
+import {
+  FORM_LABEL_CLASS,
+  INPUT_CLASS,
+  MODAL_BACKDROP_CLASS,
+  MODAL_DESCRIPTION_CLASS,
+  MODAL_FOOTER_CLASS,
+  MODAL_HEADER_CLASS,
+  MODAL_PANEL_CLASS,
+  MODAL_POSITION_CLASS,
+  MODAL_PRIMARY_CLASS,
+  MODAL_SECONDARY_CLASS,
+  MODAL_TITLE_CLASS,
+  OPTION_ROW_CLASS,
+  SEGMENTED_SHELL_CLASS,
+  SPINNER_CLASS,
+  segmentedButtonClass,
+} from "./whatsappStyles";
 
 type Mode = "cliente" | "equipo";
 
@@ -113,27 +128,31 @@ export default function WhatsAppNewConversationModal({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 bg-black/50 z-[80]"
+            className={`${MODAL_BACKDROP_CLASS} z-[80]`}
             onClick={handleClose}
           />
           <motion.div
-            initial={{ opacity: 0, scale: 0.95 }}
-            animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0, scale: 0.95 }}
-            className="fixed inset-0 z-[90] flex items-center justify-center p-4 pointer-events-none"
+            initial={{ opacity: 0, y: 24 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 24 }}
+            className={`${MODAL_POSITION_CLASS} z-[90]`}
           >
             <div
-              className="w-full max-w-sm rounded-3xl border border-dash-line bg-dash-surface p-5 shadow-2xl pointer-events-auto"
+              className={`${MODAL_PANEL_CLASS} sm:max-w-md`}
               onClick={(e) => e.stopPropagation()}
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="whatsapp-new-conversation-title"
             >
-              <h3 className="text-lg font-bold text-dash-ink">
+              <div className={MODAL_HEADER_CLASS}>
+              <h3 id="whatsapp-new-conversation-title" className={MODAL_TITLE_CLASS}>
                 Nueva conversación
               </h3>
 
               <div
                 role="tablist"
                 aria-label="Tipo de conversación"
-                className="mt-3 inline-flex rounded-lg bg-dash-surface-2 p-1"
+                className={`${SEGMENTED_SHELL_CLASS} mt-3`}
               >
                 {(["cliente", "equipo"] as const).map((item) => {
                   const selected = mode === item;
@@ -144,28 +163,27 @@ export default function WhatsAppNewConversationModal({
                       role="tab"
                       aria-selected={selected}
                       onClick={() => setMode(item)}
-                      className={`h-8 rounded-md px-3 text-xs font-semibold transition-colors ${
-                        selected
-                          ? "bg-white text-dash-ink shadow-sm dark:bg-[#3a3a3a]"
-                          : "text-dash-muted hover:text-dash-ink"
-                      }`}
+                      className={segmentedButtonClass(selected)}
                     >
                       {item === "cliente" ? "Cliente" : "Mi equipo"}
                     </button>
                   );
                 })}
               </div>
+              </div>
+
+              <div className="px-5 py-5 sm:px-6">
 
               {mode === "cliente" ? (
                 <>
-                  <p className="mt-3 text-sm text-dash-muted">
+                  <p className={MODAL_DESCRIPTION_CLASS}>
                     Agrega el cliente con su nombre y teléfono para poder escribirle. Queda
                     guardado en tus clientes.
                   </p>
 
-                  <div className="mt-4 flex flex-col gap-3">
+                  <div className="mt-4 flex flex-col gap-4">
                     <label className="block">
-                      <span className="mb-1.5 block text-xs font-medium text-dash-muted">
+                      <span className={FORM_LABEL_CLASS}>
                         Nombre
                       </span>
                       <input
@@ -175,11 +193,11 @@ export default function WhatsAppNewConversationModal({
                         disabled={loading}
                         autoFocus
                         placeholder="Ej. Juan Pérez"
-                        className={inputClass}
+                        className={INPUT_CLASS}
                       />
                     </label>
                     <label className="block">
-                      <span className="mb-1.5 block text-xs font-medium text-dash-muted">
+                      <span className={FORM_LABEL_CLASS}>
                         Teléfono (con lada)
                       </span>
                       <input
@@ -189,7 +207,7 @@ export default function WhatsAppNewConversationModal({
                         onChange={(e) => setPhone(e.target.value)}
                         disabled={loading}
                         placeholder="Ej. +52 55 1234 5678"
-                        className={inputClass}
+                        className={INPUT_CLASS}
                       />
                     </label>
                   </div>
@@ -200,12 +218,12 @@ export default function WhatsAppNewConversationModal({
                     plática sin que tengas que hacer nada desde tu WhatsApp normal.
                   </p>
 
-                  <div className="mt-5 flex justify-end gap-2">
+                  <div className={`${MODAL_FOOTER_CLASS} mt-5`}>
                     <button
                       type="button"
                       onClick={handleClose}
                       disabled={loading}
-                      className="h-10 rounded-lg px-4 text-sm font-semibold text-dash-muted hover:bg-dash-hover disabled:opacity-60"
+                      className={MODAL_SECONDARY_CLASS}
                     >
                       Cancelar
                     </button>
@@ -213,7 +231,7 @@ export default function WhatsAppNewConversationModal({
                       type="button"
                       onClick={() => void handleSave()}
                       disabled={!canSave || loading}
-                      className="h-10 rounded-full dash-grad-accent px-4 text-sm font-semibold text-white hover:shadow-dash-accent-lift disabled:cursor-not-allowed disabled:opacity-60 shadow-dash-accent"
+                      className={MODAL_PRIMARY_CLASS}
                     >
                       {loading ? "Agregando..." : "Agregar y abrir chat"}
                     </button>
@@ -221,22 +239,22 @@ export default function WhatsAppNewConversationModal({
                 </>
               ) : (
                 <>
-                  <p className="mt-3 text-sm text-dash-muted">
+                  <p className={MODAL_DESCRIPTION_CLASS}>
                     Escríbele por WhatsApp a alguien de tu equipo. Se usa el teléfono de su
                     perfil; el chat solo lo ven esa persona y tú.
                   </p>
 
-                  <div className="mt-4 max-h-64 overflow-y-auto rounded-lg border border-dash-line">
+                  <div className="mt-4 max-h-72 overflow-y-auto overscroll-contain">
                     {teamLoading && members.length === 0 ? (
                       <div className="flex justify-center py-6">
-                        <span className="size-5 animate-spin rounded-full border-2 border-orange-500 border-t-transparent" />
+                        <span className={`${SPINNER_CLASS} size-5`} />
                       </div>
                     ) : members.length === 0 ? (
-                      <p className="p-4 text-center text-sm text-dash-muted">
+                      <p className="rounded-2xl border border-dash-line p-4 text-center text-sm text-dash-muted">
                         No hay nadie más en tu empresa todavía.
                       </p>
                     ) : (
-                      <ul>
+                      <ul className="space-y-2">
                         {members.map((member) => (
                           <li key={member.id}>
                             <button
@@ -249,15 +267,24 @@ export default function WhatsAppNewConversationModal({
                                   phone: member.phone,
                                 })
                               }
-                              className="flex w-full flex-col items-start gap-0.5 border-b border-dash-line px-4 py-3 text-left transition-colors last:border-0 hover:bg-black/[0.03] disabled:cursor-not-allowed disabled:opacity-50 dark:hover:bg-white/5"
+                              className={OPTION_ROW_CLASS}
                             >
-                              <span className="text-sm font-semibold text-dash-ink">
-                                {member.name}
-                              </span>
-                              <span className="text-xs text-dash-muted">
-                                {member.canReceiveWhatsapp
-                                  ? member.phone
-                                  : "Sin teléfono en su perfil"}
+                              <DashAvatar name={member.name} tone="person" toneKey={member.id} size="md" />
+                              <span className="flex min-w-0 flex-col gap-0.5">
+                                <span className="truncate font-k-display text-[0.95rem] font-semibold tracking-[-0.01em] text-dash-ink">
+                                  {member.name}
+                                </span>
+                                <span
+                                  className={
+                                    member.canReceiveWhatsapp
+                                      ? "font-k-mono text-[0.72rem] tabular-nums text-dash-muted"
+                                      : "text-xs text-dash-muted"
+                                  }
+                                >
+                                  {member.canReceiveWhatsapp
+                                    ? member.phone
+                                    : "Sin teléfono en su perfil"}
+                                </span>
                               </span>
                             </button>
                           </li>
@@ -266,17 +293,18 @@ export default function WhatsAppNewConversationModal({
                     )}
                   </div>
 
-                  <div className="mt-5 flex justify-end">
+                  <div className={`${MODAL_FOOTER_CLASS} mt-5`}>
                     <button
                       type="button"
                       onClick={handleClose}
-                      className="h-10 rounded-lg px-4 text-sm font-semibold text-dash-muted hover:bg-dash-hover"
+                      className={MODAL_SECONDARY_CLASS}
                     >
                       Cancelar
                     </button>
                   </div>
                 </>
               )}
+              </div>
             </div>
           </motion.div>
         </>

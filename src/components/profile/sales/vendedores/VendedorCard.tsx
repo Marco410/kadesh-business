@@ -2,14 +2,32 @@
 
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
-  UserIcon,
   Mail01Icon,
   CallIcon,
   Chart01Icon,
+  Calendar03Icon,
+  FileAttachmentIcon,
+  Task01Icon,
+  PercentCircleIcon,
+  CheckmarkBadge01Icon,
   ViewIcon,
 } from "@hugeicons/core-free-icons";
+import { DashAvatar, ToneIcon } from "kadesh/components/app-shell";
+import { TONE_TILE_CLASS } from "kadesh/components/app-shell/tones";
+import { cn } from "kadesh/utils/cn";
 import type { VendedorWithStats } from "./queries";
 import StatItem from "./StatItem";
+import {
+  COMMISSION_VALUE_CLASS,
+  GHOST_PILL_CLASS,
+  META_CLASS,
+  METRIC_TONE,
+  SELLER_CARD_CLASS,
+  SELLER_CONTACT_CLASS,
+  SELLER_NAME_CLASS,
+  STAT_STRIP_CLASS,
+  TONE_BADGE_CLASS,
+} from "./vendedoresStyles";
 
 function formatName(
   name: string,
@@ -25,69 +43,91 @@ interface VendedorCardProps {
 }
 
 export default function VendedorCard({ vendedor: v, onViewDetail }: VendedorCardProps) {
+  const fullName = formatName(v.name, v.lastName, v.secondLastName);
   return (
-    <div className="rounded-3xl border border-dash-line bg-dash-surface p-5 shadow-sm hover:border-orange-500/30 dark:hover:border-orange-500/30 transition-colors">
+    <article className={SELLER_CARD_CLASS}>
       <div className="flex items-start gap-3">
-        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-orange-500/10 dark:bg-orange-500/20 text-orange-500 dark:text-orange-400">
-          <HugeiconsIcon icon={UserIcon} size={22} />
-        </span>
+        {/* Same tone the seller has on every screen (hash of the user id). */}
+        <DashAvatar name={fullName || "?"} size="md" tone="person" toneKey={v.id} />
         <div className="min-w-0 flex-1">
-          <p className="font-semibold text-dash-ink truncate">
-            {formatName(v.name, v.lastName, v.secondLastName)}
-          </p>
-          {v.email && (
-            <a
-              href={`mailto:${v.email}`}
-              className="mt-0.5 flex items-center gap-1.5 text-sm text-dash-muted hover:text-orange-500 dark:hover:text-orange-400 truncate"
-            >
-              <HugeiconsIcon icon={Mail01Icon} size={14} />
-              {v.email}
-            </a>
-          )}
-          {v.phone && (
-            <a
-              href={`tel:${v.phone}`}
-              className="mt-0.5 flex items-center gap-1.5 text-sm text-dash-muted hover:text-orange-500 dark:hover:text-orange-400"
-            >
-              <HugeiconsIcon icon={CallIcon} size={14} />
-              {v.phone}
-            </a>
+          <div className="flex items-start justify-between gap-2">
+            <p className={cn(SELLER_NAME_CLASS, "pt-0.5")}>{fullName}</p>
+            {v.salesPersonVerified && (
+              <span className={cn(TONE_BADGE_CLASS, TONE_TILE_CLASS.green)}>
+                <HugeiconsIcon icon={CheckmarkBadge01Icon} size={13} strokeWidth={2} />
+                Verificado
+              </span>
+            )}
+          </div>
+          {(v.email || v.phone) && (
+            <div className="mt-1.5 space-y-1">
+              {v.email && (
+                <a href={`mailto:${v.email}`} className={SELLER_CONTACT_CLASS}>
+                  <HugeiconsIcon icon={Mail01Icon} size={13} className="shrink-0" />
+                  <span className="truncate">{v.email}</span>
+                </a>
+              )}
+              {v.phone && (
+                <a href={`tel:${v.phone}`} className={SELLER_CONTACT_CLASS}>
+                  <HugeiconsIcon icon={CallIcon} size={13} className="shrink-0" />
+                  <span className="truncate">{v.phone}</span>
+                </a>
+              )}
+            </div>
           )}
         </div>
-        {v.salesPersonVerified && (
-          <span className="shrink-0 rounded-full bg-green-500/15 px-2 py-0.5 text-xs font-medium text-green-700 dark:text-green-400">
-            Verificado
-          </span>
-        )}
       </div>
-      <div className="mt-4 pt-4 border-t border-dash-line grid grid-cols-2 gap-3">
+
+      <div className={cn(STAT_STRIP_CLASS, "mt-4")}>
         <StatItem
           label="Leads asignados"
           value={v.businessLeadsAssignedCount ?? 0}
-          icon={<HugeiconsIcon icon={Chart01Icon} size={16} />}
+          icon={Chart01Icon}
+          tone={METRIC_TONE.leads}
+          className="border-r border-b border-dash-line"
         />
-        <StatItem label="Actividades" value={v.salesActivitiesCount ?? 0} />
-        <StatItem label="Propuestas" value={v.proposalsCount ?? 0} />
-        <StatItem label="Seguimientos" value={v.followUpTasksCount ?? 0} />
+        <StatItem
+          label="Actividades"
+          value={v.salesActivitiesCount ?? 0}
+          icon={Calendar03Icon}
+          tone={METRIC_TONE.activities}
+          className="border-b border-dash-line"
+        />
+        <StatItem
+          label="Propuestas"
+          value={v.proposalsCount ?? 0}
+          icon={FileAttachmentIcon}
+          tone={METRIC_TONE.proposals}
+          className="border-r border-dash-line"
+        />
+        <StatItem
+          label="Seguimientos"
+          value={v.followUpTasksCount ?? 0}
+          icon={Task01Icon}
+          tone={METRIC_TONE.followUps}
+        />
       </div>
+
       {v.salesComission != null && (
-        <p className="mt-3 text-sm text-dash-muted">
-          Comisión:{" "}
-          <span className="font-medium text-dash-ink">
-            {v.salesComission}%
+        <p className="mt-3 flex items-center justify-between gap-2 px-1">
+          <span className="flex items-center gap-1.5">
+            <ToneIcon icon={PercentCircleIcon} tone={METRIC_TONE.commission} />
+            <span className={cn(META_CLASS, "text-[0.62rem]")}>Comisión</span>
           </span>
+          <span className={COMMISSION_VALUE_CLASS}>{v.salesComission}%</span>
         </p>
       )}
-      <div className="mt-4 pt-3 border-t border-dash-line">
+
+      <div className="mt-auto pt-4">
         <button
           type="button"
           onClick={() => onViewDetail(v.id)}
-          className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-xl border border-dash-line text-sm font-medium text-dash-ink hover:bg-dash-hover transition-colors"
+          className={cn(GHOST_PILL_CLASS, "h-10 w-full text-sm")}
         >
-          <HugeiconsIcon icon={ViewIcon} size={18} />
+          <HugeiconsIcon icon={ViewIcon} size={17} strokeWidth={1.8} />
           Ver detalles
         </button>
       </div>
-    </div>
+    </article>
   );
 }

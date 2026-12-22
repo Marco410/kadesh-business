@@ -6,6 +6,12 @@ import { useMutation, useQuery } from "@apollo/client";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Edit02Icon, EyeIcon, LinkSquare02Icon, PlusSignIcon, StarIcon } from "@hugeicons/core-free-icons";
 import { sileo } from "sileo";
+import { cn } from "kadesh/utils/cn";
+import { FOCUS_RING_CLASS } from "kadesh/components/profile/sales/clientesStyles";
+import { CLICK_ROW_CLASS, TD_BASE_CLASS, TH_BASE_CLASS } from "../analytics/analyticsStyles";
+import { NAME_BUTTON_CLASS, PHONE_CARD_CLASS } from "../clients/clientsStyles";
+import { StoreSourceChip, StoreStars, StoreStockChip, StoreThumb } from "./StoreChips";
+import { MONEY_CLASS, MONO_CLASS } from "./storeStyles";
 import { adminErrorText } from "../errors";
 import { useAdminNavigation } from "../hooks/useAdminNavigation";
 import { useDebouncedValue } from "../hooks/useDebouncedValue";
@@ -26,11 +32,7 @@ import AdminStoreProductEditor from "./AdminStoreProductEditor";
 import {
   ADMIN_STORE_PRODUCTS_PAGE_SIZE,
   ADMIN_STORE_TAXONOMY_TAKE,
-  STORE_INVENTORY,
   STORE_NEW_PRODUCT,
-  STORE_SOURCE,
-  STORE_SOURCE_CLASS,
-  STORE_SOURCE_LABELS,
   STORE_SOURCE_OPTIONS,
   STORE_STATUS_CLASS,
   STORE_STATUS_DOT,
@@ -49,11 +51,49 @@ import {
 
 const STATUS_ORDER = ["active", "draft", "paused", "archived"];
 
-function stockLabel(row: AdminStoreProductRow): { text: string; warn: boolean } {
-  if (row.source === STORE_SOURCE.MERCADO_LIBRE) return { text: "Se vende en Mercado Libre", warn: false };
-  if (row.inventoryPolicy === STORE_INVENTORY.UNTRACKED) return { text: "Sobre pedido", warn: false };
-  if (row.stockTotal <= 0) return { text: "Sin stock", warn: true };
-  return { text: `${row.stockTotal.toLocaleString("es-MX")} en stock`, warn: false };
+const TH = cn(TH_BASE_CLASS, "px-4 py-3");
+const TD = cn(TD_BASE_CLASS, "px-4 py-3 align-middle");
+
+function metaLabel(row: AdminStoreProductRow) {
+  return (
+    [row.category, row.brand, row.variantsCount > 1 ? `${row.variantsCount} variantes` : null].filter(Boolean).join(" · ") ||
+    "Sin categoría"
+  );
+}
+
+function StatusPill({ status }: { status: string }) {
+  return (
+    <AdminStatusBadge
+      label={STORE_STATUS_LABELS[status] ?? status}
+      className={STORE_STATUS_CLASS[status] ?? STORE_STATUS_CLASS.draft}
+    />
+  );
+}
+
+/** Price in Inter Tight, the old price struck through in mono. */
+function Price({ row, align = "right" }: { row: AdminStoreProductRow; align?: "left" | "right" }) {
+  return (
+    <span className={cn("flex flex-col", align === "right" ? "items-end" : "items-start")}>
+      <span className={cn(MONEY_CLASS, "text-[15px]")}>{row.priceCents > 0 ? formatCents(row.priceCents) : "—"}</span>
+      {row.compareAtPriceCents ? (
+        <span className="font-k-mono text-[0.7rem] tabular-nums text-dash-faint line-through">
+          {formatCents(row.compareAtPriceCents)}
+        </span>
+      ) : null}
+    </span>
+  );
+}
+
+function Rating({ row }: { row: AdminStoreProductRow }) {
+  if (row.ratingCount <= 0) return <span className="text-xs text-dash-faint">Sin reseñas</span>;
+  return (
+    <span className="inline-flex items-center gap-1.5 whitespace-nowrap" title="Calificación y número de reseñas">
+      <StoreStars rating={row.ratingAverage} size={13} />
+      <span className="text-xs font-semibold tabular-nums text-dash-soft">
+        {row.ratingAverage.toFixed(1)} <span className="font-normal text-dash-muted">({row.ratingCount})</span>
+      </span>
+    </span>
+  );
 }
 
 /**
@@ -132,6 +172,52 @@ export default function AdminStoreProductsPanel() {
     }
   }
 
+  const renderActions = (row: AdminStoreProductRow) => {
+    const publicUrl = row.status === "active" ? storeProductPublicUrl(row.slug) : null;
+    return (
+      <>
+        <button
+          type="button"
+          onClick={() => void toggleFeatured(row)}
+          disabled={busyId === row.id}
+          aria-pressed={row.isFeatured}
+          aria-label={row.isFeatured ? "Quitar de destacados" : "Destacar"}
+          title={row.isFeatured ? "Quitar de destacados" : "Destacar en la tienda"}
+          className={cn(
+            "inline-flex size-10 cursor-pointer items-center justify-center rounded-full border-[1.5px] transition-colors disabled:pointer-events-none disabled:opacity-50",
+            FOCUS_RING_CLASS,
+            row.isFeatured
+              ? "border-transparent bg-tint-amber text-tint-amber-fg"
+              : "border-dash-line-strong bg-dash-surface text-dash-soft hover:border-dash-ink",
+          )}
+        >
+          <HugeiconsIcon icon={StarIcon} size={18} className={row.isFeatured ? "fill-current" : undefined} />
+        </button>
+        <button
+          type="button"
+          onClick={() => openProduct(row.id)}
+          aria-label="Editar producto"
+          title="Editar producto"
+          className={adminButtonClass({ variant: "outline", size: "icon-sm", className: "text-dash-soft" })}
+        >
+          <HugeiconsIcon icon={Edit02Icon} size={18} />
+        </button>
+        {publicUrl ? (
+          <a
+            href={publicUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="Ver en la tienda"
+            title="Ver en la tienda"
+            className={adminButtonClass({ variant: "outline", size: "icon-sm", className: "text-dash-soft" })}
+          >
+            <HugeiconsIcon icon={LinkSquare02Icon} size={18} />
+          </a>
+        ) : null}
+      </>
+    );
+  };
+
   return (
     <div className="flex flex-col gap-4">
       <AdminStoreProductEditor
@@ -148,7 +234,7 @@ export default function AdminStoreProductsPanel() {
             placeholder="Buscar por nombre, SKU o id externo"
           />
         </div>
-        <AdminButton icon={PlusSignIcon} onClick={() => openProduct(STORE_NEW_PRODUCT)}>
+        <AdminButton variant="dark" icon={PlusSignIcon} onClick={() => openProduct(STORE_NEW_PRODUCT)}>
           Nuevo producto
         </AdminButton>
       </div>
@@ -156,12 +242,12 @@ export default function AdminStoreProductsPanel() {
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <AdminFilterChips options={statusOptions} value={status} onChange={resetPage(setStatus)} />
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-          <label className="inline-flex h-11 cursor-pointer items-center gap-2 text-sm text-dash-soft">
+          <label className="inline-flex h-11 shrink-0 cursor-pointer items-center gap-2 whitespace-nowrap text-sm text-dash-soft">
             <input
               type="checkbox"
               checked={outOfStock}
               onChange={(event) => resetPage(setOutOfStock)(event.target.checked)}
-              className="size-4 accent-orange-500"
+              className="size-4 accent-[var(--dash-ink)]"
             />
             Solo sin stock
           </label>
@@ -208,123 +294,116 @@ export default function AdminStoreProductsPanel() {
           }
         />
       ) : (
-        <ul className={`${surfaceClass} divide-y divide-dash-line`}>
-          {rows.map((row) => {
-            const stock = stockLabel(row);
-            const publicUrl = row.status === "active" ? storeProductPublicUrl(row.slug) : null;
-            return (
-              <li key={row.id} className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center">
-                <button
-                  type="button"
-                  onClick={() => openProduct(row.id)}
-                  className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 text-left"
-                >
-                  {row.coverUrl ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={row.coverUrl}
-                      alt=""
-                      className="size-14 shrink-0 rounded-xl object-cover"
-                      loading="lazy"
-                    />
-                  ) : (
-                    <span className="size-14 shrink-0 rounded-xl bg-dash-surface-2" />
-                  )}
-                  <span className="min-w-0">
-                    <span className="flex flex-wrap items-center gap-2">
-                      <span className="truncate font-semibold text-dash-ink">{row.name}</span>
-                      <AdminStatusBadge
-                        label={STORE_STATUS_LABELS[row.status] ?? row.status}
-                        className={STORE_STATUS_CLASS[row.status] ?? STORE_STATUS_CLASS.draft}
-                      />
-                      <AdminStatusBadge
-                        label={STORE_SOURCE_LABELS[row.source] ?? row.source}
-                        className={STORE_SOURCE_CLASS[row.source] ?? STORE_SOURCE_CLASS.own}
-                      />
-                    </span>
-                    <span className="mt-0.5 block truncate text-xs text-dash-muted">
-                      {[row.category, row.brand, row.variantsCount > 1 ? `${row.variantsCount} variantes` : null]
-                        .filter(Boolean)
-                        .join(" · ") || "Sin categoría"}
-                    </span>
-                    <span
-                      className={`mt-0.5 block truncate text-xs ${
-                        stock.warn ? "font-semibold text-red-700 dark:text-red-400" : "text-dash-faint"
-                      }`}
-                    >
-                      {stock.text}
-                      {row.priceCents <= 0 ? " · Sin precio: no se muestra en la tienda" : ""}
+        <>
+          <ul className="flex flex-col gap-2 lg:hidden">
+            {rows.map((row) => (
+              <li key={row.id} className="relative">
+                <button type="button" onClick={() => openProduct(row.id)} className={cn(PHONE_CARD_CLASS, "pb-16")}>
+                  <span className="flex items-start gap-3">
+                    <StoreThumb url={row.coverUrl} size={56} />
+                    <span className="min-w-0 flex-1">
+                      <span className="flex items-start justify-between gap-3">
+                        <span className="min-w-0 font-k-display font-semibold tracking-[-0.01em] text-dash-ink">{row.name}</span>
+                        <Price row={row} />
+                      </span>
+                      <span className={cn(MONO_CLASS, "mt-0.5 block truncate")}>{metaLabel(row)}</span>
+                      <span className="mt-2 flex flex-wrap gap-1.5">
+                        <StatusPill status={row.status} />
+                        <StoreSourceChip source={row.source} />
+                        <StoreStockChip row={row} />
+                      </span>
+                      <span className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
+                        <Rating row={row} />
+                        <span className="inline-flex items-center gap-1 text-xs tabular-nums text-dash-muted">
+                          <HugeiconsIcon icon={EyeIcon} size={14} />
+                          {row.viewsCount.toLocaleString("es-MX")}
+                          <span className="sr-only">vistas</span>
+                        </span>
+                      </span>
+                      {row.priceCents <= 0 ? (
+                        <span className="mt-1.5 block text-xs font-medium text-tint-red-fg">Sin precio: no se muestra en la tienda</span>
+                      ) : null}
                     </span>
                   </span>
                 </button>
-
-                <div className="flex items-center gap-4 text-sm">
-                  <span className="text-right">
-                    <span className="block font-semibold tabular-nums text-dash-ink">
-                      {row.priceCents > 0 ? formatCents(row.priceCents) : "—"}
-                    </span>
-                    {row.compareAtPriceCents ? (
-                      <span className="block text-xs tabular-nums text-dash-faint line-through">
-                        {formatCents(row.compareAtPriceCents)}
-                      </span>
-                    ) : null}
-                  </span>
-                  <span
-                    className="inline-flex items-center gap-1 text-xs text-dash-muted"
-                    title="Calificación y número de reseñas"
-                  >
-                    <HugeiconsIcon icon={StarIcon} size={14} />
-                    {row.ratingCount > 0 ? `${row.ratingAverage.toFixed(1)} (${row.ratingCount})` : "Sin reseñas"}
-                  </span>
-                  <span className="inline-flex items-center gap-1 text-xs tabular-nums text-dash-muted" title="Vistas de su página">
-                    <HugeiconsIcon icon={EyeIcon} size={14} />
-                    {row.viewsCount.toLocaleString("es-MX")}
-                    <span className="sr-only">vistas</span>
-                  </span>
-                </div>
-
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => void toggleFeatured(row)}
-                    disabled={busyId === row.id}
-                    aria-pressed={row.isFeatured}
-                    aria-label={row.isFeatured ? "Quitar de destacados" : "Destacar"}
-                    title={row.isFeatured ? "Quitar de destacados" : "Destacar en la tienda"}
-                    className={adminButtonClass({
-                      variant: "outline",
-                      size: "icon-sm",
-                      className: row.isFeatured ? "border-orange-400 text-orange-600 dark:text-orange-300" : "text-dash-soft",
-                    })}
-                  >
-                    <HugeiconsIcon icon={StarIcon} size={18} />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => openProduct(row.id)}
-                    aria-label="Editar producto"
-                    title="Editar producto"
-                    className={adminButtonClass({ variant: "outline", size: "icon-sm", className: "text-dash-soft" })}
-                  >
-                    <HugeiconsIcon icon={Edit02Icon} size={18} />
-                  </button>
-                  {publicUrl ? (
-                    <a
-                      href={publicUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      aria-label="Ver en la tienda"
-                      title="Ver en la tienda"
-                      className={adminButtonClass({ variant: "outline", size: "icon-sm", className: "text-dash-soft" })}
-                    >
-                      <HugeiconsIcon icon={LinkSquare02Icon} size={18} />
-                    </a>
-                  ) : null}
-                </div>
+                <span className="absolute bottom-3 right-3 flex items-center gap-1.5">{renderActions(row)}</span>
               </li>
-            );
-          })}
-        </ul>
+            ))}
+          </ul>
+
+          <div className={cn(surfaceClass, "relative hidden overflow-x-auto lg:block")}>
+            <table className="w-full min-w-[920px] text-sm">
+              <thead>
+                <tr>
+                  <th className={TH}>Producto</th>
+                  <th className={TH}>Estado y origen</th>
+                  <th className={TH}>Stock</th>
+                  <th className={cn(TH, "text-right")}>Precio</th>
+                  <th className={TH}>Reseñas y vistas</th>
+                  <th className={cn(TH, "text-right")}>
+                    <span className="sr-only">Acciones</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((row) => {
+                  return (
+                    <tr key={row.id} onClick={() => openProduct(row.id)} className={CLICK_ROW_CLASS}>
+                      <td className={cn(TD, "max-w-[22rem]")}>
+                        <span className="flex min-w-0 items-center gap-3">
+                          <StoreThumb url={row.coverUrl} size={48} />
+                          <span className="min-w-0">
+                            <button
+                              type="button"
+                              onClick={(event) => {
+                                event.stopPropagation();
+                                openProduct(row.id);
+                              }}
+                              className={cn(NAME_BUTTON_CLASS, "block max-w-full truncate")}
+                            >
+                              {row.name}
+                            </button>
+                            <span className={cn(MONO_CLASS, "block truncate")}>{metaLabel(row)}</span>
+                            {row.priceCents <= 0 ? (
+                              <span className="block text-xs font-medium text-tint-red-fg">Sin precio: no se muestra en la tienda</span>
+                            ) : null}
+                          </span>
+                        </span>
+                      </td>
+                      <td className={TD}>
+                        <span className="flex flex-col items-start gap-1">
+                          <StatusPill status={row.status} />
+                          <StoreSourceChip source={row.source} />
+                        </span>
+                      </td>
+                      <td className={TD}>
+                        <StoreStockChip row={row} />
+                      </td>
+                      <td className={cn(TD, "whitespace-nowrap text-right")}>
+                        <Price row={row} />
+                      </td>
+                      <td className={TD}>
+                        <span className="flex flex-col items-start gap-1">
+                          <Rating row={row} />
+                          <span className="inline-flex items-center gap-1 text-xs tabular-nums text-dash-muted" title="Vistas de su página">
+                            <HugeiconsIcon icon={EyeIcon} size={14} className="text-dash-faint" />
+                            {row.viewsCount.toLocaleString("es-MX")}
+                            <span className="sr-only">vistas</span>
+                          </span>
+                        </span>
+                      </td>
+                      <td className={cn(TD, "whitespace-nowrap")} onClick={(event) => event.stopPropagation()}>
+                        <span className="flex items-center justify-end gap-1.5">
+                          {renderActions(row)}
+                        </span>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </>
       )}
 
       <AdminPagination

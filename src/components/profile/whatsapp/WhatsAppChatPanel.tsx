@@ -38,6 +38,24 @@ import {
 } from "./queries";
 import WhatsAppStartTemplateModal from "./WhatsAppStartTemplateModal";
 import { friendlyErrorText } from "kadesh/utils/errorText";
+import {
+  ACCENT_BLOCK_PILL_CLASS,
+  AREA_GHOST_PILL_CLASS,
+  BUBBLE_ATTACHMENT_CLASS,
+  BUBBLE_META_CLASS,
+  COMPOSER_BAR_CLASS,
+  COMPOSER_INPUT_CLASS,
+  DAY_SEPARATOR_CLASS,
+  FOCUS_RING_CLASS,
+  INK_COUNT_BADGE_CLASS,
+  JUMP_BUTTON_CLASS,
+  MESSAGES_AREA_CLASS,
+  SEND_BUTTON_CLASS,
+  SPINNER_CLASS,
+  TEMPLATE_LABEL_CLASS,
+  bubbleClass,
+  type WindowState,
+} from "./whatsappStyles";
 
 /** Mensajes nuevos: solo con la pestaña visible; al volver a ella se piden de inmediato. Eran 5 s. */
 const POLL_INTERVAL_MS = 10_000;
@@ -48,6 +66,8 @@ const NEAR_EDGE_PX = 120;
  */
 const STATUS_POLL_MS = 60_000;
 const MEDIA_ACCEPT = "image/*,.pdf,.doc,.docx,.xls,.xlsx";
+/** Window still open but their last message is older than this: shown as «por cerrar» (amber). */
+const WINDOW_CLOSING_AFTER_MS = 20 * 60 * 60_000;
 
 /** Con quién es la conversación: un cliente del CRM, alguien del equipo, o un número que aún
  * no es cliente (`id` = últimos 10 dígitos; solo lo ven los admins). */
@@ -58,6 +78,11 @@ export interface WhatsAppChatPanelProps {
   /** false pausa el polling (p. ej. modal cerrado o tab no visible). */
   active?: boolean;
   className?: string;
+  /**
+   * The 24 h window state for the header pill, derived from the status query this panel already
+   * runs and the messages it already has (no extra request). `null` while unknown or on unmount.
+   */
+  onWindowStateChange?: (state: WindowState | null) => void;
 }
 
 function templateStatusMessage(templateStatus: string | null): string {
@@ -109,6 +134,7 @@ export default function WhatsAppChatPanel({
   target,
   active = true,
   className = "",
+  onWindowStateChange,
 }: WhatsAppChatPanelProps) {
   const { kind, id: targetId } = target;
   const leadId = kind === "lead" ? targetId : null;
@@ -462,6 +488,29 @@ export default function WhatsAppChatPanel({
     if (!patched) void client.refetchQueries({ include: ["TechBusinessLead"] });
   };
 
+  // Header pill: open (green), closing soon (amber, from the newest message of theirs we have),
+  // closed (red). Unknown until the status query answers.
+  const lastInboundAt = useMemo(() => {
+    for (let i = messages.length - 1; i >= 0; i -= 1) {
+      if (messages[i].direction === "inbound") return messages[i].createdAt;
+    }
+    return null;
+  }, [messages]);
+  // Computed in the effect (it reads the clock); re-evaluated on each status answer or new message.
+  const statusKnown = Boolean(status);
+  useEffect(() => {
+    let state: WindowState | null = null;
+    if (statusKnown) {
+      state = !canReplyFreely
+        ? "closed"
+        : lastInboundAt && Date.now() - Date.parse(lastInboundAt) > WINDOW_CLOSING_AFTER_MS
+          ? "closing"
+          : "open";
+    }
+    onWindowStateChange?.(state);
+  }, [statusKnown, canReplyFreely, lastInboundAt, onWindowStateChange]);
+  useEffect(() => () => onWindowStateChange?.(null), [onWindowStateChange]);
+
   const lastMessage = messages[messages.length - 1];
   const alreadySentFirstMessage =
     !canReplyFreely && (justStarted || lastMessage?.direction === "outbound");
@@ -472,19 +521,15 @@ export default function WhatsAppChatPanel({
       <div
         ref={scrollRef}
         onScroll={handleScroll}
-        // Quiet dotted backdrop so bubbles read as objects on a surface, from the panel's own tokens.
-        className="flex-1 overflow-y-auto overscroll-contain min-h-0 px-3 pb-3 pt-1 sm:px-6 bg-dash-surface-2 dark:bg-[#141414] [background-image:radial-gradient(var(--dash-line-strong)_1px,transparent_1px)] [background-size:22px_22px]"
+        // Calm surface-2 backdrop (brand v2: no dotted pattern); bubbles carry a border or a tint.
+        className={MESSAGES_AREA_CLASS}
       >
         {hasMore && messages.length > 0 ? (
           <div className="flex justify-center pb-1">
             {loadingOlder ? (
-              <span className="size-5 animate-spin rounded-full border-2 border-orange-500 border-t-transparent" />
+              <span className={`${SPINNER_CLASS} size-5`} />
             ) : (
-              <button
-                type="button"
-                onClick={() => void loadOlder()}
-                className="rounded-full bg-dash-surface-2 px-3 py-1 text-xs font-medium text-dash-muted hover:bg-black/10 dark:hover:bg-white/15"
-              >
+              <button type="button" onClick={() => void loadOlder()} className={AREA_GHOST_PILL_CLASS}>
                 Ver mensajes anteriores
               </button>
             )}
@@ -492,11 +537,11 @@ export default function WhatsAppChatPanel({
         ) : null}
         {!loaded ? (
           <div className="flex justify-center py-6">
-            <span className="animate-spin size-8 border-2 border-orange-500 border-t-transparent rounded-full" />
+            <span className={`${SPINNER_CLASS} size-8`} />
           </div>
         ) : messages.length === 0 ? (
           <div className="flex justify-center py-8">
-            <p className="rounded-full bg-dash-surface/95 px-4 py-1.5 text-sm text-dash-muted shadow-sm">
+            <p className="rounded-full border border-dash-line bg-dash-surface px-4 py-1.5 text-sm text-dash-muted">
               Todavía no hay mensajes en este chat.
             </p>
           </div>
@@ -519,17 +564,17 @@ export default function WhatsAppChatPanel({
 
             const separator = newDay ? (
               <div className="flex justify-center py-2" role="separator">
-                <span className="rounded-full bg-dash-surface/95 px-3 py-1 text-xs font-medium text-dash-soft shadow-sm backdrop-blur">
+                <span className={DAY_SEPARATOR_CLASS}>
                   {formatDaySeparator(msg.createdAt)}
                 </span>
               </div>
             ) : null;
 
             const meta = (
-              <span className="ml-auto inline-flex shrink-0 translate-y-1 items-center gap-1 pl-3 text-[11px] leading-none text-dash-faint">
+              <span className={BUBBLE_META_CLASS}>
                 {isImported ? <span>importado ·</span> : null}
                 <span className="tabular-nums">{formatChatTime(msg.createdAt)}</span>
-                {isOutbound && !isImported ? <DeliveryTicks status={msg.status} size={15} /> : null}
+                {isOutbound && !isImported ? <DeliveryTicks status={msg.status} size={14} /> : null}
               </span>
             );
 
@@ -538,7 +583,7 @@ export default function WhatsAppChatPanel({
                 href={msg.mediaUrl as string}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="-mx-1.5 -mt-0.5 mb-1.5 block overflow-hidden rounded-xl bg-black/5 dark:bg-white/5"
+                className="-mx-1.5 -mt-0.5 mb-1.5 block overflow-hidden rounded-xl bg-dash-surface-2"
                 title="Ver imagen completa"
               >
                 {/* eslint-disable-next-line @next/next/no-img-element -- signed or external URL, shown as sent */}
@@ -559,7 +604,7 @@ export default function WhatsAppChatPanel({
                 href={msg.mediaUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="mb-1.5 flex items-center gap-2.5 rounded-xl bg-black/5 px-3 py-2.5 text-sm font-medium hover:bg-black/10 dark:bg-white/10 dark:hover:bg-white/15"
+                className={BUBBLE_ATTACHMENT_CLASS}
               >
                 <HugeiconsIcon icon={FileAttachmentIcon} size={18} className="shrink-0" />
                 <span className="truncate">{msg.mediaFileName || "Documento"}</span>
@@ -573,7 +618,7 @@ export default function WhatsAppChatPanel({
                   <div className="flex justify-center py-1">
                     <div className="max-w-[85%] rounded-2xl border border-dashed border-dash-line-strong bg-dash-surface/70 px-3.5 py-2 text-sm">
                       {msg.senderLabel ? (
-                        <p className="text-[11px] font-semibold text-dash-muted">{msg.senderLabel}</p>
+                        <p className="font-k-mono text-[0.66rem] font-medium text-dash-muted">{msg.senderLabel}</p>
                       ) : null}
                       {media}
                       <div className="flex flex-wrap items-end">
@@ -599,16 +644,12 @@ export default function WhatsAppChatPanel({
                   }`}
                 >
                   <div
-                    className={`relative px-2.5 pb-1.5 pt-1.5 text-[14.5px] leading-[1.45] text-dash-ink shadow-[0_1px_1px_rgba(0,0,0,0.08)] ${
+                    className={`${bubbleClass({ outbound: isOutbound, continues, failed })} ${
                       hasImage ? "w-[min(85%,22rem)]" : "max-w-[85%] md:max-w-[65%]"
-                    } ${
-                      isOutbound
-                        ? `bg-[#d9fdd3] dark:bg-[#144d37] rounded-2xl ${continues ? "" : "rounded-tr-md"}`
-                        : `bg-white dark:bg-[#262626] rounded-2xl ${continues ? "" : "rounded-tl-md"}`
-                    } ${failed ? "ring-1 ring-red-500/60" : ""}`}
+                    }`}
                   >
                     {isTemplate ? (
-                      <p className="mb-1 text-[11px] font-medium text-dash-muted">Plantilla · inicio de conversación</p>
+                      <p className={TEMPLATE_LABEL_CLASS}>Plantilla · inicio de conversación</p>
                     ) : null}
                     {media}
                     <div className="flex flex-wrap items-end">
@@ -620,7 +661,7 @@ export default function WhatsAppChatPanel({
                       {meta}
                     </div>
                     {failed ? (
-                      <p className="mt-1 text-xs text-red-700 dark:text-red-300">
+                      <p className="mt-1 text-xs font-medium text-tint-red-fg">
                         No enviado{msg.errorMessage ? `: ${msg.errorMessage}` : ""}
                       </p>
                     ) : null}
@@ -635,12 +676,12 @@ export default function WhatsAppChatPanel({
         <button
           type="button"
           onClick={jumpToLatest}
-          className="absolute bottom-4 right-4 flex size-11 items-center justify-center rounded-full bg-dash-surface text-dash-soft shadow-[0_4px_14px_rgba(0,0,0,0.16)] transition-colors hover:text-dash-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400"
+          className={JUMP_BUTTON_CLASS}
           aria-label={unseenCount > 0 ? `Ir a lo más reciente (${unseenCount} nuevos)` : "Ir a lo más reciente"}
         >
           <HugeiconsIcon icon={ArrowDown01Icon} size={20} />
           {unseenCount > 0 ? (
-            <span className="absolute -top-1.5 -right-1 min-w-5 rounded-full bg-emerald-500 px-1.5 text-center text-[11px] font-semibold leading-5 text-white tabular-nums">
+            <span className={`${INK_COUNT_BADGE_CLASS} absolute -top-1.5 -right-1`}>
               {unseenCount}
             </span>
           ) : null}
@@ -650,10 +691,10 @@ export default function WhatsAppChatPanel({
 
       {statusLoading && !statusData ? (
         <div className="flex justify-center border-t border-dash-line bg-dash-surface p-3">
-          <span className="size-5 animate-spin rounded-full border-2 border-orange-500 border-t-transparent" />
+          <span className={`${SPINNER_CLASS} size-5`} />
         </div>
       ) : canReplyFreely ? (
-        <div className="flex items-end gap-2 border-t border-dash-line bg-dash-surface px-2 py-2.5 sm:px-3">
+        <div className={COMPOSER_BAR_CLASS}>
           <input
             ref={fileInputRef}
             type="file"
@@ -668,7 +709,7 @@ export default function WhatsAppChatPanel({
             type="button"
             onClick={() => fileInputRef.current?.click()}
             disabled={busy}
-            className="inline-flex size-11 shrink-0 items-center justify-center rounded-full text-dash-muted transition-colors hover:bg-dash-hover hover:text-dash-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400 disabled:cursor-not-allowed disabled:opacity-60"
+            className={`inline-flex size-11 shrink-0 items-center justify-center rounded-full border border-dash-line-strong bg-dash-surface text-dash-muted transition-colors hover:border-dash-ink hover:text-dash-ink disabled:cursor-not-allowed disabled:opacity-60 ${FOCUS_RING_CLASS}`}
             aria-label="Adjuntar imagen o documento"
             title="Adjuntar imagen o documento"
           >
@@ -691,31 +732,31 @@ export default function WhatsAppChatPanel({
             placeholder="Escribe un mensaje"
             aria-label="Mensaje"
             disabled={busy}
-            className="max-h-40 min-h-11 flex-1 resize-none rounded-3xl border border-transparent bg-dash-surface-2 px-4 py-2.5 text-[14.5px] leading-6 text-dash-ink placeholder:text-dash-faint focus:border-dash-line-strong focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400 disabled:opacity-60"
+            className={COMPOSER_INPUT_CLASS}
           />
           <button
             type="button"
             onClick={() => void handleSend()}
             disabled={busy || !draft.trim()}
-            className="inline-flex size-11 shrink-0 items-center justify-center rounded-full dash-grad-accent text-white shadow-dash-accent transition-shadow hover:shadow-dash-accent-lift focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400 focus-visible:ring-offset-2 focus-visible:ring-offset-dash-surface disabled:cursor-not-allowed disabled:opacity-50"
+            className={SEND_BUTTON_CLASS}
             aria-label="Enviar mensaje"
           >
             {sending ? (
-              <span className="size-5 animate-spin rounded-full border-2 border-white border-t-transparent" />
+              <span className="size-5 animate-spin rounded-full border-2 border-[#141414] border-t-transparent motion-reduce:animate-none" />
             ) : (
               <HugeiconsIcon icon={SentIcon} size={18} />
             )}
           </button>
         </div>
       ) : (
-        <div className="p-4 border-t border-dash-line bg-dash-surface text-center">
+        <div className="border-t border-dash-line bg-dash-surface p-4 text-center">
           {templateStatus === "approved" ? (
             <>
               <button
                 type="button"
                 onClick={() => setTemplatePickerOpen(true)}
                 disabled={starting || justStarted}
-                className="w-full rounded-full dash-grad-accent px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:shadow-dash-accent-lift disabled:cursor-not-allowed disabled:opacity-60 shadow-dash-accent"
+                className={ACCENT_BLOCK_PILL_CLASS}
               >
                 {starting
                   ? "Enviando..."
@@ -723,7 +764,7 @@ export default function WhatsAppChatPanel({
                     ? "Mandar otro mensaje de inicio"
                     : "Iniciar conversación"}
               </button>
-              <p className="mt-2 text-xs text-dash-faint dark:text-[#888]">
+              <p className="mt-2 text-xs text-dash-muted">
                 {alreadySentFirstMessage
                   ? "Ya le mandaste un mensaje de inicio. Podrás escribir libre en cuanto te conteste; si no contesta, puedes mandarle otro."
                   : "WhatsApp exige una plantilla aprobada para iniciar la plática; eliges cuál al dar clic."}

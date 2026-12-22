@@ -19,7 +19,6 @@ import {
   type UpdateTechBusinessLeadMutation,
 } from "kadesh/components/profile/sales/queries";
 import {
-  PIPELINE_STATUS_COLORS,
   PLAN_FEATURE_KEYS,
   PROPOSAL_STATUS,
   Role,
@@ -46,6 +45,39 @@ import { useUser } from "kadesh/utils/UserContext";
 import { can } from "kadesh/components/profile/usuarios/can";
 import { PERMISSION_KEYS } from "kadesh/components/profile/usuarios/permissions";
 import { Routes } from "kadesh/core/routes";
+import { DashAvatar, ToneIcon } from "kadesh/components/app-shell";
+import { TONE_TILE_CLASS } from "kadesh/components/app-shell/tones";
+import { PipelineStatusDot } from "kadesh/components/profile/sales/PipelineStatusDot";
+import { cn } from "kadesh/utils/cn";
+import {
+  CHECKBOX_CLASS,
+  CONTACT_ACTION_CLASS,
+  CONTACT_EMPTY_CLASS,
+  DETAIL_LIST_CARD_CLASS,
+  DETAIL_LIST_CLASS,
+  DETAIL_META_CLASS,
+  DETAIL_PANEL_CLASS,
+  DETAIL_POSITION_CLASS,
+  DETAIL_SECTION_CLASS,
+  DETAIL_SECTION_TITLE_CLASS,
+  EMPTY_BLOCK_CLASS,
+  FOCUS_RING_CLASS,
+  INK_LINK_CLASS,
+  META_CHIP_CLASS,
+  META_CLASS,
+  METRIC_TONE,
+  MODAL_CLOSE_CLASS,
+  MODAL_TITLE_CLASS,
+  SECTION_TONE,
+  SEE_ALL_CLASS,
+  SEGMENTED_SHELL_CLASS,
+  SPINNER_CLASS,
+  STAT_LABEL_CLASS,
+  STAT_VALUE_CLASS,
+  TONE_BADGE_CLASS,
+  UNASSIGN_BUTTON_CLASS,
+  segmentedButtonClass,
+} from "./vendedoresStyles";
 
 interface VendedorDetailModalProps {
   vendedorId: string | null;
@@ -63,26 +95,12 @@ function formatName(
   return [name, lastName, secondLastName].filter(Boolean).join(" ");
 }
 
-function initials(name: string, lastName: string | null): string {
-  const a = name.trim().charAt(0);
-  const b = (lastName ?? "").trim().charAt(0);
-  return (a + b).toUpperCase() || "?";
-}
-
 function EmptyBlock({ message }: { message: string }) {
-  return (
-    <div className="rounded-xl border border-dashed border-dash-line px-4 py-8 text-center">
-      <p className="text-sm text-dash-muted">{message}</p>
-    </div>
-  );
+  return <div className={EMPTY_BLOCK_CLASS}>{message}</div>;
 }
 
 function MetaChip({ children }: { children: React.ReactNode }) {
-  return (
-    <span className="inline-flex items-center rounded-md bg-dash-surface-2 px-2 py-1 text-xs text-dash-muted">
-      {children}
-    </span>
-  );
+  return <span className={META_CHIP_CLASS}>{children}</span>;
 }
 
 export default function VendedorDetailModal({
@@ -248,6 +266,41 @@ export default function VendedorDetailModal({
       .slice(0, 3);
   }, [user]);
 
+  const statCells = [
+    {
+      id: "clientes" as const,
+      label: "Clientes",
+      value: counts.clientes,
+      icon: Chart01Icon,
+      tone: METRIC_TONE.leads,
+    },
+    {
+      id: "actividad" as const,
+      label: "Actividad",
+      value: counts.actividad,
+      icon: Calendar03Icon,
+      tone: METRIC_TONE.activities,
+    },
+    {
+      id: "propuestas" as const,
+      label: "Propuestas",
+      value: counts.propuestas,
+      icon: FileAttachmentIcon,
+      tone: METRIC_TONE.proposals,
+    },
+    {
+      id: "seguimientos" as const,
+      label: "Seguimientos",
+      value: counts.seguimientos,
+      icon: Task01Icon,
+      tone: METRIC_TONE.followUps,
+    },
+  ];
+
+  const fullName = user
+    ? formatName(user.name, user.lastName, user.secondLastName)
+    : "";
+
   return (
     <AnimatePresence>
       {isOpen && (
@@ -258,7 +311,7 @@ export default function VendedorDetailModal({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-[70] bg-black/50"
+            className="fixed inset-0 z-[70] bg-black/45"
             onClick={onClose}
             aria-hidden
           />
@@ -271,41 +324,38 @@ export default function VendedorDetailModal({
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 16 }}
             transition={{ duration: 0.28, ease: [0.2, 0, 0, 1] }}
-            className="fixed inset-0 z-[80] flex items-end justify-center p-0 sm:items-center sm:p-4 pointer-events-none"
+            className={DETAIL_POSITION_CLASS}
           >
             <div
-              className="pointer-events-auto flex h-[min(100dvh,100%)] w-full max-w-2xl flex-col overflow-hidden rounded-t-2xl border border-dash-line bg-dash-surface shadow-2xl sm:h-auto sm:max-h-[90vh] sm:rounded-2xl"
+              className={DETAIL_PANEL_CLASS}
               onClick={(e) => e.stopPropagation()}
             >
               {/* Header */}
               <div className="shrink-0 border-b border-dash-line">
-                <div className="flex items-start gap-3 px-4 pt-4 pb-3 sm:px-5">
-                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-orange-500/10 text-base font-semibold text-orange-600 dark:bg-orange-500/20 dark:text-orange-300 sm:h-14 sm:w-14 sm:text-lg">
-                    {loading || !user ? (
-                      <HugeiconsIcon icon={UserIcon} size={22} />
-                    ) : (
-                      initials(user.name, user.lastName)
-                    )}
-                  </div>
+                <div className="flex items-start gap-3 px-5 pt-5 pb-4 sm:px-6">
+                  {loading || !user ? (
+                    <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-full bg-dash-surface-2 text-dash-muted">
+                      <HugeiconsIcon icon={UserIcon} size={18} />
+                    </span>
+                  ) : (
+                    // Same tone the seller has on the card and on every other screen.
+                    <DashAvatar name={fullName || "?"} size="md" tone="person" toneKey={user.id} />
+                  )}
                   <div className="min-w-0 flex-1">
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
                         <h3
                           id="vendedor-detail-title"
-                          className="truncate text-lg font-bold text-dash-ink"
+                          className={cn(MODAL_TITLE_CLASS, "truncate")}
                         >
                           {loading
                             ? "Cargando…"
                             : user
-                              ? formatName(
-                                  user.name,
-                                  user.lastName,
-                                  user.secondLastName,
-                                )
+                              ? fullName
                               : "Vendedor"}
                         </h3>
                         {user?.company?.name && (
-                          <p className="mt-0.5 truncate text-sm text-dash-muted">
+                          <p className={cn(META_CLASS, "mt-1 truncate")}>
                             {user.company.name}
                           </p>
                         )}
@@ -313,23 +363,23 @@ export default function VendedorDetailModal({
                       <button
                         type="button"
                         onClick={onClose}
-                        className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-dash-muted transition-colors hover:bg-dash-hover hover:text-dash-ink"
+                        className={cn(MODAL_CLOSE_CLASS, "-mt-1 -mr-1 size-11")}
                         aria-label="Cerrar"
                       >
-                        <HugeiconsIcon icon={Cancel01Icon} size={22} />
+                        <HugeiconsIcon icon={Cancel01Icon} size={20} />
                       </button>
                     </div>
-                    {user && (
-                      <div className="mt-2 flex flex-wrap items-center gap-2">
+                    {user && (user.salesPersonVerified || user.salesComission != null) && (
+                      <div className="mt-2.5 flex flex-wrap items-center gap-2">
                         {user.salesPersonVerified && (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-green-500/15 px-2.5 py-1 text-xs font-medium text-green-700 dark:text-green-400">
-                            <HugeiconsIcon icon={CheckmarkBadge01Icon} size={14} />
+                          <span className={cn(TONE_BADGE_CLASS, TONE_TILE_CLASS.green)}>
+                            <HugeiconsIcon icon={CheckmarkBadge01Icon} size={13} strokeWidth={2} />
                             Verificado
                           </span>
                         )}
                         {user.salesComission != null && (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-orange-500/10 px-2.5 py-1 text-xs font-medium text-orange-700 dark:bg-orange-500/15 dark:text-orange-300">
-                            <HugeiconsIcon icon={PercentCircleIcon} size={14} />
+                          <span className={cn(TONE_BADGE_CLASS, TONE_TILE_CLASS[METRIC_TONE.commission])}>
+                            <HugeiconsIcon icon={PercentCircleIcon} size={13} strokeWidth={2} />
                             {user.salesComission}% comisión
                           </span>
                         )}
@@ -338,53 +388,50 @@ export default function VendedorDetailModal({
                   </div>
                 </div>
 
-                {/* Tabs */}
-                <div
-                  role="tablist"
-                  aria-label="Secciones del vendedor"
-                  className="flex gap-1 overflow-x-auto px-3 pb-2 sm:px-4 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-                >
-                  {tabs.map((tab) => {
-                    const selected = activeTab === tab.id;
-                    return (
-                      <button
-                        key={tab.id}
-                        type="button"
-                        role="tab"
-                        aria-selected={selected}
-                        onClick={() => setActiveTab(tab.id)}
-                        className={`inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl px-3 text-sm font-medium transition-[transform,background-color,color] duration-150 ease-[cubic-bezier(0.2,0,0,1)] active:scale-[0.97] ${
-                          selected
-                            ? "bg-orange-500 text-white shadow-sm shadow-orange-500/25"
-                            : "text-dash-muted hover:bg-dash-hover"
-                        }`}
-                      >
-                        {tab.label}
-                        {tab.count != null && (
-                          <span
-                            className={`tabular-nums text-xs ${
-                              selected
-                                ? "text-white/90"
-                                : "text-dash-faint dark:text-[#777]"
-                            }`}
-                          >
-                            {tab.count}
-                          </span>
-                        )}
-                      </button>
-                    );
-                  })}
+                {/* Tabs: ink segmented pills (same control as Espacios de trabajo). */}
+                <div className="px-4 pb-3 sm:px-5">
+                  <div
+                    role="tablist"
+                    aria-label="Secciones del vendedor"
+                    className={cn(SEGMENTED_SHELL_CLASS, "w-full sm:w-auto")}
+                  >
+                    {tabs.map((tab) => {
+                      const selected = activeTab === tab.id;
+                      return (
+                        <button
+                          key={tab.id}
+                          type="button"
+                          role="tab"
+                          aria-selected={selected}
+                          onClick={() => setActiveTab(tab.id)}
+                          className={segmentedButtonClass(selected)}
+                        >
+                          {tab.label}
+                          {tab.count != null && (
+                            <span
+                              className={cn(
+                                "font-k-mono text-[0.7rem] tabular-nums",
+                                selected ? "opacity-75" : "text-dash-faint",
+                              )}
+                            >
+                              {tab.count}
+                            </span>
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
               </div>
 
               {/* Body */}
-              <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4 sm:px-5">
+              <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain bg-dash-surface-2 px-4 py-4 sm:px-5 sm:py-5">
                 {loading ? (
-                  <div className="space-y-3 py-2" aria-busy="true">
+                  <div className="space-y-3 py-1" aria-busy="true">
                     {Array.from({ length: 4 }).map((_, i) => (
                       <div
                         key={i}
-                        className="h-16 dash-shimmer rounded-xl"
+                        className="h-16 dash-shimmer rounded-2xl"
                       />
                     ))}
                   </div>
@@ -393,90 +440,69 @@ export default function VendedorDetailModal({
                 ) : (
                   <>
                     {activeTab === "resumen" && (
-                      <div className="space-y-4">
-                        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-                          {(
-                            [
-                              {
-                                id: "clientes" as const,
-                                label: "Clientes",
-                                value: counts.clientes,
-                                icon: Chart01Icon,
-                              },
-                              {
-                                id: "actividad" as const,
-                                label: "Actividad",
-                                value: counts.actividad,
-                                icon: Calendar03Icon,
-                              },
-                              {
-                                id: "propuestas" as const,
-                                label: "Propuestas",
-                                value: counts.propuestas,
-                                icon: FileAttachmentIcon,
-                              },
-                              {
-                                id: "seguimientos" as const,
-                                label: "Seguimientos",
-                                value: counts.seguimientos,
-                                icon: Task01Icon,
-                              },
-                            ] as const
-                          ).map((stat) => (
+                      <div className="space-y-3">
+                        <div className="grid grid-cols-2 overflow-hidden rounded-[20px] border border-dash-line bg-dash-surface sm:grid-cols-4">
+                          {statCells.map((stat, index) => (
                             <button
                               key={stat.id}
                               type="button"
                               onClick={() => setActiveTab(stat.id)}
-                              className="rounded-xl border border-dash-line bg-dash-surface-2 p-3 text-left transition-[transform,border-color,background-color] duration-150 ease-[cubic-bezier(0.2,0,0,1)] hover:border-orange-500/40 hover:bg-orange-500/[0.04] active:scale-[0.98] dark:hover:border-orange-500/40"
+                              className={cn(
+                                "min-w-0 px-3.5 py-3.5 text-left transition-colors hover:bg-dash-hover",
+                                FOCUS_RING_CLASS,
+                                // Dividers: 2×2 on phones, one row from sm.
+                                index % 2 === 0 && "border-r border-dash-line",
+                                index < 2 && "border-b border-dash-line sm:border-b-0",
+                                index === 1 && "sm:border-r",
+                              )}
                             >
-                              <span className="flex items-center gap-1.5 text-dash-faint dark:text-[#888]">
-                                <HugeiconsIcon icon={stat.icon} size={14} />
-                                <span className="text-[11px] font-medium uppercase tracking-wide">
-                                  {stat.label}
-                                </span>
+                              <span className="flex min-w-0 items-center gap-1.5">
+                                <ToneIcon icon={stat.icon} tone={stat.tone} />
+                                <span className={STAT_LABEL_CLASS}>{stat.label}</span>
                               </span>
-                              <p className="mt-1 text-2xl font-semibold tabular-nums text-dash-ink">
+                              <span className={cn(STAT_VALUE_CLASS, "mt-2 block")}>
                                 {stat.value}
-                              </p>
+                              </span>
                             </button>
                           ))}
                         </div>
 
-                        <section className="space-y-2">
-                          <h4 className="text-xs font-semibold uppercase tracking-wide text-dash-faint dark:text-[#888]">
+                        <section className={DETAIL_SECTION_CLASS}>
+                          <h4 className={DETAIL_SECTION_TITLE_CLASS}>
+                            <ToneIcon icon={UserIcon} tone={SECTION_TONE} size="card" />
                             Contacto
                           </h4>
-                          <div className="flex flex-col gap-2 sm:flex-row">
+                          <div className="mt-3 flex flex-col gap-2 sm:flex-row">
                             {user.email ? (
                               <a
                                 href={`mailto:${user.email}`}
-                                className="inline-flex min-h-11 flex-1 items-center gap-2 rounded-xl border border-dash-line px-3 py-2.5 text-sm text-dash-ink transition-colors hover:border-orange-500/40 hover:bg-orange-500/[0.04]"
+                                className={CONTACT_ACTION_CLASS}
                               >
-                                <HugeiconsIcon icon={Mail01Icon} size={18} />
+                                <HugeiconsIcon icon={Mail01Icon} size={17} className="shrink-0" />
                                 <span className="truncate">{user.email}</span>
                               </a>
                             ) : (
-                              <div className="inline-flex min-h-11 flex-1 items-center gap-2 rounded-xl border border-dashed border-dash-line px-3 py-2.5 text-sm text-dash-faint">
-                                <HugeiconsIcon icon={Mail01Icon} size={18} />
+                              <div className={CONTACT_EMPTY_CLASS}>
+                                <HugeiconsIcon icon={Mail01Icon} size={17} />
                                 Sin email
                               </div>
                             )}
                             {user.phone ? (
                               <a
                                 href={`tel:${user.phone}`}
-                                className="inline-flex min-h-11 flex-1 items-center gap-2 rounded-xl border border-dash-line px-3 py-2.5 text-sm text-dash-ink transition-colors hover:border-orange-500/40 hover:bg-orange-500/[0.04]"
+                                className={CONTACT_ACTION_CLASS}
                               >
-                                <HugeiconsIcon icon={CallIcon} size={18} />
-                                {user.phone}
+                                <HugeiconsIcon icon={CallIcon} size={17} className="shrink-0" />
+                                <span className="truncate">{user.phone}</span>
                               </a>
                             ) : (
-                              <div className="inline-flex min-h-11 flex-1 items-center gap-2 rounded-xl border border-dashed border-dash-line px-3 py-2.5 text-sm text-dash-faint">
-                                <HugeiconsIcon icon={CallIcon} size={18} />
+                              <div className={CONTACT_EMPTY_CLASS}>
+                                <HugeiconsIcon icon={CallIcon} size={17} />
                                 Sin teléfono
                               </div>
                             )}
                           </div>
-                          <div className="flex flex-wrap gap-2 pt-1">
+                          <div className="mt-3 flex flex-wrap gap-1.5">
                             {user.username && (
                               <MetaChip>@{user.username}</MetaChip>
                             )}
@@ -491,16 +517,17 @@ export default function VendedorDetailModal({
                           </div>
                         </section>
 
-                        <section className="space-y-2">
+                        <section className={DETAIL_SECTION_CLASS}>
                           <div className="flex items-center justify-between gap-2">
-                            <h4 className="text-xs font-semibold uppercase tracking-wide text-dash-faint dark:text-[#888]">
+                            <h4 className={DETAIL_SECTION_TITLE_CLASS}>
+                              <ToneIcon icon={Calendar03Icon} tone={METRIC_TONE.activities} size="card" />
                               Actividad reciente
                             </h4>
                             {counts.actividad > 0 && (
                               <button
                                 type="button"
                                 onClick={() => setActiveTab("actividad")}
-                                className="inline-flex min-h-9 items-center gap-1 text-xs font-medium text-orange-600 dark:text-orange-400"
+                                className={SEE_ALL_CLASS}
                               >
                                 Ver todo
                                 <HugeiconsIcon icon={ArrowRight01Icon} size={14} />
@@ -508,21 +535,20 @@ export default function VendedorDetailModal({
                             )}
                           </div>
                           {recentActivities.length === 0 ? (
-                            <EmptyBlock message="Aún no hay actividades registradas." />
+                            <div className="mt-3">
+                              <EmptyBlock message="Aún no hay actividades registradas." />
+                            </div>
                           ) : (
-                            <ul className="space-y-2">
+                            <ul className={cn(DETAIL_LIST_CLASS, "mt-1")}>
                               {recentActivities.map((a) => (
-                                <li
-                                  key={a.id}
-                                  className="rounded-xl border border-dash-line px-3 py-2.5"
-                                >
+                                <li key={a.id} className="py-2.5 last:pb-0">
                                   <p className="text-sm font-medium text-dash-ink">
                                     {a.type}
                                     {a.businessLead?.businessName
                                       ? ` · ${a.businessLead.businessName}`
                                       : ""}
                                   </p>
-                                  <p className="mt-0.5 text-xs text-dash-muted">
+                                  <p className={cn(DETAIL_META_CLASS, "mt-0.5")}>
                                     {formatDateShort(a.activityDate, false)}
                                     {a.result ? ` · ${a.result}` : ""}
                                   </p>
@@ -532,16 +558,17 @@ export default function VendedorDetailModal({
                           )}
                         </section>
 
-                        <section className="space-y-2">
+                        <section className={DETAIL_SECTION_CLASS}>
                           <div className="flex items-center justify-between gap-2">
-                            <h4 className="text-xs font-semibold uppercase tracking-wide text-dash-faint dark:text-[#888]">
+                            <h4 className={DETAIL_SECTION_TITLE_CLASS}>
+                              <ToneIcon icon={Task01Icon} tone={METRIC_TONE.followUps} size="card" />
                               Próximos seguimientos
                             </h4>
                             {counts.seguimientos > 0 && (
                               <button
                                 type="button"
                                 onClick={() => setActiveTab("seguimientos")}
-                                className="inline-flex min-h-9 items-center gap-1 text-xs font-medium text-orange-600 dark:text-orange-400"
+                                className={SEE_ALL_CLASS}
                               >
                                 Ver todo
                                 <HugeiconsIcon icon={ArrowRight01Icon} size={14} />
@@ -549,18 +576,17 @@ export default function VendedorDetailModal({
                             )}
                           </div>
                           {upcomingFollowUps.length === 0 ? (
-                            <EmptyBlock message="Sin seguimientos programados." />
+                            <div className="mt-3">
+                              <EmptyBlock message="Sin seguimientos programados." />
+                            </div>
                           ) : (
-                            <ul className="space-y-2">
+                            <ul className={cn(DETAIL_LIST_CLASS, "mt-1")}>
                               {upcomingFollowUps.map((t) => (
-                                <li
-                                  key={t.id}
-                                  className="rounded-xl border border-dash-line px-3 py-2.5"
-                                >
+                                <li key={t.id} className="py-2.5 last:pb-0">
                                   <p className="text-sm font-medium text-dash-ink">
                                     {t.businessLead?.businessName ?? "Cliente"}
                                   </p>
-                                  <p className="mt-0.5 text-xs text-dash-muted">
+                                  <p className={cn(DETAIL_META_CLASS, "mt-0.5")}>
                                     {formatDateShort(t.scheduledDate, false)} ·{" "}
                                     {t.status}
                                     {t.priority ? ` · ${t.priority}` : ""}
@@ -574,14 +600,14 @@ export default function VendedorDetailModal({
                     )}
 
                     {activeTab === "clientes" && (
-                      <div className="space-y-2">
+                      <div className="space-y-3">
                         <p className="text-sm text-dash-muted">
                           Clientes asignados a este vendedor.
                         </p>
                         {user.businessLeadsAssigned.length === 0 ? (
                           <EmptyBlock message="Sin clientes asignados." />
                         ) : (
-                          <ul className="space-y-2">
+                          <ul className={DETAIL_LIST_CARD_CLASS}>
                             {user.businessLeadsAssigned.map((lead) => {
                               const leadId = lead.id;
                               const name = lead.businessName || "Cliente";
@@ -589,14 +615,14 @@ export default function VendedorDetailModal({
                               return (
                                 <li
                                   key={lead.id}
-                                  className="flex flex-col gap-2 rounded-xl border border-dash-line p-3 sm:flex-row sm:items-center"
+                                  className="flex flex-col gap-2.5 px-4 py-3 sm:flex-row sm:items-center"
                                 >
                                   <div className="min-w-0 flex-1 space-y-1.5">
                                     {leadId ? (
                                       <Link
                                         href={Routes.panelLead(leadId)}
                                         onClick={onClose}
-                                        className="block truncate text-sm font-semibold text-dash-ink hover:text-orange-600 dark:hover:text-orange-400"
+                                        className={cn(INK_LINK_CLASS, "block truncate text-sm font-semibold")}
                                       >
                                         {name}
                                       </Link>
@@ -605,33 +631,30 @@ export default function VendedorDetailModal({
                                         {name}
                                       </p>
                                     )}
-                                    <div className="flex flex-wrap gap-1.5">
-                                      {s?.pipelineStatus && (
-                                        <span
-                                          className={`rounded-full px-2 py-0.5 text-xs font-medium ${
-                                            PIPELINE_STATUS_COLORS[
-                                              s.pipelineStatus
-                                            ] ??
-                                            "bg-neutral-100 text-neutral-700 dark:bg-neutral-700 dark:text-neutral-200"
-                                          }`}
-                                        >
-                                          {s.pipelineStatus}
-                                        </span>
-                                      )}
-                                      {s?.opportunityLevel && (
-                                        <MetaChip>{s.opportunityLevel}</MetaChip>
-                                      )}
-                                    </div>
+                                    {(s?.pipelineStatus || s?.opportunityLevel) && (
+                                      <div className="flex flex-wrap items-center gap-1.5">
+                                        {s?.pipelineStatus && (
+                                          <PipelineStatusDot
+                                            status={s.pipelineStatus}
+                                            variant="pill"
+                                            size="sm"
+                                          />
+                                        )}
+                                        {s?.opportunityLevel && (
+                                          <MetaChip>{s.opportunityLevel}</MetaChip>
+                                        )}
+                                      </div>
+                                    )}
                                   </div>
                                   {canUnassign && (
                                     <button
                                       type="button"
                                       onClick={() => handleUnassignLead(lead.id)}
                                       disabled={unassigningLeadId === lead.id}
-                                      className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl border border-dash-line px-3 text-sm font-medium text-dash-muted transition-colors hover:border-red-300 hover:bg-red-50 hover:text-red-600 disabled:cursor-not-allowed disabled:opacity-40 dark:hover:border-red-500/40 dark:hover:bg-red-500/10 dark:hover:text-red-400"
+                                      className={UNASSIGN_BUTTON_CLASS}
                                     >
                                       {unassigningLeadId === lead.id ? (
-                                        <span className="size-4 animate-spin rounded-full border-2 border-red-400 border-t-transparent" />
+                                        <span className={cn(SPINNER_CLASS, "size-4")} />
                                       ) : (
                                         <HugeiconsIcon
                                           icon={UserRemove01Icon}
@@ -650,11 +673,11 @@ export default function VendedorDetailModal({
                     )}
 
                     {activeTab === "actividad" && (
-                      <div className="space-y-2">
+                      <div>
                         {user.salesActivities.length === 0 ? (
                           <EmptyBlock message="Sin actividades registradas." />
                         ) : (
-                          <ul className="space-y-2">
+                          <ul className={DETAIL_LIST_CARD_CLASS}>
                             {[...user.salesActivities]
                               .sort(
                                 (a, b) =>
@@ -662,30 +685,30 @@ export default function VendedorDetailModal({
                                   new Date(a.activityDate).getTime(),
                               )
                               .map((a) => (
-                                <li
-                                  key={a.id}
-                                  className="rounded-xl border border-dash-line px-3 py-3"
-                                >
-                                  <div className="flex flex-wrap items-baseline justify-between gap-2">
-                                    <p className="text-sm font-semibold text-dash-ink">
-                                      {a.type}
-                                    </p>
-                                    <p className="text-xs text-dash-faint">
-                                      {formatDateShort(a.activityDate, false)}
-                                    </p>
+                                <li key={a.id} className="flex gap-3 px-4 py-3">
+                                  <ToneIcon icon={Calendar03Icon} tone={METRIC_TONE.activities} className="mt-0.5" />
+                                  <div className="min-w-0 flex-1">
+                                    <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
+                                      <p className="text-sm font-semibold text-dash-ink">
+                                        {a.type}
+                                      </p>
+                                      <p className={DETAIL_META_CLASS}>
+                                        {formatDateShort(a.activityDate, false)}
+                                      </p>
+                                    </div>
+                                    {a.businessLead?.businessName && (
+                                      <p className="mt-0.5 text-sm text-dash-muted">
+                                        {a.businessLead.businessName}
+                                      </p>
+                                    )}
+                                    {(a.result || a.comments) && (
+                                      <p className="mt-1 text-xs text-dash-muted">
+                                        {[a.result, a.comments]
+                                          .filter(Boolean)
+                                          .join(" · ")}
+                                      </p>
+                                    )}
                                   </div>
-                                  {a.businessLead?.businessName && (
-                                    <p className="mt-1 text-sm text-dash-muted">
-                                      {a.businessLead.businessName}
-                                    </p>
-                                  )}
-                                  {(a.result || a.comments) && (
-                                    <p className="mt-1 text-xs text-dash-muted">
-                                      {[a.result, a.comments]
-                                        .filter(Boolean)
-                                        .join(" · ")}
-                                    </p>
-                                  )}
                                 </li>
                               ))}
                           </ul>
@@ -694,22 +717,20 @@ export default function VendedorDetailModal({
                     )}
 
                     {activeTab === "propuestas" && (
-                      <div className="space-y-2">
+                      <div>
                         {user.proposals.length === 0 ? (
                           <EmptyBlock message="Sin propuestas." />
                         ) : (
-                          <ul className="space-y-2">
+                          <ul className={DETAIL_LIST_CARD_CLASS}>
                             {user.proposals.map((p) => (
-                              <li
-                                key={p.id}
-                                className="rounded-xl border border-dash-line p-3"
-                              >
-                                <div className="flex flex-wrap items-start justify-between gap-2">
-                                  <div className="min-w-0">
+                              <li key={p.id} className="px-4 py-3">
+                                <div className="flex items-start gap-3">
+                                  <ToneIcon icon={FileAttachmentIcon} tone={METRIC_TONE.proposals} className="mt-0.5" />
+                                  <div className="min-w-0 flex-1">
                                     <p className="text-sm font-semibold text-dash-ink">
                                       {p.businessLead?.businessName ?? "Cliente"}
                                     </p>
-                                    <p className="mt-0.5 text-xs text-dash-muted">
+                                    <p className={cn(DETAIL_META_CLASS, "mt-0.5")}>
                                       {formatDateShort(p.sentDate, false)} ·{" "}
                                       {p.status}
                                       {p.amount != null
@@ -718,14 +739,14 @@ export default function VendedorDetailModal({
                                     </p>
                                   </div>
                                   {updatingProposalId === p.id && (
-                                    <span className="size-4 animate-spin rounded-full border-2 border-orange-500 border-t-transparent" />
+                                    <span className={cn(SPINNER_CLASS, "size-4 shrink-0")} />
                                   )}
                                 </div>
                                 {(p.status === PROPOSAL_STATUS.COMPRADA ||
                                   (p.approved ?? false)) && (
-                                  <div className="mt-3 flex flex-col gap-2 border-t border-dash-line pt-3 sm:flex-row sm:flex-wrap">
+                                  <div className="mt-2.5 flex flex-col gap-1 border-t border-dash-line pt-2 pl-[38px] sm:flex-row sm:flex-wrap sm:gap-4">
                                     {p.status === PROPOSAL_STATUS.COMPRADA && (
-                                      <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-lg px-1">
+                                      <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-lg">
                                         <input
                                           type="checkbox"
                                           checked={p.approved ?? false}
@@ -736,15 +757,15 @@ export default function VendedorDetailModal({
                                               e.target.checked,
                                             )
                                           }
-                                          className="size-4 rounded border-dash-line text-orange-500 focus:ring-orange-500 disabled:opacity-50"
+                                          className={CHECKBOX_CLASS}
                                         />
-                                        <span className="text-sm text-dash-muted">
+                                        <span className="text-sm text-dash-soft">
                                           Aprobar propuesta
                                         </span>
                                       </label>
                                     )}
                                     {(p.approved ?? false) && (
-                                      <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-lg px-1">
+                                      <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-lg">
                                         <input
                                           type="checkbox"
                                           checked={p.paid ?? false}
@@ -755,9 +776,9 @@ export default function VendedorDetailModal({
                                               e.target.checked,
                                             )
                                           }
-                                          className="size-4 rounded border-dash-line text-orange-500 focus:ring-orange-500 disabled:opacity-50"
+                                          className={CHECKBOX_CLASS}
                                         />
-                                        <span className="text-sm text-dash-muted">
+                                        <span className="text-sm text-dash-soft">
                                           Comisión pagada
                                         </span>
                                       </label>
@@ -772,11 +793,11 @@ export default function VendedorDetailModal({
                     )}
 
                     {activeTab === "seguimientos" && (
-                      <div className="space-y-2">
+                      <div>
                         {user.followUpTasks.length === 0 ? (
                           <EmptyBlock message="Sin tareas de seguimiento." />
                         ) : (
-                          <ul className="space-y-2">
+                          <ul className={DETAIL_LIST_CARD_CLASS}>
                             {[...user.followUpTasks]
                               .sort(
                                 (a, b) =>
@@ -784,29 +805,29 @@ export default function VendedorDetailModal({
                                   new Date(b.scheduledDate).getTime(),
                               )
                               .map((t) => (
-                                <li
-                                  key={t.id}
-                                  className="rounded-xl border border-dash-line px-3 py-3"
-                                >
-                                  <div className="flex flex-wrap items-baseline justify-between gap-2">
-                                    <p className="text-sm font-semibold text-dash-ink">
-                                      {t.businessLead?.businessName ?? "Cliente"}
-                                    </p>
-                                    <p className="text-xs text-dash-faint">
-                                      {formatDateShort(t.scheduledDate, false)}
-                                    </p>
-                                  </div>
-                                  <div className="mt-1.5 flex flex-wrap gap-1.5">
-                                    <MetaChip>{t.status}</MetaChip>
-                                    {t.priority && (
-                                      <MetaChip>{t.priority}</MetaChip>
+                                <li key={t.id} className="flex gap-3 px-4 py-3">
+                                  <ToneIcon icon={Task01Icon} tone={METRIC_TONE.followUps} className="mt-0.5" />
+                                  <div className="min-w-0 flex-1">
+                                    <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
+                                      <p className="text-sm font-semibold text-dash-ink">
+                                        {t.businessLead?.businessName ?? "Cliente"}
+                                      </p>
+                                      <p className={DETAIL_META_CLASS}>
+                                        {formatDateShort(t.scheduledDate, false)}
+                                      </p>
+                                    </div>
+                                    <div className="mt-1.5 flex flex-wrap gap-1.5">
+                                      <MetaChip>{t.status}</MetaChip>
+                                      {t.priority && (
+                                        <MetaChip>{t.priority}</MetaChip>
+                                      )}
+                                    </div>
+                                    {t.notes && (
+                                      <p className="mt-2 text-xs text-dash-muted">
+                                        {t.notes}
+                                      </p>
                                     )}
                                   </div>
-                                  {t.notes && (
-                                    <p className="mt-2 text-xs text-dash-muted">
-                                      {t.notes}
-                                    </p>
-                                  )}
                                 </li>
                               ))}
                           </ul>

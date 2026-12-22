@@ -3,10 +3,9 @@
 import { useMemo, useState } from "react";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Cancel01Icon } from "@hugeicons/core-free-icons";
+import { FOCUS_RING_CLASS } from "kadesh/components/profile/sales/clientesStyles";
+import { cn } from "kadesh/utils/cn";
 import {
-  ACTIVITY_APP_FILTERS,
-  ACTIVITY_STATUS_FILTERS,
-  ACTIVITY_TYPE_FILTERS,
   activityApiTypes,
   activityAppValue,
   parseActivityAppSlug,
@@ -16,6 +15,11 @@ import { useAdminNavigation } from "../hooks/useAdminNavigation";
 import { useDebouncedValue } from "../hooks/useDebouncedValue";
 import { AdminFilterChips, AdminSearchInput } from "../ui";
 import ActivityTimeline from "./ActivityTimeline";
+import {
+  ACTIVITY_APP_FILTER_OPTIONS,
+  ACTIVITY_STATUS_FILTER_OPTIONS,
+  ACTIVITY_TYPE_FILTER_OPTIONS,
+} from "./activityStyles";
 import { useActivityFeed } from "./useActivityFeed";
 
 /**
@@ -45,15 +49,11 @@ export default function AdminActivityPanel() {
 
   return (
     <div className="flex flex-col gap-4" data-tour="admin-actividad">
-      <div>
-        <h2 className="text-lg font-semibold text-dash-ink">
-          Actividad
-        </h2>
-        <p className="mt-1 text-sm text-dash-muted">
-          Lo que hacen las personas en Kadesh, lo más reciente primero. Toca una
-          empresa o persona para abrir su detalle, o un evento para ver desde dónde pasó.
-        </p>
-      </div>
+      {/* The page header already shows the «Actividad» title; only the how-to line stays. */}
+      <p className="max-w-3xl text-sm text-dash-muted">
+        Lo que hacen las personas en Kadesh, lo más reciente primero. Toca una
+        empresa o persona para abrir su detalle, o un evento para ver desde dónde pasó.
+      </p>
 
       <div className="flex flex-col gap-3">
         <AdminSearchInput
@@ -67,7 +67,10 @@ export default function AdminActivityPanel() {
             <button
               type="button"
               onClick={() => setParams({ ip: null })}
-              className="inline-flex h-11 cursor-pointer items-center gap-2 rounded-full border border-dash-ink bg-dash-ink px-4 text-sm font-medium tabular-nums text-dash-on-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400 xl:h-[38px]"
+              className={cn(
+                "inline-flex h-11 cursor-pointer items-center gap-2 rounded-full border border-dash-ink bg-dash-ink px-4 font-k-mono text-[0.8rem] font-medium tabular-nums text-dash-on-ink xl:h-[38px]",
+                FOCUS_RING_CLASS,
+              )}
               aria-label={`Quitar el filtro de la IP ${ip}`}
             >
               {ip}
@@ -77,19 +80,19 @@ export default function AdminActivityPanel() {
         ) : null}
         <AdminFilterChips
           label="Tipo"
-          options={ACTIVITY_TYPE_FILTERS}
+          options={ACTIVITY_TYPE_FILTER_OPTIONS}
           value={typeSlug}
           onChange={(value) => setParams({ tipo: value === "todo" ? null : value })}
         />
         <AdminFilterChips
           label="App"
-          options={ACTIVITY_APP_FILTERS}
+          options={ACTIVITY_APP_FILTER_OPTIONS}
           value={appSlug}
           onChange={(value) => setParams({ app: value === "todas" ? null : value })}
         />
         <AdminFilterChips
           label="Estado"
-          options={[...ACTIVITY_STATUS_FILTERS]}
+          options={ACTIVITY_STATUS_FILTER_OPTIONS}
           value={onlyErrors ? "errors" : "all"}
           onChange={(value) => setParams({ error: value === "errors" ? "1" : null })}
         />

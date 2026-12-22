@@ -2,6 +2,21 @@
 
 import { useQuery } from "@apollo/client";
 import { ColumnBars, HBarList } from "kadesh/components/app-shell";
+import {
+  Alert02Icon,
+  ChartBarLineIcon,
+  Coupon01Icon,
+  CreditCardIcon,
+  EyeIcon,
+  MoneyBag02Icon,
+  MoneyReceive01Icon,
+  PackageIcon,
+  ShoppingBag01Icon,
+  ShoppingCart01Icon,
+  Store01Icon,
+  UserMultipleIcon,
+} from "@hugeicons/core-free-icons";
+import { cn } from "kadesh/utils/cn";
 import { formatDateShort } from "kadesh/utils/format-date";
 import ViewGuide from "../analytics/ViewGuide";
 import { adminErrorText } from "../errors";
@@ -13,6 +28,7 @@ import {
   AdminFilterChips,
   AdminLoadingRows,
   AdminSectionCard,
+  AdminStatStrip,
   AdminStatTile,
 } from "../ui";
 import {
@@ -25,6 +41,8 @@ import {
   storeSummaryDelta,
 } from "./constants";
 import { ADMIN_STORE_SUMMARY_QUERY, type AdminStoreSummaryResponse } from "./summary-queries";
+import { StoreSourceChip, StoreThumb } from "./StoreChips";
+import { CODE_CLASS, LIST_BUTTON_CLASS, MONEY_CLASS, toneChip } from "./storeStyles";
 
 const HELP = {
   revenue: "Lo que pagaron quienes compraron: productos, menos cupones, más el envío que se les cobró. Solo pedidos pagados que no se han reembolsado, en el día en que se pagaron.",
@@ -97,9 +115,12 @@ export default function AdminStoreSummaryPanel() {
         />
       ) : (
         <>
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-6">
+          <AdminStatStrip ariaLabel="Ventas del periodo" columns="grid-cols-2 sm:grid-cols-3 xl:grid-cols-6">
             <AdminStatTile
+              bare
               variant="dark"
+              icon={MoneyBag02Icon}
+              iconTone="green"
               label="Ventas"
               value={pesos(summary.revenueCents)}
               hint={`${count(summary.orders)} ${summary.orders === 1 ? "pedido" : "pedidos"}`}
@@ -107,7 +128,9 @@ export default function AdminStoreSummaryPanel() {
               delta={storeSummaryDelta(summary.revenueCents, summary.previousRevenueCents, pesos)}
             />
             <AdminStatTile
-              variant="tint"
+              bare
+              icon={ChartBarLineIcon}
+              iconTone="teal"
               label="Margen"
               value={pesos(summary.marginCents)}
               hint={marginPct != null ? `${marginPct} % de las ventas, antes de comisiones` : "Antes de comisiones"}
@@ -115,29 +138,47 @@ export default function AdminStoreSummaryPanel() {
               tone={summary.marginCents < 0 ? "danger" : "default"}
             />
             <AdminStatTile
+              bare
+              icon={ShoppingCart01Icon}
+              iconTone="blue"
               label="Pedidos"
               value={count(summary.orders)}
               hint={`${count(summary.units)} ${summary.units === 1 ? "pieza" : "piezas"}`}
               delta={storeSummaryDelta(summary.orders, summary.previousOrders, count)}
             />
-            <AdminStatTile label="Pedido promedio" value={pesos(summary.averageOrderCents)} help={HELP.average} />
             <AdminStatTile
+              bare
+              icon={ShoppingBag01Icon}
+              iconTone="gray"
+              label="Pedido promedio"
+              value={pesos(summary.averageOrderCents)}
+              help={HELP.average}
+            />
+            <AdminStatTile
+              bare
+              icon={UserMultipleIcon}
+              iconTone="violet"
               label="Personas que compraron"
               value={count(summary.buyers)}
               hint={summary.discountCents > 0 ? `${pesos(summary.discountCents)} en cupones` : "Sin cupones usados"}
             />
             <AdminStatTile
+              bare
+              icon={MoneyReceive01Icon}
+              iconTone="amber"
               label="Reembolsos"
               value={pesos(summary.refundedCents)}
               hint={`${count(summary.refundedOrders)} ${summary.refundedOrders === 1 ? "pedido" : "pedidos"}`}
               help={HELP.refunds}
               tone={summary.refundedOrders > 0 ? "warning" : "default"}
             />
-          </div>
+          </AdminStatStrip>
 
           <AdminSectionCard
             title={byMonth ? "Ventas por mes" : "Ventas por día"}
             description="Por el día en que se pagó cada pedido."
+            icon={MoneyBag02Icon}
+            tone="green"
           >
             <ColumnBars
               points={summary.series.map((point) => ({
@@ -151,33 +192,45 @@ export default function AdminStoreSummaryPanel() {
               unitLabel="pesos"
               heightClass="h-44"
               formatValue={(value) => `$${count(value)}`}
+              flat
+              barClass="bg-tint-green"
+              peakClass="bg-tint-green-fg"
             />
           </AdminSectionCard>
 
           <div className="grid grid-cols-1 gap-4 xl:grid-cols-2 xl:items-start">
-            <AdminSectionCard title="Lo más vendido" description="Por lo que dejaron, ya con cupones." index={1}>
+            <AdminSectionCard
+              title="Lo más vendido"
+              description="Por lo que dejaron, ya con cupones."
+              index={1}
+              icon={PackageIcon}
+              tone="green"
+            >
               <HBarList
                 items={summary.topProducts.map((product, index) => ({
                   key: product.productId ?? `gone-${index}`,
                   label: `${product.name} · ${count(product.units)} ${product.units === 1 ? "pieza" : "piezas"}`,
                   count: Math.round(product.revenueCents / 100),
+                  barClass: "bg-tint-green-fg",
                 }))}
                 emptyLabel="Sin productos vendidos en este periodo."
                 formatValue={(value) => `$${count(value)}`}
+                flat
               />
             </AdminSectionCard>
 
             <div className="flex flex-col gap-4">
-              <AdminSectionCard title="De dónde sale lo vendido" help={HELP.source} index={2}>
+              <AdminSectionCard title="De dónde sale lo vendido" help={HELP.source} index={2} icon={Store01Icon} tone="teal">
                 {summary.bySource.length === 0 ? (
                   <p className="text-sm text-dash-muted">Sin ventas en este periodo.</p>
                 ) : (
                   <ul className="divide-y divide-dash-line">
                     {summary.bySource.map((row) => (
                       <li key={row.key} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5 py-2.5 text-sm">
-                        <span className="font-semibold text-dash-ink">{STORE_SOURCE_LABELS[row.key] ?? "Sin origen"}</span>
+                        <StoreSourceChip source={row.key in STORE_SOURCE_LABELS ? row.key : null} />
                         <span className="tabular-nums text-dash-soft">
-                          {pesos(row.revenueCents)} · costo {pesos(row.costCents)} · {count(row.units)} pzas
+                          <span className={MONEY_CLASS}>{pesos(row.revenueCents)}</span> · costo {pesos(row.costCents)} ·{" "}
+                          {count(row.units)} pzas
                         </span>
                       </li>
                     ))}
@@ -185,26 +238,28 @@ export default function AdminStoreSummaryPanel() {
                 )}
               </AdminSectionCard>
 
-              <AdminSectionCard title="Cómo pagaron" index={3}>
+              <AdminSectionCard title="Cómo pagaron" index={3} icon={CreditCardIcon} tone="blue">
                 <HBarList
                   items={summary.byPaymentMethod.map((row) => ({
                     key: row.key,
                     label: `${STORE_PAYMENT_METHOD_LABELS[row.key] ?? row.key} · ${count(row.count)} ${row.count === 1 ? "pedido" : "pedidos"}`,
                     count: Math.round(row.amount / 100),
+                    barClass: "bg-tint-blue-fg",
                   }))}
                   emptyLabel="Sin pagos en este periodo."
                   formatValue={(value) => `$${count(value)}`}
+                  flat
                 />
               </AdminSectionCard>
 
-              <AdminSectionCard title="Cupones más usados" index={4}>
+              <AdminSectionCard title="Cupones más usados" index={4} icon={Coupon01Icon} tone="violet">
                 {summary.topCoupons.length === 0 ? (
                   <p className="text-sm text-dash-muted">Nadie usó un cupón en este periodo.</p>
                 ) : (
                   <ul className="divide-y divide-dash-line">
                     {summary.topCoupons.map((coupon) => (
                       <li key={coupon.code} className="flex items-baseline justify-between gap-4 py-2.5 text-sm">
-                        <span className="min-w-0 font-mono font-semibold tracking-wide text-dash-ink [overflow-wrap:anywhere]">{coupon.code}</span>
+                        <span className={cn(CODE_CLASS, "min-w-0 [overflow-wrap:anywhere]")}>{coupon.code}</span>
                         <span className="shrink-0 tabular-nums text-dash-soft">
                           {count(coupon.uses)} {coupon.uses === 1 ? "uso" : "usos"}
                           {coupon.discountCents > 0 ? ` · ${pesos(coupon.discountCents)} de descuento` : " · envío gratis"}
@@ -228,9 +283,16 @@ export default function AdminStoreSummaryPanel() {
           </AdminButton>
         }
         index={5}
+        icon={Alert02Icon}
+        tone={summary.outOfStock > 0 || summary.lowStock.length > 0 ? "amber" : "green"}
       >
         <p className="text-sm text-dash-ink">
-          <span className={summary.outOfStock > 0 ? "font-semibold text-red-700 dark:text-red-400" : "font-semibold"}>
+          <span
+            className={cn(
+              "font-k-display text-lg font-bold tabular-nums",
+              summary.outOfStock > 0 ? "text-tint-red-fg" : "text-tint-green-fg",
+            )}
+          >
             {count(summary.outOfStock)}
           </span>{" "}
           {summary.outOfStock === 1 ? "producto agotado" : "productos agotados"}
@@ -238,18 +300,18 @@ export default function AdminStoreSummaryPanel() {
         </p>
         {summary.lowStock.length > 0 ? (
           <>
-            <p className="mb-1 mt-4 text-[13px] font-semibold text-dash-soft">Por agotarse</p>
+            <p className="mb-1 mt-4 font-k-mono text-[0.64rem] font-medium uppercase tracking-[0.07em] text-dash-muted">Por agotarse</p>
             <ul className="divide-y divide-dash-line">
               {summary.lowStock.map((product) => (
                 <li key={product.productId} className="flex items-center justify-between gap-4 py-1">
                   <button
                     type="button"
                     onClick={() => setParams({ seccion: STORE_SECTIONS.PRODUCTS, producto: product.productId, dias: null }, "push")}
-                    className="min-h-11 min-w-0 truncate rounded-md text-left text-sm font-medium text-dash-ink hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-orange-500"
+                    className="min-h-11 min-w-0 cursor-pointer truncate rounded-md text-left text-sm font-medium text-dash-ink underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dash-ink"
                   >
                     {product.name}
                   </button>
-                  <span className="shrink-0 text-sm tabular-nums text-amber-700 dark:text-amber-400">
+                  <span className={cn(toneChip("amber"), "shrink-0")}>
                     {product.stockTotal === 1 ? "queda 1" : `quedan ${count(product.stockTotal)}`}
                   </span>
                 </li>
@@ -266,6 +328,8 @@ export default function AdminStoreSummaryPanel() {
         description="Desde que empezamos a contar. No depende del periodo."
         help={HELP.views}
         index={6}
+        icon={EyeIcon}
+        tone="blue"
       >
         {summary.topViewed.length === 0 ? (
           <p className="text-sm text-dash-muted">Todavía nadie abrió la página de un producto.</p>
@@ -276,22 +340,20 @@ export default function AdminStoreSummaryPanel() {
                 <button
                   type="button"
                   onClick={() => setParams({ seccion: STORE_SECTIONS.PRODUCTS, producto: product.productId, dias: null }, "push")}
-                  className="flex w-full items-center gap-3 rounded-lg px-1.5 py-2 text-left transition-colors hover:bg-dash-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400"
+                  className={LIST_BUTTON_CLASS}
                 >
-                  {product.coverUrl ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={product.coverUrl} alt="" className="size-10 shrink-0 rounded-lg object-cover" loading="lazy" />
-                  ) : (
-                    <span className="size-10 shrink-0 rounded-lg bg-dash-surface-2" />
-                  )}
+                  <StoreThumb url={product.coverUrl} size={40} />
                   <span className="flex min-w-0 flex-1 flex-col">
-                    <span className="truncate text-sm font-semibold text-dash-ink">{product.name}</span>
+                    <span className="truncate font-k-display text-sm font-semibold tracking-[-0.01em] text-dash-ink">
+                      {product.name}
+                    </span>
                     <span className="text-xs text-dash-muted">
                       {count(product.salesCount)} {product.salesCount === 1 ? "pieza vendida" : "piezas vendidas"}
                     </span>
                   </span>
                   <span className="shrink-0 text-sm tabular-nums text-dash-muted">
-                    {count(product.views)} {product.views === 1 ? "vista" : "vistas"}
+                    <span className="font-k-display font-bold text-dash-ink">{count(product.views)}</span>{" "}
+                    {product.views === 1 ? "vista" : "vistas"}
                   </span>
                 </button>
               </li>

@@ -8,9 +8,16 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { Add01Icon, ArrowRight01Icon, Cancel01Icon, FolderIcon } from "@hugeicons/core-free-icons";
 import { Routes } from "kadesh/core/routes";
 import { formatDateShort } from "kadesh/utils/format-date";
-import { PROJECT_STATUS_CLASSES } from "kadesh/constants/constans";
 import CreateProjectModal from "./CreateProjectModal";
 import { ModalPortal } from "kadesh/components/shared";
+import {
+  ACCENT_LINK_CLASS,
+  MODAL_CLOSE_CLASS,
+  MODAL_HEADER_CLASS,
+  MODAL_PANEL_CLASS,
+  MODAL_PRIMARY_CLASS,
+  MODAL_TITLE_CLASS,
+} from "./detailLeadStyles";
 
 export type LeadProjectListItem = {
   id: string;
@@ -54,7 +61,7 @@ export default function LeadProjectsModal({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-[85] bg-black/50 flex items-center justify-center p-4"
+            className="fixed inset-0 z-[85] bg-black/45 flex items-center justify-center p-4"
             onClick={onClose}
           />
           <motion.div
@@ -68,14 +75,14 @@ export default function LeadProjectsModal({
               role="dialog"
               aria-modal="true"
               aria-labelledby="lead-projects-modal-title"
-              className="pointer-events-auto w-full max-w-lg max-h-[min(85vh,640px)] flex flex-col rounded-3xl border border-dash-line bg-dash-surface shadow-2xl overflow-hidden"
+              className={`${MODAL_PANEL_CLASS} max-w-lg max-h-[min(85vh,640px)]`}
               onClick={(e) => e.stopPropagation()}
             >
-              <div className="flex items-start justify-between gap-3 px-5 py-4 border-b border-dash-line bg-dash-surface-2">
+              <div className={MODAL_HEADER_CLASS}>
                 <div className="min-w-0">
                   <h2
                     id="lead-projects-modal-title"
-                    className="text-lg font-bold text-dash-ink"
+                    className={MODAL_TITLE_CLASS}
                   >
                     Proyectos del cliente
                   </h2>
@@ -88,7 +95,7 @@ export default function LeadProjectsModal({
                 <button
                   type="button"
                   onClick={onClose}
-                  className="shrink-0 p-2 rounded-lg text-dash-muted hover:bg-[#e5e5e5] dark:hover:bg-[#333] hover:text-dash-ink transition-colors"
+                  className={MODAL_CLOSE_CLASS}
                   aria-label="Cerrar"
                 >
                   <HugeiconsIcon icon={Cancel01Icon} size={22} />
@@ -97,8 +104,8 @@ export default function LeadProjectsModal({
 
               <div className="flex-1 overflow-y-auto px-5 py-4">
                 {list.length === 0 ? (
-                  <div className="rounded-xl border border-dashed border-dash-line px-4 py-10 text-center">
-                    <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-orange-500/10 text-orange-500 mb-3">
+                  <div className="rounded-2xl border border-dashed border-dash-line-strong px-4 py-10 text-center">
+                    <span className="mx-auto mb-3 grid size-12 place-items-center rounded-full bg-dash-surface-2 text-dash-muted">
                       <HugeiconsIcon icon={FolderIcon} size={24} />
                     </span>
                     <p className="text-sm font-medium text-dash-ink">
@@ -111,26 +118,23 @@ export default function LeadProjectsModal({
                 ) : (
                   <ul className="space-y-3">
                     {list.map((p) => {
-                      const statusClass =
-                        PROJECT_STATUS_CLASSES[p.status ?? ""] ??
-                        "bg-dash-surface-2 text-dash-muted";
                       return (
                         <li
                           key={p.id}
-                          className="rounded-xl border border-dash-line bg-dash-surface-2 p-4"
+                          className="rounded-2xl bg-dash-surface-2 p-4"
                         >
                           <div className="flex items-start justify-between gap-2">
                             <div className="min-w-0 flex-1">
                               <p className="font-semibold text-dash-ink truncate">
                                 {p.name}
                               </p>
-                              <p className="text-[11px] text-dash-faint dark:text-[#888] mt-0.5">
+                              <p className="mt-0.5 font-k-mono text-[0.68rem] text-dash-faint">
                                 Creado {formatDateShort(p.createdAt, false)}
                               </p>
                             </div>
                             {p.status ? (
                               <span
-                                className={`shrink-0 inline-flex px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wide ${statusClass}`}
+                                className="inline-flex shrink-0 rounded-full border border-dash-line bg-dash-surface px-2.5 py-0.5 text-xs font-medium text-dash-ink"
                               >
                                 {p.status}
                               </span>
@@ -145,7 +149,7 @@ export default function LeadProjectsModal({
                             <Link
                               href={Routes.panelProject(p.id)}
                               onClick={onClose}
-                              className="inline-flex items-center gap-1.5 text-sm font-semibold text-orange-600 dark:text-orange-400 hover:text-orange-700 dark:hover:text-orange-300 transition-colors"
+                              className={`inline-flex items-center gap-1.5 text-sm font-semibold ${ACCENT_LINK_CLASS}`}
                             >
                               Ver detalle
                               <HugeiconsIcon icon={ArrowRight01Icon} size={16} />
@@ -158,12 +162,12 @@ export default function LeadProjectsModal({
                 )}
               </div>
 
-              <div className="shrink-0 border-t border-dash-line bg-dash-surface-2 px-5 py-3">
+              <div className="shrink-0 border-t border-dash-line px-5 py-3">
                 <button
                   type="button"
                   disabled={!canCreateProject}
                   onClick={() => setIsCreateProjectOpen(true)}
-                  className="inline-flex w-full items-center justify-center gap-2 rounded-full dash-grad-accent px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:shadow-dash-accent-lift focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-[#1e1e1e] disabled:pointer-events-none disabled:opacity-50 transition-colors shadow-dash-accent"
+                  className={`${MODAL_PRIMARY_CLASS} w-full`}
                 >
                   <HugeiconsIcon icon={Add01Icon} size={18} />
                   Crear proyecto

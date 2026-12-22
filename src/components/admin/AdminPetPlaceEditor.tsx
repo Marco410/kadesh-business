@@ -3,9 +3,20 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useMutation, useQuery } from "@apollo/client";
 import { AnimatePresence, motion } from "framer-motion";
-import { DASH_EASE } from "kadesh/components/app-shell";
-import { HugeiconsIcon } from "@hugeicons/react";
-import { Add01Icon, Cancel01Icon } from "@hugeicons/core-free-icons";
+import { DASH_EASE, ToneIcon, type AppTone } from "kadesh/components/app-shell";
+import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react";
+import {
+  Add01Icon,
+  Cancel01Icon,
+  Clock01Icon,
+  Location01Icon,
+  Settings02Icon,
+  Stethoscope02Icon,
+  Tag01Icon,
+  Task01Icon,
+} from "@hugeicons/core-free-icons";
+import { META_CLASS } from "kadesh/components/profile/sales/clientesStyles";
+import { cn } from "kadesh/utils/cn";
 import { sileo } from "sileo";
 import {
   ADMIN_PET_PLACE_CATALOG_SERVICES_QUERY,
@@ -27,18 +38,54 @@ import {
   PET_PLACE_WEEK_DAYS,
 } from "./constants";
 import type { AdminPetPlaceDetail } from "./types";
-import { AdminErrorState } from "./ui";
+import {
+  AdminErrorState,
+  adminButtonClass,
+  adminInputClass,
+  adminLabelClass,
+  adminSelectClass,
+  adminTextareaClass,
+} from "./ui";
+import {
+  MODAL_CLOSE_CLASS,
+  MODAL_FOOTER_CLASS,
+  MODAL_HEADER_CLASS,
+  MODAL_PANEL_CLASS,
+  MODAL_TITLE_CLASS,
+  optionClass,
+} from "./contentStyles";
+import { ICON_BUTTON_CLASS } from "./pet/petStyles";
+import { TONE_TILE_CLASS } from "kadesh/components/app-shell/tones";
 import { useDebouncedValue } from "./hooks/useDebouncedValue";
 import { PIPELINE_STATUS } from "kadesh/constants/constans";
 import { adminErrorText } from "./errors";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-const inputClass =
-  "h-11 w-full rounded-xl border border-dash-line bg-dash-surface px-3 text-sm text-dash-ink placeholder:text-dash-faint focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400 disabled:opacity-60";
+// Brand v2 fields (ink focus, 14px radius). Selects get the pointer cursor.
+const inputClass = adminInputClass;
+const selectClass = adminSelectClass;
+const textareaClass = cn(adminTextareaClass, "min-h-28");
 
-const textareaClass =
-  "min-h-28 w-full rounded-xl border border-dash-line bg-dash-surface px-3 py-2.5 text-sm text-dash-ink placeholder:text-dash-faint focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400 disabled:opacity-60";
+/** Section title: mono label with its tinted 22px tile. */
+function SectionTitle({
+  icon,
+  tone,
+  children,
+  className,
+}: {
+  icon: IconSvgElement;
+  tone: AppTone;
+  children: ReactNode;
+  className?: string;
+}) {
+  return (
+    <h4 className={cn(META_CLASS, "flex items-center gap-2", className)}>
+      <ToneIcon icon={icon} tone={tone} size="card" />
+      {children}
+    </h4>
+  );
+}
 
 type PlaceScheduleSlot = {
   key: string;
@@ -224,7 +271,7 @@ export default function AdminPetPlaceEditor({
               role="dialog"
               aria-modal="true"
               aria-label="Editar veterinaria"
-              className="bg-dash-surface rounded-t-3xl sm:rounded-3xl shadow-dash-lift font-dash text-dash-ink w-full max-w-3xl max-h-[92vh] overflow-y-auto pointer-events-auto border border-dash-line"
+              className={cn(MODAL_PANEL_CLASS, "max-w-3xl")}
               onClick={(e) => e.stopPropagation()}
             >
               {placeId ? (
@@ -593,44 +640,47 @@ function EditorBody({
 
   return (
     <>
-      <div className="sticky top-0 z-10 bg-dash-surface px-4 sm:px-6 py-4 border-b border-dash-line flex items-start justify-between gap-3">
+      <div className={MODAL_HEADER_CLASS}>
         {place ? (
-          <div className="min-w-0">
-            <h3 className="text-xl font-bold text-dash-ink">
-              Editar ficha
-            </h3>
-            <p className="text-sm text-dash-muted mt-1 truncate">
-              {place.name}
-            </p>
+          <div className="flex min-w-0 items-start gap-3">
+            <ToneIcon icon={Stethoscope02Icon} tone="teal" size="page" className="sm:size-11 sm:rounded-[14px]" />
+            <div className="min-w-0">
+              <h3 className={MODAL_TITLE_CLASS}>
+                Editar ficha
+              </h3>
+              <p className="text-sm text-dash-muted mt-0.5 truncate">
+                {place.name}
+              </p>
+            </div>
           </div>
         ) : (
-          <div className="h-12 w-48 rounded-lg dash-shimmer" />
+          <div className="h-12 w-48 rounded-[14px] dash-shimmer" />
         )}
         <button
           type="button"
           onClick={onClose}
-          className="flex size-11 shrink-0 items-center justify-center rounded-full text-2xl leading-none text-dash-muted transition-colors hover:bg-dash-hover hover:text-dash-ink cursor-pointer"
+          className={MODAL_CLOSE_CLASS}
           aria-label="Cerrar"
         >
-          ×
+          <HugeiconsIcon icon={Cancel01Icon} size={20} />
         </button>
       </div>
 
-      <div className="px-4 sm:px-6 py-5 flex flex-col gap-6">
+      <div className="px-5 sm:px-6 pt-5 flex flex-col gap-7">
         {error ? (
           <AdminErrorState message="No se pudo cargar la ficha." />
         ) : !place || !draft ? (
           <div className="space-y-3" aria-hidden>
-            <div className="h-24 rounded-xl dash-shimmer" />
-            <div className="h-40 rounded-xl dash-shimmer" />
-            <div className="h-40 rounded-xl dash-shimmer" />
+            <div className="h-24 rounded-[14px] dash-shimmer" />
+            <div className="h-40 rounded-[14px] dash-shimmer" />
+            <div className="h-40 rounded-[14px] dash-shimmer" />
           </div>
         ) : (
           <>
             <section>
-              <h4 className="text-sm font-semibold text-dash-ink mb-3">
+              <SectionTitle icon={Stethoscope02Icon} tone="teal" className="mb-3">
                 Datos públicos
-              </h4>
+              </SectionTitle>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="sm:col-span-2">
                   <Field label="Nombre" error={nameError}>
@@ -693,9 +743,9 @@ function EditorBody({
             </section>
 
             <section>
-              <h4 className="text-sm font-semibold text-dash-ink mb-3">
+              <SectionTitle icon={Location01Icon} tone="blue" className="mb-3">
                 Ubicación
-              </h4>
+              </SectionTitle>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="sm:col-span-2">
                   <Field label="Calle y número">
@@ -769,9 +819,9 @@ function EditorBody({
             </section>
 
             <section>
-              <h4 className="text-sm font-semibold text-dash-ink mb-3">
+              <SectionTitle icon={Settings02Icon} tone="gray" className="mb-3">
                 Características
-              </h4>
+              </SectionTitle>
               <div className="flex flex-col gap-2">
                 <Toggle
                   label="Atiende urgencias 24/7"
@@ -798,7 +848,7 @@ function EditorBody({
                     value={draft.pipelineStatus}
                     onChange={(e) => patch({ pipelineStatus: e.target.value })}
                     disabled={saving}
-                    className={inputClass}
+                    className={selectClass}
                   >
                     {PET_PLACE_PIPELINE_OPTIONS.filter((o) => o.value !== "all").map(
                       (option) => (
@@ -813,15 +863,15 @@ function EditorBody({
             </section>
 
             <section>
-              <h4 className="text-sm font-semibold text-dash-ink">
+              <SectionTitle icon={Clock01Icon} tone="amber">
                 Horario
-              </h4>
+              </SectionTitle>
               <p className="text-xs text-dash-muted mt-1 mb-3">
                 Horario semanal de apertura. Un día sin fila está cerrado. La
                 hora de cierre tiene que ser después de la de apertura.
               </p>
               {hoursError ? (
-                <p className="text-xs text-red-600 dark:text-red-400 mb-2">
+                <p className="text-xs font-medium text-tint-red-fg mb-2">
                   {hoursError}
                 </p>
               ) : null}
@@ -844,7 +894,7 @@ function EditorBody({
                           onChange={(e) =>
                             updateSchedule(slot.key, { day: e.target.value })
                           }
-                          className={inputClass}
+                          className={selectClass}
                         >
                           {PET_PLACE_WEEK_DAYS.map((day) => (
                             <option key={day} value={day}>
@@ -863,7 +913,7 @@ function EditorBody({
                               timeIni: Number(e.target.value),
                             })
                           }
-                          className={inputClass}
+                          className={selectClass}
                         >
                           {PET_PLACE_SCHEDULE_HOURS.map((hour) => (
                             <option key={hour} value={hour}>
@@ -882,7 +932,7 @@ function EditorBody({
                               timeEnd: Number(e.target.value),
                             })
                           }
-                          className={inputClass}
+                          className={selectClass}
                         >
                           {PET_PLACE_SCHEDULE_HOURS.map((hour) => (
                             <option key={hour} value={hour}>
@@ -895,7 +945,7 @@ function EditorBody({
                         type="button"
                         disabled={saving}
                         onClick={() => removeSchedule(slot.key)}
-                        className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-dash-line text-dash-soft cursor-pointer disabled:opacity-60"
+                        className={cn(ICON_BUTTON_CLASS, "sm:size-11")}
                         aria-label={`Quitar horario de ${slot.day}`}
                       >
                         <HugeiconsIcon icon={Cancel01Icon} size={16} />
@@ -908,22 +958,22 @@ function EditorBody({
                 type="button"
                 disabled={saving}
                 onClick={addSchedule}
-                className="inline-flex h-11 items-center justify-center gap-2 rounded-full border border-dash-line px-4 text-sm font-semibold cursor-pointer disabled:opacity-60 hover:border-orange-300"
+                className={adminButtonClass({ variant: "outline", size: "sm" })}
               >
-                <HugeiconsIcon icon={Add01Icon} size={18} />
+                <HugeiconsIcon icon={Add01Icon} size={16} />
                 Agregar horario
               </button>
             </section>
 
             <section>
-              <h4 className="text-sm font-semibold text-dash-ink">
+              <SectionTitle icon={Tag01Icon} tone="violet">
                 Tipo de negocio
-              </h4>
+              </SectionTitle>
               <p className="text-xs text-dash-muted mt-1 mb-3">
                 Al menos uno. Define cómo se clasifica en el directorio.
               </p>
               {typesError ? (
-                <p className="text-xs text-red-600 dark:text-red-400 mb-2">
+                <p className="text-xs font-medium text-tint-red-fg mb-2">
                   {typesError}
                 </p>
               ) : null}
@@ -938,7 +988,7 @@ function EditorBody({
                       {place.types.map((type) => (
                         <li
                           key={type.id}
-                          className="rounded-xl border border-dash-line px-3 py-2 text-sm text-dash-ink"
+                          className="rounded-full border border-dash-line px-3 py-1.5 text-sm text-dash-ink"
                         >
                           {type.label ??
                             PET_PLACE_TYPE_OPTIONS.find(
@@ -966,14 +1016,17 @@ function EditorBody({
                     return (
                       <label
                         key={type.id}
-                        className="flex items-center gap-3 rounded-xl border border-dash-line bg-dash-surface-2 px-3 py-3 min-h-11 cursor-pointer"
+                        className={cn(
+                          "flex min-h-11 items-center gap-3 rounded-[14px] px-3.5 py-3",
+                          optionClass(draft.typeIds.includes(type.id)),
+                        )}
                       >
                         <input
                           type="checkbox"
                           checked={draft.typeIds.includes(type.id)}
                           disabled={saving}
                           onChange={() => toggleType(type.id)}
-                          className="h-4 w-4 accent-orange-500"
+                          className="h-4 w-4 accent-dash-ink"
                         />
                         <span className="text-sm font-medium text-dash-ink">
                           {label}
@@ -986,9 +1039,9 @@ function EditorBody({
             </section>
 
             <section>
-              <h4 className="text-sm font-semibold text-dash-ink">
+              <SectionTitle icon={Task01Icon} tone="blue">
                 Servicios
-              </h4>
+              </SectionTitle>
               <p className="text-xs text-dash-muted mt-1 mb-3">
                 Los que salen en la ficha pública. Puedes quitar, agregar del
                 catálogo o crear uno nuevo.
@@ -1008,7 +1061,10 @@ function EditorBody({
                           type="button"
                           disabled={saving}
                           onClick={() => toggleService(id)}
-                          className="inline-flex h-11 items-center gap-2 rounded-xl border border-dash-line bg-dash-surface-2 px-3 text-sm text-dash-ink cursor-pointer disabled:opacity-60"
+                          className={cn(
+                            "inline-flex h-10 cursor-pointer items-center gap-2 rounded-full px-3.5 text-sm font-semibold transition-opacity hover:opacity-80 disabled:opacity-60",
+                            TONE_TILE_CLASS.blue,
+                          )}
                           title="Quitar de la ficha"
                         >
                           {row?.name ?? "Servicio"}
@@ -1033,7 +1089,7 @@ function EditorBody({
               </label>
 
               {filteredCatalog.length > 0 ? (
-                <ul className="max-h-48 overflow-y-auto rounded-xl border border-dash-line divide-y divide-dash-line mb-4">
+                <ul className="max-h-48 overflow-y-auto rounded-[14px] border border-dash-line divide-y divide-dash-line mb-4">
                   {filteredCatalog.map((row) => (
                     <li key={row.id}>
                       <button
@@ -1060,8 +1116,8 @@ function EditorBody({
                 </p>
               ) : null}
 
-              <div className="rounded-xl border border-dashed border-dash-line p-3 sm:p-4">
-                <p className="text-sm font-semibold text-dash-ink mb-2">
+              <div className="rounded-[14px] border border-dashed border-dash-line-strong bg-dash-surface-2 p-3.5 sm:p-4">
+                <p className="font-k-display text-sm font-semibold text-dash-ink mb-1">
                   Crear servicio nuevo
                 </p>
                 <p className="text-xs text-dash-muted mb-3">
@@ -1091,21 +1147,21 @@ function EditorBody({
                       saving || creatingService || !newServiceName.trim()
                     }
                     onClick={() => void handleCreateService()}
-                    className="inline-flex h-11 items-center justify-center gap-2 rounded-full border border-dash-line px-4 text-sm font-semibold cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed hover:border-orange-300"
+                    className={adminButtonClass({ variant: "outline", size: "sm", className: "self-start" })}
                   >
-                    <HugeiconsIcon icon={Add01Icon} size={18} />
+                    <HugeiconsIcon icon={Add01Icon} size={16} />
                     {creatingService ? "Creando..." : "Crear y agregar"}
                   </button>
                 </div>
               </div>
             </section>
 
-            <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 pb-2">
+            <div className={cn(MODAL_FOOTER_CLASS, "-mx-5 sm:-mx-6")}>
               <button
                 type="button"
                 disabled={!hasChanges || saving}
                 onClick={() => setEdits({})}
-                className="h-11 rounded-full px-4 text-sm font-semibold border border-dash-line cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+                className={adminButtonClass({ variant: "outline" })}
               >
                 Descartar cambios
               </button>
@@ -1113,7 +1169,7 @@ function EditorBody({
                 type="button"
                 disabled={!canSave}
                 onClick={() => void handleSave()}
-                className="h-11 rounded-full dash-grad-accent hover:shadow-dash-accent-lift text-white px-5 text-sm font-semibold disabled:opacity-60 cursor-pointer disabled:cursor-not-allowed shadow-dash-accent"
+                className={adminButtonClass({ variant: "dark" })}
               >
                 {saving ? "Guardando..." : "Guardar ficha"}
               </button>
@@ -1136,12 +1192,12 @@ function Field({
 }) {
   return (
     <label className="block">
-      <span className="block text-xs font-medium text-dash-muted mb-1.5">
+      <span className={adminLabelClass}>
         {label}
       </span>
       {children}
       {error ? (
-        <span className="mt-1 block text-xs text-red-600 dark:text-red-400">
+        <span className="mt-1.5 block text-xs font-medium text-tint-red-fg">
           {error}
         </span>
       ) : null}
@@ -1167,7 +1223,7 @@ function Toggle({
         checked={checked}
         disabled={disabled}
         onChange={(e) => onChange(e.target.checked)}
-        className="h-4 w-4 accent-orange-500"
+        className="h-4 w-4 accent-dash-ink"
       />
       <span className="text-sm text-dash-ink">{label}</span>
     </label>

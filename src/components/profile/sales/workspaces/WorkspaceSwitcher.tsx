@@ -7,7 +7,9 @@ import {
   Add01Icon,
   ArrowDown01Icon,
   FolderIcon,
+  Tick02Icon,
 } from "@hugeicons/core-free-icons";
+import { FOCUS_RING_CLASS } from "kadesh/components/profile/sales/workspaces/workspaceStyles";
 import {
   SAAS_WORKSPACES_QUERY,
   type SaasWorkspacesResponse,
@@ -56,18 +58,34 @@ export default function WorkspaceSwitcher({
 
   if (!enabled) return null;
 
+  const optionClass = (selected: boolean) =>
+    `flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-sm transition-colors ${FOCUS_RING_CLASS} ${
+      selected ? "bg-dash-surface-2 font-semibold text-dash-ink" : "text-dash-ink hover:bg-dash-hover"
+    }`;
+
+  const selectedMark = (selected: boolean) => (
+    <span
+      aria-hidden="true"
+      className={`grid size-5 shrink-0 place-items-center rounded-full ${
+        selected ? "bg-dash-ink text-dash-on-ink" : "border border-dash-line-strong"
+      }`}
+    >
+      {selected ? <HugeiconsIcon icon={Tick02Icon} size={12} strokeWidth={2.4} /> : null}
+    </span>
+  );
+
   return (
     <div ref={rootRef} className={`relative ${className}`}>
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        className="inline-flex w-full sm:w-auto min-w-[220px] max-w-md items-center justify-between gap-3 rounded-xl border border-dash-line bg-dash-surface px-4 py-2.5 text-left text-sm font-medium text-dash-ink shadow-sm hover:border-orange-500/40 transition-colors"
+        className={`inline-flex h-11 w-full min-w-0 items-center justify-between gap-3 rounded-full border-[1.5px] border-dash-line-strong bg-dash-surface pr-3 pl-1.5 text-left text-sm font-semibold text-dash-ink transition-colors hover:border-dash-ink sm:w-auto sm:min-w-[240px] sm:max-w-md ${FOCUS_RING_CLASS}`}
         aria-expanded={open}
         aria-haspopup="listbox"
       >
-        <span className="flex items-center gap-2 min-w-0">
-          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-orange-500/10 text-orange-600 dark:text-orange-400">
-            <HugeiconsIcon icon={FolderIcon} size={18} />
+        <span className="flex min-w-0 items-center gap-2.5">
+          <span className="grid size-8 shrink-0 place-items-center rounded-full bg-tint-gray text-tint-gray-fg">
+            <HugeiconsIcon icon={FolderIcon} size={16} strokeWidth={1.8} />
           </span>
           <span className="truncate">
             {loading && !data ? "Cargando espacios…" : selectedLabel}
@@ -82,7 +100,7 @@ export default function WorkspaceSwitcher({
 
       {open && (
         <div
-          className="absolute left-0 right-0 sm:right-auto z-50 mt-2 w-full sm:min-w-[280px] max-w-md rounded-xl border border-dash-line bg-dash-surface py-1 shadow-lg shadow-black/10"
+          className="absolute left-0 right-0 z-50 mt-2 w-full max-w-md rounded-2xl border border-dash-line bg-dash-surface p-1.5 shadow-[0_18px_48px_-18px_rgba(0,0,0,0.35)] sm:right-auto sm:min-w-[300px]"
           role="listbox"
         >
           <button
@@ -93,15 +111,12 @@ export default function WorkspaceSwitcher({
               setCurrentWorkspaceId(null);
               setOpen(false);
             }}
-            className={`w-full px-4 py-2.5 text-left text-sm transition-colors ${
-              currentWorkspaceId == null
-                ? "bg-orange-500/10 text-orange-700 dark:text-orange-300 font-medium"
-                : "text-dash-ink hover:bg-dash-hover"
-            }`}
+            className={optionClass(currentWorkspaceId == null)}
           >
+            {selectedMark(currentWorkspaceId == null)}
             General · Todos los registros
           </button>
-          <div className="my-1 h-px bg-dash-surface-3" />
+          <div className="mx-2 my-1 h-px bg-dash-line" />
           {workspaces.map((w) => (
             <button
               key={w.id}
@@ -112,17 +127,14 @@ export default function WorkspaceSwitcher({
                 setCurrentWorkspaceId(w.id);
                 setOpen(false);
               }}
-              className={`w-full px-4 py-2.5 text-left text-sm transition-colors ${
-                currentWorkspaceId === w.id
-                  ? "bg-orange-500/10 text-orange-700 dark:text-orange-300 font-medium"
-                  : "text-dash-ink hover:bg-dash-hover"
-              }`}
+              className={optionClass(currentWorkspaceId === w.id)}
             >
-              {w.name}
+              {selectedMark(currentWorkspaceId === w.id)}
+              <span className="min-w-0 truncate">{w.name}</span>
             </button>
           ))}
           {workspaces.length === 0 && !loading && (
-            <p className="px-4 py-3 text-xs text-dash-muted">
+            <p className="px-3 py-3 text-xs text-dash-muted">
               {canCreateWorkspace ? (
                 <>
                   Aún no tienes espacios. Crea uno para organizar tareas, actividades, seguimientos y
@@ -139,7 +151,7 @@ export default function WorkspaceSwitcher({
 
           {canCreateWorkspace && (
             <>
-              <div className="my-1 h-px bg-dash-surface-3" />
+              <div className="mx-2 my-1 h-px bg-dash-line" />
               <button
                 type="button"
                 onClick={() => {
@@ -147,9 +159,11 @@ export default function WorkspaceSwitcher({
                   void refetch();
                   onRequestCreate?.();
                 }}
-                className="flex w-full items-center gap-2 px-4 py-2.5 text-left text-sm text-orange-600 dark:text-orange-400 hover:bg-orange-500/5 font-medium"
+                className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-sm font-semibold text-dash-ink hover:bg-dash-hover ${FOCUS_RING_CLASS}`}
               >
-                <HugeiconsIcon icon={Add01Icon} size={18} />
+                <span aria-hidden="true" className="grid size-5 shrink-0 place-items-center rounded-full bg-dash-ink text-dash-on-ink">
+                  <HugeiconsIcon icon={Add01Icon} size={12} strokeWidth={2.4} />
+                </span>
                 Crear nuevo espacio
               </button>
             </>

@@ -14,12 +14,12 @@ export { greetingFor } from "./greeting";
 export type AppCrumb = { label: string; href?: string };
 
 const roundIconButton =
-  "flex size-10 items-center justify-center rounded-full bg-dash-surface-2 text-dash-soft transition-colors hover:bg-dash-surface-3 hover:text-dash-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400";
+  "flex size-10 items-center justify-center rounded-full border border-dash-line bg-dash-surface text-dash-ink transition-colors hover:bg-dash-surface-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#a8561f]";
 
 /**
- * Barra superior de los paneles. En móvil es una franja de vidrio con el botón del menú; en
- * escritorio flota redondeada sobre el contenido. Migas a la izquierda; buscador y "+ Nuevo"
- * (vía `actions`), campana, tamaño de texto, tema y saludo a la derecha.
+ * Barra superior de los paneles (brand v2): franja de vidrio de lado a lado con una línea abajo,
+ * en móvil con el botón del menú. Migas a la izquierda; `actions`, campana, tamaño de texto,
+ * tema y avatar a la derecha.
  */
 export default function AppTopBar({
   crumbs,
@@ -39,8 +39,7 @@ export default function AppTopBar({
   return (
     <header
       className={
-        "sticky top-0 z-40 flex items-center gap-2 border-b border-dash-line bg-dash-glass px-4 py-2.5 backdrop-blur-xl backdrop-saturate-150 " +
-        "sm:px-6 lg:top-3 lg:mb-1 lg:ml-2 lg:mr-6 lg:mt-3 lg:rounded-[22px] lg:border lg:py-2 lg:pl-5 lg:pr-2 lg:shadow-dash"
+        "sticky top-0 z-40 flex min-h-16 items-center gap-2 border-b border-dash-line bg-dash-glass px-4 py-2.5 backdrop-blur-xl backdrop-saturate-150 sm:px-6 lg:px-8"
       }
     >
       <button
@@ -49,7 +48,7 @@ export default function AppTopBar({
         aria-label="Abrir menú"
         aria-controls="app-sidebar"
         aria-expanded={menuOpen}
-        className="-ml-2 flex size-11 shrink-0 items-center justify-center rounded-full text-dash-ink transition-colors hover:bg-dash-hover lg:hidden"
+        className="flex size-10 shrink-0 items-center justify-center rounded-full border border-dash-line bg-dash-surface text-dash-ink transition-colors hover:bg-dash-surface-2 lg:hidden"
       >
         <HugeiconsIcon icon={Menu01Icon} size={22} />
       </button>
@@ -63,7 +62,7 @@ export default function AppTopBar({
             <Fragment key={`${crumb.label}-${index}`}>
               {index > 0 ? (
                 <span aria-hidden className="text-dash-faint">
-                  ›
+                  /
                 </span>
               ) : null}
               {last || !crumb.href ? (

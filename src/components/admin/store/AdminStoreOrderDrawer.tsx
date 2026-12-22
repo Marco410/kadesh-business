@@ -5,13 +5,26 @@ import { useMutation, useQuery } from "@apollo/client";
 import { sileo } from "sileo";
 import { ConfirmModal, ModalPortal } from "kadesh/components/shared";
 import { formatDateShort } from "kadesh/utils/format-date";
+import { cn } from "kadesh/utils/cn";
+import { ToneIcon, type AppTone } from "kadesh/components/app-shell";
+import type { IconSvgElement } from "@hugeicons/react";
+import {
+  Clock01Icon,
+  CreditCardIcon,
+  DeliveryTruck01Icon,
+  Location01Icon,
+  Note01Icon,
+  PackageIcon,
+  MoneyReceive01Icon,
+  UserIcon,
+} from "@hugeicons/core-free-icons";
+import { META_CLASS } from "kadesh/components/profile/sales/clientesStyles";
 import { adminErrorText } from "../errors";
 import {
   AdminButton,
   AdminDrawer,
   AdminErrorState,
   AdminLoadingRows,
-  AdminStatusBadge,
   adminInputClass,
   adminLabelClass,
   adminSelectClass,
@@ -24,8 +37,6 @@ import {
   STORE_PAYMENT_METHOD_LABELS,
   STORE_SHIPMENT_PROVIDER_LABELS,
   STORE_SHIPMENT_STATUS_LABELS,
-  STORE_SOURCE_CLASS,
-  STORE_SOURCE_LABELS,
   centsToInput,
   formatCents,
   inputToCents,
@@ -41,12 +52,29 @@ import {
   type AdminStoreOrderDetail,
   type AdminStoreShipment,
 } from "./order-queries";
+import { StoreSourceChip, StoreThumb } from "./StoreChips";
+import { MONEY_CLASS, MONO_CLASS, PAYMENT_ATTEMPT_TONE, SHIPMENT_STATUS_TONE, toneChip } from "./storeStyles";
 
-function Section({ title, aside, children }: { title: string; aside?: ReactNode; children: ReactNode }) {
+function Section({
+  title,
+  aside,
+  children,
+  icon,
+  tone = "gray",
+}: {
+  title: string;
+  aside?: ReactNode;
+  children: ReactNode;
+  icon?: IconSvgElement;
+  tone?: AppTone;
+}) {
   return (
     <section className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="text-[15px] font-semibold tracking-[-0.01em] text-dash-ink">{title}</h3>
+        <h3 className={cn(META_CLASS, "flex min-h-[22px] items-center gap-2")}>
+          {icon ? <ToneIcon icon={icon} tone={tone} size="card" /> : null}
+          {title}
+        </h3>
         {aside}
       </div>
       {children}
@@ -104,27 +132,30 @@ function ShipmentEditor({
   }
 
   return (
-    <li className="flex flex-col gap-3 rounded-2xl border border-dash-line p-4">
+    <li className="flex flex-col gap-3 rounded-[14px] border border-dash-line p-4">
       <div className="flex flex-wrap items-center gap-2">
-        <AdminStatusBadge
-          label={STORE_SHIPMENT_PROVIDER_LABELS[shipment.provider] ?? shipment.provider}
-          className={shipment.provider === "dropi" ? STORE_SOURCE_CLASS.dropi : STORE_SOURCE_CLASS.own}
-        />
-        <span className="text-sm font-semibold text-dash-ink">
+        <span className={toneChip(SHIPMENT_STATUS_TONE[shipment.status] ?? "gray")}>
           {STORE_SHIPMENT_STATUS_LABELS[shipment.status] ?? shipment.status}
         </span>
+        <span className={cn(toneChip("gray"), "font-medium")}>
+          <span
+            className={cn("size-1.5 shrink-0 rounded-full", shipment.provider === "dropi" ? "bg-tint-violet-fg" : "bg-tint-teal-fg")}
+            aria-hidden
+          />
+          {STORE_SHIPMENT_PROVIDER_LABELS[shipment.provider] ?? shipment.provider}
+        </span>
         {shipment.shippedAt ? (
-          <span className="text-xs text-dash-faint">Salió el {formatDateShort(shipment.shippedAt)}</span>
+          <span className={MONO_CLASS}>Salió el {formatDateShort(shipment.shippedAt)}</span>
         ) : null}
       </div>
       <p className="text-sm text-dash-soft">{itemNames.join(" · ") || "Sin productos"}</p>
       {shipment.provider === "dropi" && shipment.status === "pending_approval" ? (
-        <p className="rounded-xl bg-dash-surface-2 px-3 py-2 text-[13px] text-dash-soft">
+        <p className="rounded-[12px] bg-tint-amber px-3 py-2 text-[13px] text-tint-amber-fg">
           Pide estos productos en Dropi con la dirección de este pedido, y captura aquí la paquetería y la guía que te
           dé. Al comprador nunca se le nombra a Dropi.
         </p>
       ) : null}
-      {shipment.lastError ? <p className="text-sm text-red-700 dark:text-red-400">{shipment.lastError}</p> : null}
+      {shipment.lastError ? <p className="text-sm text-tint-red-fg">{shipment.lastError}</p> : null}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <label className="block">
           <span className={adminLabelClass}>Estatus</span>
@@ -142,7 +173,11 @@ function ShipmentEditor({
         </label>
         <label className="block">
           <span className={adminLabelClass}>Guía</span>
-          <input value={trackingCode} onChange={(event) => setTrackingCode(event.target.value)} className={adminInputClass} />
+          <input
+            value={trackingCode}
+            onChange={(event) => setTrackingCode(event.target.value)}
+            className={cn(adminInputClass, "font-k-mono")}
+          />
         </label>
         <label className="block">
           <span className={adminLabelClass}>Costo del envío (interno)</span>
@@ -159,14 +194,14 @@ function ShipmentEditor({
           <input
             value={trackingUrl}
             onChange={(event) => setTrackingUrl(event.target.value)}
-            className={adminInputClass}
+            className={cn(adminInputClass, "font-k-mono")}
             inputMode="url"
             placeholder="https://…"
           />
         </label>
       </div>
       {saveError ? (
-        <p role="alert" className="text-sm text-red-700 dark:text-red-400">
+        <p role="alert" className="text-sm text-tint-red-fg">
           {saveError}
         </p>
       ) : null}
@@ -305,24 +340,25 @@ function OrderBody({ detail, onDone }: { detail: AdminStoreOrderDetail; onDone: 
     <div className="flex flex-col gap-8">
       <div className="flex flex-wrap items-center gap-2">
         <StoreOrderBadges order={order} />
-        <span className="text-sm text-dash-muted">{STORE_PAYMENT_METHOD_LABELS[order.paymentMethod] ?? order.paymentMethod}</span>
+        <span className={toneChip("gray")}>{STORE_PAYMENT_METHOD_LABELS[order.paymentMethod] ?? order.paymentMethod}</span>
+        <span className={cn(MONEY_CLASS, "ml-auto text-xl")}>{formatCents(order.totalCents)}</span>
       </div>
       {detail.cancelReason ? (
-        <p className="rounded-2xl bg-dash-surface-2 px-4 py-3 text-sm text-dash-soft">
+        <p className="rounded-[14px] bg-dash-surface-2 px-4 py-3 text-sm text-dash-soft">
           <span className="font-semibold text-dash-ink">Motivo de cancelación: </span>
           {detail.cancelReason}
         </p>
       ) : null}
       {order.status === "cancelled" && paid ? (
-        <p className="rounded-2xl bg-red-50 px-4 py-3 text-sm text-red-800 dark:bg-red-500/10 dark:text-red-300">
+        <p className="rounded-[14px] bg-tint-red px-4 py-3 text-sm text-tint-red-fg">
           Llegó el pago de este pedido después de cancelarlo. Reembólsalo desde aquí abajo.
         </p>
       ) : null}
 
       {awaitingTransfer && !inReview ? (
-        <Section title="Esperando la transferencia">
+        <Section title="Esperando la transferencia" icon={Clock01Icon} tone="amber">
           {rejectedProof ? (
-            <p className="rounded-2xl bg-red-50 px-4 py-3 text-sm text-red-800 dark:bg-red-500/10 dark:text-red-300">
+            <p className="rounded-[14px] bg-tint-red px-4 py-3 text-sm text-tint-red-fg">
               <span className="font-semibold">Comprobante rechazado: </span>
               {rejectedProof.errorMessage}
             </p>
@@ -338,6 +374,7 @@ function OrderBody({ detail, onDone }: { detail: AdminStoreOrderDetail; onDone: 
           </p>
           {/* Proofs usually come by WhatsApp: the payment is confirmed from here without an upload. */}
           <AdminButton
+            variant="dark"
             onClick={() => setConfirmPaid(true)}
             disabled={busy}
             className="self-start"
@@ -348,14 +385,14 @@ function OrderBody({ detail, onDone }: { detail: AdminStoreOrderDetail; onDone: 
       ) : null}
 
       {awaitingTransfer && inReview ? (
-        <Section title="Transferencia por confirmar">
+        <Section title="Transferencia por confirmar" icon={CreditCardIcon} tone="amber">
           {proof?.transferProofUrl ? (
             <a href={proof.transferProofUrl} target="_blank" rel="noopener noreferrer" className="block">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={proof.transferProofUrl}
                 alt="Comprobante de la transferencia"
-                className="max-h-80 w-full rounded-2xl border border-dash-line object-contain"
+                className="max-h-80 w-full rounded-[14px] border border-dash-line bg-dash-surface-2 object-contain"
               />
             </a>
           ) : (
@@ -368,6 +405,7 @@ function OrderBody({ detail, onDone }: { detail: AdminStoreOrderDetail; onDone: 
             Confirma solo si el dinero ya está en la cuenta del banco: el comprobante por sí solo no es el pago.
           </p>
           <AdminButton
+            variant="dark"
             onClick={() => setConfirmPaid(true)}
             disabled={busy}
             className="self-start"
@@ -401,7 +439,11 @@ function OrderBody({ detail, onDone }: { detail: AdminStoreOrderDetail; onDone: 
       ) : null}
 
       {detail.shipments.length > 0 ? (
-        <Section title={detail.shipments.length === 1 ? "Envío" : `Envíos (${detail.shipments.length})`}>
+        <Section
+          title={detail.shipments.length === 1 ? "Envío" : `Envíos (${detail.shipments.length})`}
+          icon={DeliveryTruck01Icon}
+          tone="violet"
+        >
           <ul className="flex flex-col gap-3">
             {detail.shipments.map((shipment) => (
               <ShipmentEditor
@@ -422,6 +464,8 @@ function OrderBody({ detail, onDone }: { detail: AdminStoreOrderDetail; onDone: 
 
       <Section
         title="Enviar a"
+        icon={Location01Icon}
+        tone="red"
         aside={
           <AdminButton
             variant="ghost"
@@ -436,50 +480,46 @@ function OrderBody({ detail, onDone }: { detail: AdminStoreOrderDetail; onDone: 
       >
         <p className="whitespace-pre-line text-sm leading-relaxed text-dash-ink">{addressText}</p>
         {detail.customerNote ? (
-          <p className="rounded-2xl bg-dash-surface-2 px-4 py-3 text-sm text-dash-soft">
+          <p className="rounded-[14px] bg-dash-surface-2 px-4 py-3 text-sm text-dash-soft">
             <span className="font-semibold text-dash-ink">Nota de quien compró: </span>
             {detail.customerNote}
           </p>
         ) : null}
       </Section>
 
-      <Section title="Quién compró">
+      <Section title="Quién compró" icon={UserIcon} tone="violet">
         <Row label="Nombre">{order.customerName || (detail.user ? formatPersonName(detail.user.name, detail.user.lastName) : "—")}</Row>
-        <Row label="Correo">{order.email || "—"}</Row>
-        <Row label="Teléfono">{detail.phone || "—"}</Row>
+        <Row label="Correo">
+          <span className="font-k-mono text-[0.8rem]">{order.email || "—"}</span>
+        </Row>
+        <Row label="Teléfono">
+          <span className="font-k-mono text-[0.8rem]">{detail.phone || "—"}</span>
+        </Row>
         {order.guestCheckout ? <Row label="Cuenta">Se creó con este pedido</Row> : null}
       </Section>
 
-      <Section title="Productos">
+      <Section title="Productos" icon={PackageIcon} tone="green">
         <ul className="flex flex-col divide-y divide-dash-line">
           {detail.items.map((item) => (
             <li key={item.id} className="flex items-start gap-3 py-3">
-              {item.coverUrl ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={item.coverUrl} alt="" className="size-12 shrink-0 rounded-xl object-cover" loading="lazy" />
-              ) : (
-                <span className="size-12 shrink-0 rounded-xl bg-dash-surface-2" />
-              )}
+              <StoreThumb url={item.coverUrl} size={48} />
               <div className="min-w-0 flex-1">
-                <p className="text-sm font-semibold text-dash-ink">
+                <p className="font-k-display text-sm font-semibold tracking-[-0.01em] text-dash-ink">
                   {item.name}
                   {item.variantTitle ? <span className="font-normal text-dash-soft"> · {item.variantTitle}</span> : null}
                 </p>
-                <p className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-dash-muted">
-                  <AdminStatusBadge
-                    label={STORE_SOURCE_LABELS[item.source ?? ""] ?? item.source ?? "—"}
-                    className={STORE_SOURCE_CLASS[item.source ?? ""] ?? STORE_SOURCE_CLASS.own}
-                  />
+                <p className={cn(MONO_CLASS, "mt-1 flex flex-wrap items-center gap-2")}>
+                  <StoreSourceChip source={item.source} />
                   {item.source === "dropi" && item.externalId ? <span>Dropi #{item.externalId}</span> : null}
                   {item.dropiVariationId ? <span>variación {item.dropiVariationId}</span> : null}
                   {item.sku ? <span>SKU {item.sku}</span> : null}
                 </p>
-                <p className="mt-0.5 text-xs text-dash-faint">
+                <p className="mt-1 text-xs tabular-nums text-dash-muted">
                   {item.quantity} × {formatCents(item.unitPriceCents)}
                   {item.unitCostCents != null ? ` · costo ${formatCents(item.unitCostCents)} c/u` : ""}
                 </p>
               </div>
-              <span className="shrink-0 text-sm font-semibold tabular-nums text-dash-ink">{formatCents(item.totalCents)}</span>
+              <span className={cn(MONEY_CLASS, "shrink-0 text-sm")}>{formatCents(item.totalCents)}</span>
             </li>
           ))}
         </ul>
@@ -491,25 +531,34 @@ function OrderBody({ detail, onDone }: { detail: AdminStoreOrderDetail; onDone: 
         ) : null}
         <Row label="Envío que pagó">{detail.shippingCents > 0 ? formatCents(detail.shippingCents) : "Gratis"}</Row>
         <Row label="Total">
-          <span className="font-semibold">{formatCents(order.totalCents)}</span>
+          <span className={cn(MONEY_CLASS, "text-base")}>{formatCents(order.totalCents)}</span>
         </Row>
-        <div className="mt-1 rounded-2xl bg-dash-surface-2 px-4 py-3">
+        <div className="mt-1 flex flex-col gap-1 rounded-[14px] bg-dash-surface-2 px-4 py-3">
           <Row label="Costo de los productos">{formatCents(detail.costCents)}</Row>
           <Row label="Costo de los envíos">{formatCents(detail.shippingCostCents)}</Row>
           <Row label="Margen (antes de comisiones)">
-            <span className={margin < 0 ? "font-semibold text-red-700 dark:text-red-400" : "font-semibold"}>{formatCents(margin)}</span>
+            <span className={cn(MONEY_CLASS, margin < 0 ? "text-tint-red-fg" : "text-tint-green-fg")}>{formatCents(margin)}</span>
           </Row>
         </div>
       </Section>
 
-      <Section title="Pago">
+      <Section title="Pago" icon={CreditCardIcon} tone="blue">
         {detail.payments.length === 0 ? <p className="text-sm text-dash-muted">Sin intentos de pago.</p> : null}
         {detail.payments.map((payment) => (
-          <div key={payment.id} className="flex flex-col gap-1 rounded-2xl border border-dash-line p-4">
+          <div key={payment.id} className="flex flex-col gap-1 rounded-[14px] border border-dash-line p-4">
             <Row label={STORE_PAYMENT_METHOD_LABELS[payment.provider] ?? payment.provider}>
-              {formatCents(payment.amountCents)} · {STORE_PAYMENT_ATTEMPT_STATUS_LABELS[payment.status] ?? payment.status}
+              <span className="inline-flex flex-wrap items-center justify-end gap-2">
+                <span className={cn(MONEY_CLASS, "text-sm")}>{formatCents(payment.amountCents)}</span>
+                <span className={toneChip(PAYMENT_ATTEMPT_TONE[payment.status] ?? "gray")}>
+                  {STORE_PAYMENT_ATTEMPT_STATUS_LABELS[payment.status] ?? payment.status}
+                </span>
+              </span>
             </Row>
-            {payment.stripePaymentIntentId ? <Row label="PaymentIntent">{payment.stripePaymentIntentId}</Row> : null}
+            {payment.stripePaymentIntentId ? (
+              <Row label="PaymentIntent">
+                <span className="font-k-mono text-[0.75rem]">{payment.stripePaymentIntentId}</span>
+              </Row>
+            ) : null}
             {payment.reviewedBy ? (
               <Row label="Lo revisó">
                 {formatPersonName(payment.reviewedBy.name, payment.reviewedBy.lastName)} · {formatDateShort(payment.reviewedAt)}
@@ -517,7 +566,7 @@ function OrderBody({ detail, onDone }: { detail: AdminStoreOrderDetail; onDone: 
             ) : null}
             {payment.refundedCents ? <Row label="Reembolsado">{formatCents(payment.refundedCents)}</Row> : null}
             {payment.errorMessage ? (
-              <p className="text-sm text-red-700 dark:text-red-400">
+              <p className="text-sm text-tint-red-fg">
                 {payment.provider === "bank_transfer" && payment.status === "pending" && payment.transferProofUrl
                   ? `Comprobante rechazado: ${payment.errorMessage}`
                   : payment.errorMessage}
@@ -531,7 +580,7 @@ function OrderBody({ detail, onDone }: { detail: AdminStoreOrderDetail; onDone: 
         ) : null}
       </Section>
 
-      <Section title="Nota interna">
+      <Section title="Nota interna" icon={Note01Icon} tone="amber">
         <textarea
           value={note}
           onChange={(event) => setNote(event.target.value)}
@@ -550,12 +599,19 @@ function OrderBody({ detail, onDone }: { detail: AdminStoreOrderDetail; onDone: 
         </AdminButton>
       </Section>
 
-      <Section title="Lo que ha pasado">
+      <Section title="Lo que ha pasado" icon={Clock01Icon} tone="blue">
         <ol className="flex flex-col gap-3">
           {detail.events.map((event) => (
-            <li key={event.id} className="border-l-2 border-dash-line pl-3">
+            <li key={event.id} className="relative border-l border-dash-line pl-4">
+              <span
+                aria-hidden
+                className={cn(
+                  "absolute -left-[4.5px] top-1.5 size-2 rounded-full",
+                  event.isPublic ? "bg-tint-blue-fg" : "bg-dash-line-strong",
+                )}
+              />
               <p className="text-sm text-dash-ink">{event.message || event.type}</p>
-              <p className="mt-0.5 text-xs text-dash-faint">
+              <p className={cn(MONO_CLASS, "mt-0.5")}>
                 {formatDateShort(event.createdAt)} ·{" "}
                 {event.actor ? formatPersonName(event.actor.name, event.actor.lastName) : "Sistema"}
                 {event.isPublic ? "" : " · solo interno"}
@@ -566,7 +622,7 @@ function OrderBody({ detail, onDone }: { detail: AdminStoreOrderDetail; onDone: 
       </Section>
 
       {paid || (open && !paid) ? (
-        <Section title={paid ? "Reembolsar" : "Cancelar pedido"}>
+        <Section title={paid ? "Reembolsar" : "Cancelar pedido"} icon={MoneyReceive01Icon} tone="red">
           <p className="text-[13px] text-dash-muted">
             {paid
               ? transfer
@@ -584,7 +640,7 @@ function OrderBody({ detail, onDone }: { detail: AdminStoreOrderDetail; onDone: 
                 type="checkbox"
                 checked={restock}
                 onChange={(event) => setRestock(event.target.checked)}
-                className="size-4 accent-orange-500"
+                className="size-4 accent-[var(--dash-ink)]"
               />
               Regresar los productos al stock
             </label>

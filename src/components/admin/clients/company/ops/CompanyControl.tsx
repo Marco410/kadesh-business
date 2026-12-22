@@ -5,7 +5,19 @@ import { useMutation } from "@apollo/client";
 import { sileo } from "sileo";
 import { formatDateShort } from "kadesh/utils/format-date";
 import { ROLE_LABELS } from "../../../constants";
-import { AdminDrawer, formatPersonName } from "../../../ui";
+import { ToneIcon } from "kadesh/components/app-shell";
+import { Shield01Icon } from "@hugeicons/core-free-icons";
+import { cn } from "kadesh/utils/cn";
+import {
+  AdminButton,
+  AdminDrawer,
+  adminLabelClass,
+  adminSelectClass,
+  adminTextareaClass,
+  formatPersonName,
+  surfaceClass,
+} from "../../../ui";
+import { LABEL_CLASS } from "../../clientsStyles";
 import type { AdminCompanyProfile } from "../../clients-queries";
 import {
   ADMIN_REVOKE_SESSIONS_MUTATION,
@@ -19,10 +31,6 @@ type Mode = "suspend" | "reactivate" | "revoke" | "transfer" | null;
 
 const MIN_REASON = 5;
 
-const secondaryButton =
-  "inline-flex min-h-11 w-full items-center justify-center rounded-xl border border-dash-line px-4 text-sm font-semibold text-dash-ink hover:border-orange-300 cursor-pointer";
-const fieldClass =
-  "w-full rounded-xl border border-dash-line bg-dash-surface px-3 py-2.5 text-sm text-dash-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400";
 
 /**
  * Acceso de la empresa: suspender o reactivar (nadie del equipo entra), cerrar las sesiones
@@ -106,10 +114,15 @@ export default function CompanyControl({
   };
 
   return (
-    <div className="flex flex-col gap-2">
-      <p className="text-xs font-medium text-dash-muted">Acceso de la cuenta</p>
+    // Brand v2: its own card, apart from the profile, so risky actions never sit next to «Ajustar plan».
+    <section aria-label="Zona de control" className={cn(surfaceClass, "flex flex-col gap-3 p-4 sm:p-5")}>
+      <h3 className={cn(LABEL_CLASS, "flex items-center gap-2")}>
+        <ToneIcon icon={Shield01Icon} tone="red" size="card" />
+        Zona de control
+      </h3>
+      <p className="-mt-1 text-xs text-dash-muted">Acceso de la cuenta</p>
       {suspended ? (
-        <div className="rounded-xl bg-red-500/10 px-3 py-2 text-xs text-red-800 dark:text-red-300">
+        <div className="rounded-[14px] bg-tint-red px-3 py-2.5 text-xs text-tint-red-fg">
           <p className="font-semibold">
             Suspendida desde el {formatDateShort(company.suspendedAt, false)}
           </p>
@@ -117,19 +130,20 @@ export default function CompanyControl({
         </div>
       ) : null}
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-1">
-        <button
-          type="button"
+        <AdminButton
+          variant={suspended ? "outline" : "danger-outline"}
+          size="sm"
+          className="w-full"
           onClick={() => setMode(suspended ? "reactivate" : "suspend")}
-          className={suspended ? secondaryButton : `${secondaryButton} text-red-700 dark:text-red-400`}
         >
           {suspended ? "Reactivar acceso" : "Suspender acceso"}
-        </button>
-        <button type="button" onClick={() => setMode("revoke")} className={secondaryButton}>
+        </AdminButton>
+        <AdminButton variant="danger-outline" size="sm" className="w-full" onClick={() => setMode("revoke")}>
           Cerrar sesiones del equipo
-        </button>
-        <button type="button" onClick={() => setMode("transfer")} className={secondaryButton}>
+        </AdminButton>
+        <AdminButton variant="outline" size="sm" className="w-full" onClick={() => setMode("transfer")}>
           Transferir propiedad
-        </button>
+        </AdminButton>
       </div>
 
       <AdminDrawer
@@ -153,8 +167,8 @@ export default function CompanyControl({
                 verán un aviso para escribir a Kadesh. Sus datos no se borran y el cobro en Stripe
                 sigue igual: si hay que cancelarlo, hazlo aparte.
               </p>
-              <label className="flex flex-col gap-1.5">
-                <span className="text-xs font-medium text-dash-muted">
+              <label className="flex flex-col">
+                <span className={adminLabelClass}>
                   Motivo (interno, mínimo {MIN_REASON} letras)
                 </span>
                 <textarea
@@ -162,7 +176,7 @@ export default function CompanyControl({
                   onChange={(e) => setReason(e.target.value)}
                   rows={3}
                   maxLength={500}
-                  className={fieldClass}
+                  className={adminTextareaClass}
                   placeholder="Ej.: Pago rechazado tres veces y sin respuesta."
                 />
               </label>
@@ -187,12 +201,12 @@ export default function CompanyControl({
                 La persona elegida queda como administradora de la empresa. La facturación no
                 cambia: la tarjeta y el cliente de Stripe siguen siendo de quien pagó.
               </p>
-              <label className="flex flex-col gap-1.5">
-                <span className="text-xs font-medium text-dash-muted">Nuevo dueño</span>
+              <label className="flex flex-col">
+                <span className={adminLabelClass}>Nuevo dueño</span>
                 <select
                   value={newOwnerId}
                   onChange={(e) => setNewOwnerId(e.target.value)}
-                  className={`${fieldClass} h-11 cursor-pointer`}
+                  className={adminSelectClass}
                 >
                   <option value="">Elige a alguien del equipo</option>
                   {owners.map((user) => (
@@ -208,7 +222,7 @@ export default function CompanyControl({
                   type="checkbox"
                   checked={removeOtherAdmins}
                   onChange={(e) => setRemoveOtherAdmins(e.target.checked)}
-                  className="h-4 w-4 accent-orange-500"
+                  className="h-4 w-4 accent-dash-ink"
                 />
                 Quitar el rol de administrador a los demás
               </label>
@@ -216,25 +230,19 @@ export default function CompanyControl({
           ) : null}
 
           <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-            <button
-              type="button"
-              onClick={close}
-              className="h-11 rounded-full border border-dash-line px-5 text-sm font-semibold text-dash-ink cursor-pointer"
-            >
+            <AdminButton variant="outline" onClick={close}>
               Cancelar
-            </button>
-            <button
+            </AdminButton>
+            <AdminButton
               type="submit"
+              variant={mode === "suspend" ? "danger" : "dark"}
               disabled={!canConfirm || busy}
-              className={`h-11 rounded-xl px-5 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60 cursor-pointer ${
-                mode === "suspend" ? "bg-red-600 hover:bg-red-700" : "bg-orange-500 hover:bg-orange-600"
-              }`}
             >
               {mode ? titles[mode] : "Confirmar"}
-            </button>
+            </AdminButton>
           </div>
         </form>
       </AdminDrawer>
-    </div>
+    </section>
   );
 }

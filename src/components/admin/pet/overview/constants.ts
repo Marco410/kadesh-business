@@ -56,9 +56,10 @@ export const ANIMAL_ORIGIN_LABELS: Record<string, string> = {
   admin: "Del admin",
 };
 
+/** Color layer: published by Pet users violet (people), by the admin gray. */
 export const ANIMAL_ORIGIN_BAR_CLASS: Record<string, string> = {
-  user: "bg-orange-500/85 dark:bg-orange-400/80",
-  admin: "bg-[#616161] dark:bg-[#9e9e9e]",
+  user: "bg-tint-violet-fg",
+  admin: "bg-tint-gray-fg",
 };
 
 export const ANIMAL_ORIGIN_ORDER = ["user", "admin"];

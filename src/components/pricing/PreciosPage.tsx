@@ -1,7 +1,5 @@
-"use client";
-
-import Link from "next/link";
-import { Footer, Navigation } from "kadesh/components/layout";
+import { Accent, BrandScope, Container, PillButton, Section, TILE_TITLE_CLASS, TITLE_CLASS } from "kadesh/components/brand";
+import { BrandNavigation, Footer } from "kadesh/components/layout";
 import { LandingPricingSection } from "kadesh/components/home";
 import { Routes } from "kadesh/core/routes";
 import { buildPreciosStructuredData } from "./constants";
@@ -25,88 +23,75 @@ const VALUE_PROPS = [
   },
 ] as const;
 
+/**
+ * /precios on brand v2: plans first (the H1 lives in `LandingPricingSection variant="page"`),
+ * then what every plan includes, the FAQ and the closing band. Server Component: only the plans
+ * and the FAQ accordion are client code.
+ */
 export default function PreciosPage() {
   return (
-    <>
+    <BrandScope product="negocios">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
           __html: JSON.stringify(buildPreciosStructuredData()),
         }}
       />
+      <BrandNavigation />
 
-      <main className="min-h-screen bg-[#f5f5f5] dark:bg-[#0a0a0a]">
-        <Navigation />
-
+      <main className="min-h-screen">
         <LandingPricingSection variant="page" />
 
-        <section
-          aria-labelledby="pricing-value-heading"
-          className="py-12 sm:py-16 bg-white dark:bg-[#121212] border-y border-[#e0e0e0] dark:border-[#2a2a2a]"
-        >
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <h2
-              id="pricing-value-heading"
-              className="sr-only"
-            >
+        {/* What every plan includes: ruled rows, not three identical cards. */}
+        <Section tone="surface" ariaLabelledby="pricing-value-heading">
+          <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)] lg:gap-16">
+            <h2 id="pricing-value-heading" className={`${TITLE_CLASS} text-k-ink`}>
               Qué incluye cada plan de KADESH
             </h2>
-            <ul className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <ul className="border-t border-k-line">
               {VALUE_PROPS.map((item) => (
                 <li
                   key={item.title}
-                  className="rounded-2xl border border-[#e0e0e0] dark:border-[#2a2a2a] bg-[#f8f8f8] dark:bg-[#1a1a1a] p-6"
+                  className="grid gap-2 border-b border-k-line py-6 sm:grid-cols-[minmax(0,15rem)_minmax(0,1fr)] sm:gap-8"
                 >
-                  <h3 className="text-lg font-bold text-[#212121] dark:text-white mb-2">
-                    {item.title}
-                  </h3>
-                  <p className="text-[#616161] dark:text-[#b0b0b0] text-sm leading-relaxed">
-                    {item.description}
-                  </p>
+                  <h3 className={`${TILE_TITLE_CLASS} text-k-ink`}>{item.title}</h3>
+                  <p className="max-w-[56ch] leading-relaxed text-k-ink-body">{item.description}</p>
                 </li>
               ))}
             </ul>
           </div>
-        </section>
+        </Section>
 
         <PricingFaqSection />
 
-        <section
-          aria-labelledby="pricing-cta-heading"
-          className="py-16 sm:py-24 bg-white dark:bg-[#121212]"
-        >
-          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-            <div className="relative overflow-hidden rounded-3xl border border-[#2a2a2a]/50 bg-gradient-to-br from-[#1a1a1a] via-[#141414] to-[#0d0d0d] px-6 py-12 text-center sm:px-12 sm:py-16">
-              <h2
-                id="pricing-cta-heading"
-                className="mb-4 text-2xl font-bold text-white sm:text-3xl"
-              >
-                ¿Listo para llenar tu embudo con leads reales?
+        <section aria-labelledby="pricing-cta-heading" className="pb-18 pt-6 lg:pb-30 lg:pt-10">
+          <Container>
+            <div className="relative isolate overflow-hidden rounded-k-stage bg-[#141414] px-5.5 py-12 text-[#f4f2ef] sm:px-10 lg:px-16 lg:py-18">
+              <div
+                aria-hidden
+                className="absolute -right-1/4 -top-1/3 -z-10 aspect-square w-4/5 bg-[radial-gradient(circle,color-mix(in_srgb,var(--k-accent)_38%,transparent),transparent_65%)]"
+              />
+              <h2 id="pricing-cta-heading" className={`${TITLE_CLASS} max-w-[20ch] text-white`}>
+                ¿Listo para llenar tu embudo con leads <Accent onDark>reales?</Accent>
               </h2>
-              <p className="mx-auto mb-8 max-w-xl text-base text-gray-300">
-                Crea tu cuenta gratis, prueba la extracción desde Google Maps y
-                elige el plan que coincida con tu volumen de prospección.
+              <p className="mt-5 max-w-[52ch] text-lg leading-[1.6] text-[#cfccc8]">
+                Crea tu cuenta gratis, prueba la extracción desde Google Maps y elige el plan que coincida con tu
+                volumen de prospección.
               </p>
-              <div className="flex flex-col items-center justify-center gap-4 sm:flex-row">
-                <Link
-                  href={Routes.auth.register}
-                  className="inline-flex items-center justify-center rounded-2xl bg-orange-500 px-8 py-4 text-lg font-bold text-white shadow-lg transition-all hover:bg-orange-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400"
-                >
+              <div className="mt-9 flex flex-col gap-2.5 sm:flex-row sm:flex-wrap">
+                <PillButton href={Routes.auth.register} variant="light" fullWidthOnPhone>
                   Empezar gratis
-                </Link>
-                <Link
-                  href={Routes.conocenos}
-                  className="inline-flex items-center justify-center rounded-2xl border border-white/20 px-8 py-4 text-lg font-semibold text-white transition-colors hover:border-orange-500/50 hover:bg-white/5"
-                >
+                </PillButton>
+                <PillButton href={Routes.conocenos} variant="ghost-on-dark" arrow={false} fullWidthOnPhone>
                   Conocer KADESH
-                </Link>
+                </PillButton>
               </div>
             </div>
-          </div>
+          </Container>
         </section>
-
-        <Footer />
       </main>
-    </>
+
+      <Footer />
+    </BrandScope>
   );
 }

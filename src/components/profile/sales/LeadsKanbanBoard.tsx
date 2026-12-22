@@ -14,6 +14,11 @@ import { getCategoryLabel } from "./helpers/category";
 import { companyLeadStatus } from "./helpers/company-lead-status";
 import LeadsPageNav from "./LeadsPageNav";
 import type { LeadsPageSize } from "./leadsPagination";
+import LeadCheckbox from "./LeadCheckbox";
+import { PipelineStatusDot, pipelineStatusLabel } from "./PipelineStatusDot";
+import { FOCUS_RING_CLASS, SELECTED_TINT_CLASS } from "./clientesStyles";
+import { initialsOf } from "kadesh/components/app-shell/DashAvatar";
+import { TONE_TILE_CLASS, personTone } from "kadesh/components/app-shell/tones";
 
 const UNASSIGNED_PIPELINE = "__sin_estado__";
 const COLLAPSED_COLUMNS_KEY = "kadesh.leads.kanbanCollapsed";
@@ -74,22 +79,6 @@ function toggleCollapsedColumn(status: string) {
 
 const PIPELINE_COLUMNS = Object.values(PIPELINE_STATUS);
 
-const PIPELINE_BAR: Record<string, string> = {
-  [PIPELINE_STATUS.DETECTADO]: "bg-slate-400",
-  [PIPELINE_STATUS.SELECCIONADO]: "bg-blue-500",
-  [PIPELINE_STATUS.CONTACTADO]: "bg-indigo-500",
-  [PIPELINE_STATUS.SIN_RESPUESTA]: "bg-amber-500",
-  [PIPELINE_STATUS.INTERESADO]: "bg-emerald-500",
-  [PIPELINE_STATUS.CREANDO_PROYECTO_PROPUESTA]: "bg-sky-500",
-  [PIPELINE_STATUS.PROPUESTA_ENVIADA]: "bg-cyan-500",
-  [PIPELINE_STATUS.SEGUIMIENTO]: "bg-violet-500",
-  [PIPELINE_STATUS.EN_NEGOCIACION]: "bg-orange-500",
-  [PIPELINE_STATUS.PROPUESTA_ACEPTADA]: "bg-green-500",
-  [PIPELINE_STATUS.PROPUESTA_RECHAZADA]: "bg-red-500",
-  [PIPELINE_STATUS.CERRADO_GANADO]: "bg-green-600",
-  [PIPELINE_STATUS.CERRADO_PERDIDO]: "bg-red-600",
-  [PIPELINE_STATUS.DESCARTADO]: "bg-neutral-400",
-};
 
 type LeadItem = TechBusinessLeadsResponse["techBusinessLeads"][number];
 
@@ -111,7 +100,7 @@ function pipelineOf(lead: LeadItem, overrides: Record<string, string>): string {
 
 function shortPipelineLabel(status: string): string {
   if (status === UNASSIGNED_PIPELINE) return "Sin estado";
-  return status.replace(/^\d+\s*-\s*/, "");
+  return pipelineStatusLabel(status);
 }
 
 function assigneeLabel(lead: LeadItem): string | null {
@@ -221,7 +210,7 @@ export default function LeadsKanbanBoard({
 
   if (error && leads.length === 0) {
     return (
-      <div className="w-full rounded-xl border border-red-200 bg-red-50 p-6 text-sm text-red-700 dark:border-red-800 dark:bg-red-900/20 dark:text-red-300">
+      <div className="w-full rounded-[20px] border border-dash-line bg-dash-surface p-6 text-sm text-[#b42318] dark:text-[#f87171]">
         No se pudieron cargar los clientes. Intenta de nuevo más tarde.
       </div>
     );
@@ -233,7 +222,7 @@ export default function LeadsKanbanBoard({
         {Array.from({ length: 4 }, (_, index) => (
           <div
             key={index}
-            className="h-80 w-[17rem] shrink-0 dash-shimmer rounded-2xl"
+            className="h-80 w-[17rem] shrink-0 dash-shimmer rounded-[20px]"
           />
         ))}
       </div>
@@ -243,13 +232,13 @@ export default function LeadsKanbanBoard({
   return (
     <div className="space-y-3">
       {!loading && leads.length === 0 ? (
-        <div className="flex w-full flex-col items-center justify-center rounded-xl border border-gray-200 bg-white px-8 py-10 dark:border-gray-800 dark:bg-[#18181b]">
-          <div className="text-lg font-semibold text-gray-800 dark:text-gray-100">
+        <div className="flex w-full flex-col items-center justify-center rounded-[20px] border border-dash-line bg-dash-surface px-6 py-12 text-center">
+          <p className="font-k-display text-xl font-bold tracking-[-0.02em] text-dash-ink">
             No hay clientes en esta vista
-          </div>
-          <div className="mt-1 text-sm text-gray-500 dark:text-gray-400">
+          </p>
+          <p className="mt-1.5 text-sm text-dash-muted">
             Prueba a cambiar los filtros.
-          </div>
+          </p>
         </div>
       ) : (
         <div
@@ -270,14 +259,13 @@ export default function LeadsKanbanBoard({
                 key={status}
                 data-pipeline={isDropTarget ? status : undefined}
                 className={cn(
-                  "flex shrink-0 flex-col overflow-hidden rounded-2xl border bg-dash-surface-2 transition-[width] duration-200 dark:bg-[#181818]",
+                  "flex shrink-0 flex-col overflow-hidden rounded-[20px] border bg-dash-surface-2 transition-[width] duration-200",
                   isCollapsed ? "w-12" : "w-[17rem]",
                   isOver
-                    ? "border-orange-400 ring-2 ring-orange-400/70"
+                    ? "border-dash-ink ring-2 ring-dash-ink/25"
                     : "border-dash-line",
                 )}
               >
-                <div className={cn("h-1 w-full", PIPELINE_BAR[status] ?? "bg-neutral-400")} />
                 {isCollapsed ? (
                   <button
                     type="button"
@@ -285,9 +273,10 @@ export default function LeadsKanbanBoard({
                     title={isOver ? "Suelta aquí" : label}
                     aria-label={isOver ? `Soltar en ${label}` : `Mostrar ${label}`}
                     onClick={() => toggleCollapsedColumn(status)}
-                    className="flex min-h-11 w-full flex-col items-center gap-3 px-1 py-3"
+                    className={cn("flex min-h-11 w-full flex-col items-center gap-3 px-1 py-3", FOCUS_RING_CLASS)}
                   >
-                    <span className="rounded-full bg-white px-1.5 py-0.5 text-xs font-semibold tabular-nums text-dash-muted dark:bg-[#252525]">
+                    <PipelineStatusDot status={status === UNASSIGNED_PIPELINE ? null : status} />
+                    <span className="rounded-full bg-dash-surface px-1.5 py-0.5 font-k-mono text-[0.7rem] font-medium tabular-nums text-dash-muted">
                       {cards.length}
                     </span>
                     <span className="max-h-40 overflow-hidden text-xs font-semibold tracking-wide text-dash-ink [writing-mode:vertical-rl]">
@@ -296,14 +285,16 @@ export default function LeadsKanbanBoard({
                   </button>
                 ) : (
                   <>
-                    <header className="flex items-center gap-1 border-b border-dash-line py-1 pr-1 pl-3">
-                      <h3
-                        className="min-w-0 flex-1 truncate text-sm font-semibold text-dash-ink"
-                        title={label}
-                      >
-                        {label}
+                    <header className="flex items-center gap-2 py-1 pr-1 pl-3.5">
+                      <h3 className="flex min-w-0 flex-1" title={label}>
+                        <PipelineStatusDot
+                          status={status === UNASSIGNED_PIPELINE ? null : status}
+                          variant="pill"
+                          surface="muted"
+                          label={label}
+                        />
                       </h3>
-                      <span className="rounded-full bg-white px-2 py-0.5 text-xs font-semibold tabular-nums text-dash-muted dark:bg-[#252525]">
+                      <span className="rounded-full bg-dash-surface px-2 py-0.5 font-k-mono text-[0.7rem] font-medium tabular-nums text-dash-muted">
                         {cards.length}
                       </span>
                       <button
@@ -312,7 +303,7 @@ export default function LeadsKanbanBoard({
                         aria-label={`Ocultar ${label}`}
                         title={`Ocultar ${label}`}
                         onClick={() => toggleCollapsedColumn(status)}
-                        className="inline-flex size-11 shrink-0 items-center justify-center rounded-lg text-dash-muted hover:bg-dash-hover"
+                        className={cn("inline-flex size-11 shrink-0 items-center justify-center rounded-full text-dash-muted hover:bg-dash-hover", FOCUS_RING_CLASS)}
                       >
                         <HugeiconsIcon
                           icon={ArrowDown01Icon}
@@ -321,9 +312,9 @@ export default function LeadsKanbanBoard({
                         />
                       </button>
                     </header>
-                    <div className="flex max-h-[70vh] flex-col gap-2 overflow-y-auto p-2">
+                    <div className="flex max-h-[70vh] flex-col gap-2 overflow-y-auto px-2 pb-2">
                   {cards.length === 0 ? (
-                    <p className="px-2 py-6 text-center text-xs text-dash-faint dark:text-[#777]">
+                    <p className="rounded-2xl border border-dashed border-dash-line-strong px-2 py-6 text-center text-xs text-dash-muted">
                       {isOver ? "Suelta aquí" : "Sin clientes"}
                     </p>
                   ) : (
@@ -331,17 +322,17 @@ export default function LeadsKanbanBoard({
                       <article
                         key={lead.id}
                         className={cn(
-                          "rounded-xl border border-dash-line bg-dash-surface p-2.5 shadow-sm",
+                          "rounded-2xl border border-dash-line bg-dash-surface p-2.5",
                           draggingId === lead.id && "pointer-events-none opacity-40",
                           selectedLeadIds?.has(lead.id) &&
-                            "ring-2 ring-orange-400/80",
+                            cn("border-[#f7945e]/60", SELECTED_TINT_CLASS),
                         )}
                       >
                         <div className="flex items-start gap-1">
                           {canMoveLeads ? (
                           <button
                             type="button"
-                            className="inline-flex size-11 shrink-0 cursor-grab touch-none items-center justify-center rounded-lg text-dash-faint hover:bg-dash-hover active:cursor-grabbing dark:text-[#777]"
+                            className={cn("inline-flex size-11 shrink-0 cursor-grab touch-none items-center justify-center rounded-full text-dash-muted hover:bg-dash-hover active:cursor-grabbing", FOCUS_RING_CLASS)}
                             aria-label={`Mover ${lead.businessName || "cliente"}`}
                             aria-keyshortcuts="ArrowLeft ArrowRight"
                             disabled={Boolean(pipelineOverrides[lead.id])}
@@ -385,17 +376,16 @@ export default function LeadsKanbanBoard({
                           <div className="min-w-0 flex-1 pt-1">
                             <div className="flex items-start gap-2">
                               {selectable ? (
-                                <input
-                                  type="checkbox"
+                                <LeadCheckbox
+                                  wrapperClassName="mt-0.5"
                                   checked={selectedLeadIds?.has(lead.id) ?? false}
                                   onChange={() => onToggleLead?.(lead.id)}
-                                  className="mt-1 rounded border-dash-line text-orange-500 focus:ring-orange-500"
                                   aria-label={`Seleccionar ${lead.businessName}`}
                                 />
                               ) : null}
                               <Link
                                 href={Routes.panelLead(lead.id)}
-                                className="min-w-0 flex-1 text-sm font-semibold text-dash-ink hover:text-orange-600 dark:hover:text-orange-400"
+                                className={cn("min-w-0 flex-1 rounded text-sm font-semibold text-dash-ink hover:underline", FOCUS_RING_CLASS)}
                               >
                                 {lead.businessName || "Sin nombre"}
                               </Link>
@@ -407,23 +397,34 @@ export default function LeadsKanbanBoard({
                               <p className="mt-1 flex items-center gap-1 text-xs">
                                 <a
                                   href={`tel:${lead.phone.replace(/\s/g, "")}`}
-                                  className="text-orange-500 hover:underline dark:text-orange-400"
+                                  className={cn("rounded font-k-mono text-[0.74rem] text-dash-ink hover:underline", FOCUS_RING_CLASS)}
                                 >
                                   {lead.phone}
                                 </a>
                                 <CopyPhoneButton phone={lead.phone} />
                               </p>
                             ) : null}
-                            <p className="mt-1 truncate text-xs text-dash-faint dark:text-[#777]">
+                            <p className="mt-1 truncate text-xs text-dash-muted">
                               {[lead.city, lead.state].filter(Boolean).join(" · ") || "Sin ubicación"}
                             </p>
                             {showAssignee && assigneeLabel(lead) ? (
-                              <p className="mt-1 truncate text-xs text-dash-muted">
-                                {assigneeLabel(lead)}
+                              <p className="mt-1.5 flex min-w-0 items-center gap-1.5 text-xs text-dash-muted">
+                                <span
+                                  aria-hidden="true"
+                                  className={cn(
+                                    "grid size-5 shrink-0 place-items-center rounded-full text-[0.56rem] font-bold",
+                                    TONE_TILE_CLASS[
+                                      personTone(lead.salesPerson?.[0]?.id || assigneeLabel(lead))
+                                    ],
+                                  )}
+                                >
+                                  {initialsOf(assigneeLabel(lead) ?? "")}
+                                </span>
+                                <span className="truncate">{assigneeLabel(lead)}</span>
                               </p>
                             ) : null}
                             {pipelineOverrides[lead.id] ? (
-                              <p className="mt-1 text-xs font-medium text-orange-600 dark:text-orange-400">
+                              <p className="mt-1 text-xs font-medium text-[#a8561f] dark:text-[#ffa366]">
                                 Guardando…
                               </p>
                             ) : null}
@@ -447,10 +448,11 @@ export default function LeadsKanbanBoard({
         onPageChange={onPageChange}
         onPageSizeChange={onPageSizeChange}
         loading={loading}
+        className="rounded-[20px] border border-dash-line bg-dash-surface px-3.5 py-3"
       />
       {ghost ? (
         <div
-          className="pointer-events-none fixed z-50 max-w-[14rem] truncate rounded-lg bg-[#212121] px-3 py-2 text-sm font-medium text-white shadow-lg"
+          className="pointer-events-none fixed z-50 max-w-[14rem] truncate rounded-full bg-dash-ink px-3.5 py-2 text-sm font-medium text-dash-on-ink shadow-dash-lift"
           style={{ left: ghost.x + 12, top: ghost.y + 12 }}
         >
           {ghost.name}

@@ -8,7 +8,9 @@ import { sileo } from "sileo";
 import { ConfirmModal, ModalPortal } from "kadesh/components/shared";
 import { formatDateShort } from "kadesh/utils/format-date";
 import { adminErrorText } from "../errors";
+import { TONE_FILL_CLASS, TONE_TILE_CLASS } from "kadesh/components/app-shell/tones";
 import {
+  AdminAvatar,
   AdminButton,
   AdminEmptyState,
   AdminErrorState,
@@ -42,10 +44,10 @@ function Stars({ rating }: { rating: number }) {
           key={star}
           icon={StarIcon}
           size={15}
-          className={star <= rating ? "text-orange-500" : "text-dash-line-strong"}
+          className={star <= rating ? "fill-current text-tint-amber-fg" : "text-dash-line-strong"}
         />
       ))}
-      <span className="ml-1 text-xs font-semibold tabular-nums text-dash-soft">{rating}</span>
+      <span className="ml-1.5 font-k-display text-sm font-bold tabular-nums text-dash-ink">{rating}</span>
     </span>
   );
 }
@@ -124,7 +126,10 @@ export default function AdminStoreReviewsPanel() {
   return (
     <div className="flex flex-col gap-4">
       <AdminFilterChips
-        options={STORE_REVIEW_FILTER_OPTIONS}
+        options={STORE_REVIEW_FILTER_OPTIONS.map((option) => ({
+          ...option,
+          dot: option.value === "published" ? TONE_FILL_CLASS.green : option.value === "hidden" ? TONE_FILL_CLASS.gray : undefined,
+        }))}
         value={filter}
         onChange={(value) => {
           setFilter(value);
@@ -142,33 +147,36 @@ export default function AdminStoreReviewsPanel() {
           description="Todos los productos empiezan sin estrellas. Aquí aparecen las reseñas que deja la gente."
         />
       ) : (
-        <ul className={`${surfaceClass} divide-y divide-dash-line`}>
+        <ul className={`${surfaceClass} divide-y divide-dash-line overflow-hidden`}>
           {rows.map((row) => {
             const hidden = row.status === STORE_REVIEW_STATUS.HIDDEN;
             const busy = busyId === row.id;
             return (
-              <li key={row.id} className="flex flex-col gap-3 p-4">
+              <li key={row.id} className={`flex flex-col gap-3 px-4 py-4 sm:px-5 ${hidden ? "bg-dash-surface-2/60" : ""}`}>
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                   <Stars rating={row.rating} />
                   {hidden ? (
-                    <AdminStatusBadge label="Oculta" className="bg-dash-surface-2 text-dash-soft" />
+                    <AdminStatusBadge label="Oculta" className={TONE_TILE_CLASS.gray} />
                   ) : null}
                   {row.verifiedPurchase ? (
                     <AdminStatusBadge
                       label="Compra verificada"
-                      className="bg-emerald-100 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300"
+                      className={TONE_TILE_CLASS.green}
                     />
                   ) : null}
-                  <span className="text-xs text-dash-faint">{formatDateShort(row.createdAt, false)}</span>
+                  <span className="font-k-mono text-[0.72rem] text-dash-muted">{formatDateShort(row.createdAt, false)}</span>
                 </div>
-                <div className="min-w-0">
-                  <p className="truncate text-sm font-semibold text-dash-ink">
-                    {row.product?.name ?? "Producto borrado"}
-                  </p>
-                  <p className="truncate text-xs text-dash-muted">
-                    {row.user ? formatPersonName(row.user.name, row.user.lastName) : "Cuenta borrada"}
-                    {row.user?.email ? ` · ${row.user.email}` : ""}
-                  </p>
+                <div className="flex min-w-0 items-center gap-3">
+                  <AdminAvatar name={row.user?.name} lastName={row.user?.lastName} size={32} />
+                  <div className="min-w-0">
+                    <p className="truncate font-k-display text-sm font-semibold tracking-[-0.01em] text-dash-ink">
+                      {row.product?.name ?? "Producto borrado"}
+                    </p>
+                    <p className="truncate text-xs text-dash-muted">
+                      {row.user ? formatPersonName(row.user.name, row.user.lastName) : "Cuenta borrada"}
+                      <span className="font-k-mono text-[0.72rem]">{row.user?.email ? ` · ${row.user.email}` : ""}</span>
+                    </p>
+                  </div>
                 </div>
                 {row.title ? <p className="text-sm font-semibold text-dash-ink">{row.title}</p> : null}
                 {row.body ? (
@@ -190,7 +198,7 @@ export default function AdminStoreReviewsPanel() {
                       autoFocus
                     />
                     <div className="flex flex-wrap gap-2">
-                      <AdminButton size="sm" onClick={() => saveReply(row)} disabled={busy}>
+                      <AdminButton variant="dark" size="sm" onClick={() => saveReply(row)} disabled={busy}>
                         Guardar respuesta
                       </AdminButton>
                       <AdminButton variant="ghost" size="sm" onClick={() => setReplyingId(null)} disabled={busy}>
@@ -199,7 +207,7 @@ export default function AdminStoreReviewsPanel() {
                     </div>
                   </div>
                 ) : row.adminReply ? (
-                  <p className="rounded-2xl bg-dash-surface-2 px-4 py-3 text-sm text-dash-soft [overflow-wrap:anywhere]">
+                  <p className="rounded-[14px] border-l-[3px] border-tint-blue-fg bg-dash-surface-2 px-4 py-3 text-sm text-dash-soft [overflow-wrap:anywhere]">
                     <span className="font-semibold text-dash-ink">Kadesh respondió: </span>
                     {row.adminReply}
                   </p>
@@ -222,7 +230,7 @@ export default function AdminStoreReviewsPanel() {
                       {row.adminReply ? "Editar respuesta" : "Responder"}
                     </AdminButton>
                   ) : null}
-                  <AdminButton variant="danger-ghost" size="sm" onClick={() => setConfirmDeleteId(row.id)} disabled={busy} className="sm:ml-auto">
+                  <AdminButton variant="danger-outline" size="sm" onClick={() => setConfirmDeleteId(row.id)} disabled={busy} className="sm:ml-auto">
                     Borrar
                   </AdminButton>
                 </div>

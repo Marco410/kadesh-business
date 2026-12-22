@@ -122,7 +122,7 @@ export default function NotificationBell({
         aria-expanded={open}
         className={`relative flex size-10 items-center justify-center rounded-full transition-colors ${
           variant === "panel"
-            ? "bg-dash-surface-2 text-dash-soft hover:bg-dash-surface-3 hover:text-dash-ink"
+            ? "border border-dash-line bg-dash-surface text-dash-ink hover:bg-dash-surface-2"
             : light
               ? "bg-gray-200 text-gray-800 hover:bg-gray-300"
               : "bg-white/10 text-white hover:bg-white/20"

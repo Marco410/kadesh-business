@@ -1,20 +1,56 @@
 "use client";
 
 import { useMemo, useImperativeHandle, forwardRef } from "react";
+import type { IconSvgElement } from "@hugeicons/react";
+import {
+  Location01Icon,
+  Radar01Icon,
+  Tag01Icon,
+} from "@hugeicons/core-free-icons";
 import { getCategoryLabel } from "../helpers/category";
 import { SupportContactSection } from "kadesh/components/shared";
+import { ToneIcon, type AppTone } from "kadesh/components/app-shell";
+import { cn } from "kadesh/utils/cn";
+import { META_CLASS } from "../clientesStyles";
 import { useCompanyLeadLocations } from "./hooks/useCompanyLeadLocations";
 import {
   UNCATEGORIZED_LEAD_CATEGORY,
   buildLeadCategoryStats,
 } from "./leadCategoryColors";
+import type { LeadSyncSource } from "./hooks";
 
 export interface LeadsStatsCardsHandle {
   refetch: () => void;
 }
 
-const LeadsStatsCards = forwardRef<LeadsStatsCardsHandle>(
-  function LeadsStatsCards(_props, ref) {
+/** Result of the last search on this visit (local state of the section; no request). */
+export interface LeadsLastSearch {
+  created: number;
+  alreadyInDb: number;
+  skippedLowRating: number;
+  source: LeadSyncSource;
+}
+
+interface LeadsStatsCardsProps {
+  lastSearch?: LeadsLastSearch | null;
+}
+
+function lastSearchNote(search: LeadsLastSearch): string {
+  const parts = [search.created === 1 ? "nuevo" : "nuevos"];
+  if (search.alreadyInDb > 0) parts.push(`${search.alreadyInDb} ya estaban en Kadesh`);
+  if (search.source === "google" && search.skippedLowRating > 0) {
+    parts.push(`${search.skippedLowRating} omitidos por rating`);
+  }
+  return parts.join(" · ");
+}
+
+/**
+ * Brand v2 (2026-12-21): one bordered strip (clients obtained, categories, last search) with
+ * tinted icon tiles, then one card with a row per category (its map dot and a bar in the same
+ * color). Category colors come from `leadCategoryColors.ts`: same dot on the map and here.
+ */
+const LeadsStatsCards = forwardRef<LeadsStatsCardsHandle, LeadsStatsCardsProps>(
+  function LeadsStatsCards({ lastSearch = null }, ref) {
     const { leads, loading, companyId, refetch } = useCompanyLeadLocations();
 
     useImperativeHandle(ref, () => ({ refetch }), [refetch]);
@@ -25,29 +61,87 @@ const LeadsStatsCards = forwardRef<LeadsStatsCardsHandle>(
     );
 
     if (loading || !companyId) return null;
-    if (total === 0) return null;
+    if (total === 0 && !lastSearch) return null;
+
+    const cells: Array<{
+      key: string;
+      label: string;
+      value: string;
+      note?: string;
+      icon: IconSvgElement;
+      tone: AppTone;
+    }> = [];
+    if (total > 0) {
+      cells.push(
+        {
+          key: "total",
+          label: "Total de clientes obtenidos",
+          value: total.toLocaleString("es-MX"),
+          icon: Location01Icon,
+          tone: "blue",
+        },
+        {
+          key: "categories",
+          label: "Categorías",
+          value: categories.length.toLocaleString("es-MX"),
+          icon: Tag01Icon,
+          tone: "amber",
+        },
+      );
+    }
+    if (lastSearch) {
+      cells.push({
+        key: "last-search",
+        label: "Última búsqueda",
+        value: lastSearch.created.toLocaleString("es-MX"),
+        note: lastSearchNote(lastSearch),
+        icon: Radar01Icon,
+        tone: "teal",
+      });
+    }
 
     return (
       <div className="space-y-4">
-        <div className="rounded-xl border border-dash-line bg-gradient-to-br from-orange-500/5 to-transparent p-5 shadow-sm dark:from-orange-500/10">
-          <p className="text-sm font-medium text-dash-muted">
-            Total de clientes obtenidos
-          </p>
-          <p className="mt-1 text-3xl font-bold text-dash-ink">
-            {total.toLocaleString("es-MX")}
-          </p>
-          <p className="mt-1 text-xs text-dash-faint dark:text-[#666]">
-            {categories.length}{" "}
-            {categories.length === 1 ? "categoría" : "categorías"}
-          </p>
-        </div>
+        <section
+          aria-label="Resumen de clientes obtenidos"
+          className={cn(
+            "grid grid-cols-2 rounded-[20px] border border-dash-line bg-dash-surface",
+            cells.length === 3 && "sm:grid-cols-3",
+          )}
+        >
+          {cells.map((cell, index) => (
+            <div
+              key={cell.key}
+              className={cn(
+                "min-w-0 px-4 py-4 sm:px-[18px]",
+                // Phones: two cells per row, the third one full width below.
+                cells.length === 1 && "col-span-2",
+                index === 1 && "border-l border-dash-line",
+                index === 2 &&
+                  "col-span-2 border-t border-dash-line sm:col-span-1 sm:border-t-0 sm:border-l",
+              )}
+            >
+              <p className={cn(META_CLASS, "flex items-center gap-2 text-[0.64rem]")}>
+                <ToneIcon icon={cell.icon} tone={cell.tone} />
+                <span className="min-w-0">{cell.label}</span>
+              </p>
+              <p className="mt-2 truncate font-k-display text-[1.65rem] leading-none font-bold tracking-[-0.04em] text-dash-ink tabular-nums sm:text-[1.9rem]">
+                {cell.value}
+              </p>
+              {cell.note ? (
+                <p className="mt-1.5 text-xs text-dash-muted">{cell.note}</p>
+              ) : null}
+            </div>
+          ))}
+        </section>
 
         {categories.length > 0 && (
-          <div>
-            <h4 className="mb-3 text-sm font-semibold text-dash-ink">
+          <section className="rounded-[20px] border border-dash-line bg-dash-surface p-4 sm:p-5">
+            <h4 className={cn(META_CLASS, "flex items-center gap-2")}>
+              <ToneIcon icon={Tag01Icon} tone="amber" size="card" />
               Clientes por categoría
             </h4>
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+            <ul className="mt-3 grid grid-cols-1 gap-x-8 sm:grid-cols-2 lg:grid-cols-3">
               {categories.map((item) => {
                 const label =
                   item.category === UNCATEGORIZED_LEAD_CATEGORY
@@ -56,42 +150,51 @@ const LeadsStatsCards = forwardRef<LeadsStatsCardsHandle>(
                 const pct =
                   total > 0 ? ((item.count / total) * 100).toFixed(0) : "0";
                 return (
-                  <div
+                  <li
                     key={item.category}
-                    className="rounded-xl border border-dash-line bg-dash-surface p-4 shadow-sm"
+                    className="py-2.5"
                   >
-                    <div className="mb-2 flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2.5">
                       <span
-                        className={`inline-flex rounded-md px-2 py-0.5 text-[10px] font-semibold ${item.badge}`}
-                      >
-                        {pct}%
-                      </span>
-                      <span className="text-lg font-bold text-dash-ink">
-                        {item.count}
-                      </span>
-                    </div>
-                    <p
-                      className="flex items-center gap-1.5 text-xs font-medium text-dash-muted"
-                      title={label}
-                    >
-                      <span
-                        className="size-2 shrink-0 rounded-full"
+                        className="size-2.5 shrink-0 rounded-full"
                         style={{ backgroundColor: item.hex }}
                         aria-hidden
                       />
-                      <span className="min-w-0 break-words">{label}</span>
-                    </p>
-                  </div>
+                      <span
+                        className="min-w-0 flex-1 break-words text-sm font-medium text-dash-ink"
+                        title={label}
+                      >
+                        {label}
+                      </span>
+                      <span className="font-k-mono text-[0.68rem] font-medium text-dash-muted tabular-nums">
+                        {pct}%
+                      </span>
+                      <span className="w-8 text-right font-k-display text-base font-bold tracking-[-0.02em] text-dash-ink tabular-nums">
+                        {item.count}
+                      </span>
+                    </div>
+                    <div
+                      className="mt-2 ml-5 h-1 overflow-hidden rounded-full bg-dash-surface-2"
+                      aria-hidden
+                    >
+                      <div
+                        className="h-full rounded-full"
+                        style={{ width: `${pct}%`, backgroundColor: item.hex }}
+                      />
+                    </div>
+                  </li>
                 );
               })}
-            </div>
-          </div>
+            </ul>
+          </section>
         )}
 
-        <SupportContactSection
-          whatsappMessage="Hola KADESH, tengo una consulta sobre mis clientes obtenidos."
-          emailSubject="Consulta sobre clientes obtenidos — KADESH"
-        />
+        {total > 0 && (
+          <SupportContactSection
+            whatsappMessage="Hola KADESH, tengo una consulta sobre mis clientes obtenidos."
+            emailSubject="Consulta sobre clientes obtenidos — KADESH"
+          />
+        )}
       </div>
     );
   },

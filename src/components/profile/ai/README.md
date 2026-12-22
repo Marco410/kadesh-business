@@ -10,11 +10,11 @@ Pantalla de empresa en `/panel?tab=ai` (`Routes.panelAi`).
 
 Marca en UI: `KADESH_URIM_AI_NAME` (`"Kadesh AI"`). No mostrar proveedor ni modelo al usuario en mensajes de éxito (p. ej. prueba de conexión: `"Conexión OK con Kadesh AI"`).
 
-Color seleccionado: el mismo degradado violeta–azul de los chips de marketing (`ai-urim-fill`). El ítem del menú lateral, el ícono del encabezado y la tab activa (Dashboard / Información / Configuración) lo usan; el resto del panel sigue en naranja.
+Color seleccionado: el mismo degradado violeta–azul de los chips de marketing (`ai-urim-fill`). Desde el rediseño v2 (ver abajo) solo lo usan el ítem del menú lateral, la marca del encabezado y la acción «activar / generar» de cada estado; la tab activa va en tinta.
 
 No reexportes componentes React desde `index.ts` (rompe el language service). Importa archivos: `kadesh/components/profile/ai/AiSection`. El barrel solo exporta constants, queries y `useCompanyAiLive`.
 
-Visuales compartidos en `AiVisuals.tsx`: `AiMeter` (avance contra un tope, relleno con el degradado y riel violeta claro), `AiSegmentMeter` (puntos de una pregunta), `PillarStateIcon`, `AiKindChip`, `AiActionLinkButton` y `AiThinking`. Botones de acción del panel siguen en naranja; lo que es “de la IA” va en violeta.
+Visuales compartidos en `AiVisuals.tsx`: `AiMeter` (barra violeta plana), `AiSegmentMeter` (puntos de una pregunta), `PillarStateIcon`, `AiKindTile` / `AiKindLabel`, `AiCard` / `AiCardHeader`, `AiActionLinkButton`, `AiThinking` y `AiSpinner`. Clases y mapa de colores en `aiStyles.ts`.
 
 ## Tabs (`AiSection`)
 
@@ -84,7 +84,7 @@ Se muestran como **tarjetas sin número** en rejilla de 2 (son consejos, no paso
 
 ## Digest diario
 
-`DailyDigestCard` vive en **Inicio** (`CompanyDashboard`). En esta tab, el digest es `AiTodayCard`. Ambos usan `useDailyDigest` (query, generar, créditos) y `AiStepTimeline`, así que se ven y se comportan igual. No quitarlo de Inicio. Cache por día en backend.
+`DailyDigestCard` vive en **Inicio** (`CompanyDashboard`). En esta tab, el digest es `AiTodayCard`. Ambos usan `useDailyDigest` (query, generar, créditos), así que se comportan igual. Desde el rediseño v2 de Inicio (2026-12-21) se ven distinto: Inicio lista los pasos en renglones con divisores y esta tab sigue con `AiStepTimeline` hasta que migre. No quitarlo de Inicio. Cache por día en backend.
 
 `AiTodayCard` tiene dos bloques:
 
@@ -96,3 +96,33 @@ Por qué tarjetas de número y no una gráfica de barras: los conteos tienen esc
 ## Backend
 
 GraphQL en kadesh-back: `dailyDigest` / `generateDailyDigest`, `aiPlaybook` / `generateAiPlaybook`, `companyAiBrief` / `generateCompanyAiBrief`. Tras añadir campos, hay que reiniciar el API.
+
+## Rediseño v2 (2026-12-22)
+
+La sección pasa al estilo v2 del panel con la capa de color (DESIGN.md → «Capa de color»). Es solo presentación: **no cambió ninguna consulta**, variable, mutación, llamada a la IA, cobro de créditos, regeneración automática del brief, permiso, ruta, evento ni ancla del tutorial (`ai-header`, `ai-tabs`, `ai-tab-*`; `pnpm check:tours` pasa). Mismas peticiones: Dashboard 16 al cargar (incl. los `RemainingCredits` de siempre), Información 2, Configuración 3, Inicio 12. Clases en `aiStyles.ts` (extiende `clientesStyles.ts`, `detailLeadStyles.ts` y `workspaceStyles.ts`).
+
+- **Degradado de Kadesh AI, poco y con sentido.** Es el único degradado del panel. Va en la marca del encabezado (cuadro de 48 px, 40 en teléfono, como `ToneIcon size="page"`), en el ícono de las tarjetas (destellos en degradado sobre violeta tenue) y en la acción «Activar Kadesh AI / Probar conexión» o «Generar mis 3 pasos de hoy» del estado que toque. Las otras acciones de IA del mismo estado («Activar» dentro de la vista bloqueada, «Pedir a Kadesh AI», «Regenerar») son píldoras con borde, para no repetir el degradado. Se quitaron el brillo violeta del tope de la tarjeta de resumen, las sombras de color y los círculos numerados en degradado.
+- **Encabezado:** marca + «Kadesh AI» en Inter Tight 800 y debajo el estado en vivo como píldora teñida (Activa verde, Falta probar la conexión ámbar, Sin activar gris) más la modalidad en mono (API key propia / Administrado por Kadesh). Sale de `useCompanyAiLive`, la consulta estable que la sección ya hacía: no agrega petición. Por eso la píldora de estado se quitó de la tarjeta «Así te ayuda»: decía lo mismo dos veces.
+- **Sub-tabs** como píldoras segmentadas con la activa en tinta (antes, degradado con `layoutId`). En teléfono cada una mide lo que su texto y sin ícono, para que «Configuración» quepa en 390 px.
+- **Tarjetas:** superficie de 20 px con línea fina, título en mono con cuadro de 22 px. Bloques internos (pasos del flujo, señales, guía, saldo) en surface-2 de 16 px.
+- **Señales del pipeline:** contadores con el cuadro y la cifra en el tono del tipo de acción que las resuelve; la primera con pendientes («Empieza aquí», chip mono violeta) lleva borde de tinta. La prioridad va en chip mono adaptado de «alta roja, media ámbar, baja gris»: prioridad 1 rojo, 2 ámbar, 3 y 4 gris. Con 0 pendientes la cifra queda en gris.
+- **Pasos y recomendaciones:** renglones con divisores, cuadro teñido de 32 px con el ícono del tipo, «01 · SEGUIMIENTO» en mono (el tipo en su tono), título en Inter Tight, detalle desplegable y enlace en tinta. Las recomendaciones siguen sin número y en dos columnas desde `sm`. `AiStepTimeline` es ahora la misma lista que usa Inicio (`DailyDigestCard`), así ambas pantallas se ven igual.
+- **Lo que sabe:** estado de cada pregunta en círculo y chip teñidos (Completo verde, Falta afinar ámbar, Sin responder gris), medidor de segmentos y barra de avance en violeta plano; «Editar», «Responder» y «Agregarlo» en tinta.
+- **Información:** stepper con la pregunta actual en borde de tinta, número en círculo de tinta, respondida en verde y cambios sin guardar con punto ámbar (antes naranja: el naranja es de la acción principal). Pregunta en Inter Tight, textarea de 16 px de radio, «Sin guardar» ámbar y «Guardada» verde como chips. «Guardar y seguir» es el único naranja fuerte de la pantalla; «Anterior» y «Saltar por ahora» van con borde.
+- **Configuración:** contexto con chip Completo verde / Falta afinar ámbar y lo que falta como chips ámbar. Modalidad de pago como tarjetas con radio en tinta. Etiquetas en mono, campos de 44 px; la API key y el modelo en mono. Junto a «API key», chip de estado: Guardada verde / Sin API key ámbar; el resultado de la prueba va en aviso verde o rojo. La key sigue enmascarada (`password` y solo `aiApiKeyPreview` del back). Guía BYOK: tarjeta elegida con borde de tinta y chip «Elegido» en tinta, pasos con círculos de tinta numerados, enlace a la consola en tinta. «Guardar configuración» es el naranja de la pantalla. «Comprar créditos» pasó a enlace de tinta.
+- **Movimiento:** se quitaron las cascadas de tarjetas y listas, la barra que crece y el `layoutId` de la tab. Quedan el fundido al cambiar de tab, el desliz corto entre preguntas de Información y los cargadores (que se detienen con movimiento reducido).
+
+**Mapa de colores por tipo de acción** (`AI_KIND_TONE`, mismas familias que `EVENT_TONES`):
+
+| Tipo | Tono | Por qué |
+|---|---|---|
+| Seguimiento | verde azulado | evento de seguimiento |
+| Cotización | azul | propuesta enviada / en curso |
+| Reactivar | ámbar | esperando al cliente |
+| Primer contacto | naranja tenue | actividad |
+| Prospección | naranja tenue | Extracción |
+| Calificar | gris | seleccionar / descartar |
+| Mensaje | verde | WhatsApp |
+| Perfil, Siguiente paso | violeta | lo propone la IA |
+
+**Lo que no aplica:** los pasos y recomendaciones solo traen título y detalle, sin cliente, etapa ni prioridad, así que no hay nombres de lead como enlace ni píldoras de etapa (no se agregaron campos a las consultas). No hay botón de copiar en ningún texto de esta sección; `ExpandableCopy` es un «Ver más» (ahora en tinta, también en Inicio).
