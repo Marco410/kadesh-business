@@ -4,6 +4,19 @@ import { useMemo, useState } from "react";
 import { useQuery } from "@apollo/client";
 import { getCategoryLabel } from "kadesh/components/blog/constants";
 import { formatDateShort } from "kadesh/utils/format-date";
+import { cn } from "kadesh/utils/cn";
+import { HugeiconsIcon } from "@hugeicons/react";
+import { Add01Icon, Image01Icon } from "@hugeicons/core-free-icons";
+import { TONE_FILL_CLASS } from "kadesh/components/app-shell/tones";
+import { CLICK_ROW_CLASS, TD_BASE_CLASS, TH_BASE_CLASS } from "./analytics/analyticsStyles";
+import { NAME_BUTTON_CLASS, PHONE_CARD_CLASS, tonePill } from "./clients/clientsStyles";
+import {
+  PUBLISH_STATE_TONE,
+  SMALL_CHIP_CLASS,
+  postPublishState,
+  productDot,
+  smallChip,
+} from "./contentStyles";
 import AdminBlogPostForm from "./AdminBlogPostForm";
 import {
   ADMIN_BLOG_POSTS_QUERY,
@@ -18,6 +31,7 @@ import {
 import { useDebouncedValue } from "./hooks/useDebouncedValue";
 import { useAdminNavigation } from "./hooks/useAdminNavigation";
 import {
+  AdminButton,
   AdminEmptyState,
   AdminErrorState,
   AdminFilterChips,
@@ -30,10 +44,21 @@ import {
 
 const PRODUCT_FILTERS = [
   { value: "all", label: "Todos" },
-  { value: "pet", label: "Pet" },
-  { value: "saas", label: "SaaS" },
-  { value: "all-products", label: "Ambos" },
+  { value: "pet", label: "Pet", dot: productDot("pet") },
+  { value: "saas", label: "SaaS", dot: productDot("saas") },
+  { value: "all-products", label: "Ambos", dot: productDot("all") },
 ];
+
+/** Status filters with the dot of each state (published green, draft gray). */
+const STATUS_FILTER_OPTIONS = POST_STATUS_FILTERS.map((option) => ({
+  ...option,
+  dot:
+    option.value === "published"
+      ? TONE_FILL_CLASS[PUBLISH_STATE_TONE.published]
+      : option.value === "draft"
+        ? TONE_FILL_CLASS[PUBLISH_STATE_TONE.draft]
+        : undefined,
+}));
 
 /** Lista y editor de artículos del blog (Contenido → Artículos). */
 export function AdminBlogPostsPanel() {
@@ -102,13 +127,10 @@ export function AdminBlogPostsPanel() {
           Artículos de Pet, de SaaS o de los dos. La portada es la imagen que
           se ve en la lista y al abrir el artículo.
         </p>
-        <button
-          type="button"
-          onClick={() => setEditorId("new")}
-          className="h-11 shrink-0 rounded-full dash-grad-accent hover:shadow-dash-accent-lift text-white px-5 text-sm font-semibold cursor-pointer shadow-dash-accent"
-        >
+        {/* Ink, not orange: the top bar «Nuevo» is the screen's one orange action. */}
+        <AdminButton variant="dark" icon={Add01Icon} onClick={() => setEditorId("new")} className="shrink-0">
           Nuevo artículo
-        </button>
+        </AdminButton>
       </div>
 
       <div className="flex flex-col gap-3">
@@ -131,7 +153,7 @@ export function AdminBlogPostsPanel() {
         />
         <AdminFilterChips
           label="Estado"
-          options={[...POST_STATUS_FILTERS]}
+          options={STATUS_FILTER_OPTIONS}
           value={status}
           onChange={(value) => {
             setStatus(value);
@@ -159,49 +181,48 @@ export function AdminBlogPostsPanel() {
             ))}
           </ul>
 
-          <div className={`${surfaceClass} hidden md:block overflow-x-auto`}>
-            <table className="min-w-[760px] w-full text-sm">
+          <div className={cn(surfaceClass, "relative hidden overflow-x-auto md:block")}>
+            <table className="w-full min-w-[760px] text-sm">
               <thead>
-                <tr className="text-left text-dash-muted border-b border-dash-line text-[12px] font-semibold uppercase tracking-[0.04em] bg-dash-surface-2/60">
-                  <th className="px-4 py-3">Artículo</th>
-                  <th className="px-4 py-3">Blog</th>
-                  <th className="px-4 py-3">Estado</th>
-                  <th className="px-4 py-3">Actualizado</th>
+                <tr>
+                  <th className={cn(TH_BASE_CLASS, "px-4 py-3")}>Artículo</th>
+                  <th className={cn(TH_BASE_CLASS, "px-4 py-3")}>Blog</th>
+                  <th className={cn(TH_BASE_CLASS, "px-4 py-3")}>Estado</th>
+                  <th className={cn(TH_BASE_CLASS, "px-4 py-3")}>Actualizado</th>
                 </tr>
               </thead>
               <tbody>
                 {posts.map((post) => (
                   <tr
                     key={post.id}
-                    className="border-b border-dash-line last:border-0"
+                    onClick={() => setEditorId(post.id)}
+                    className={CLICK_ROW_CLASS}
                   >
-                    <td className="px-4 py-3">
-                      <button
-                        type="button"
-                        onClick={() => setEditorId(post.id)}
-                        className="flex items-center gap-3 text-left cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400 rounded-lg"
-                      >
+                    <td className={cn(TD_BASE_CLASS, "px-4 py-3 align-middle")}>
+                      <span className="flex min-w-0 items-center gap-3">
                         <PostThumb url={post.image?.url} />
                         <span className="min-w-0">
-                          <span className="block font-semibold text-dash-ink">
+                          <button
+                            type="button"
+                            onClick={(event) => {
+                              event.stopPropagation();
+                              setEditorId(post.id);
+                            }}
+                            className={NAME_BUTTON_CLASS}
+                          >
                             {post.title || "Sin título"}
-                          </span>
-                          <span className="block text-xs text-dash-muted mt-0.5">
-                            {getCategoryLabel(post.category?.name)}
-                            {post.tags.length > 0
-                              ? ` · ${post.tags.map((tag) => tag.name).filter(Boolean).join(", ")}`
-                              : ""}
-                          </span>
+                          </button>
+                          <PostTaxonomy post={post} />
                         </span>
-                      </button>
+                      </span>
                     </td>
-                    <td className="px-4 py-3">
+                    <td className={cn(TD_BASE_CLASS, "px-4 py-3 align-middle")}>
                       <ProductBadge product={post.product} />
                     </td>
-                    <td className="px-4 py-3">
-                      <PublishedBadge published={Boolean(post.published)} />
+                    <td className={cn(TD_BASE_CLASS, "px-4 py-3 align-middle")}>
+                      <PublishedBadge published={Boolean(post.published)} publishedAt={post.publishedAt} />
                     </td>
-                    <td className="px-4 py-3 text-dash-muted whitespace-nowrap">
+                    <td className={cn(TD_BASE_CLASS, "whitespace-nowrap px-4 py-3 align-middle font-k-mono text-[0.72rem] text-dash-muted")}>
                       {formatDateShort(post.updatedAt, false)}
                     </td>
                   </tr>
@@ -230,41 +251,52 @@ function PostCard({
   onOpen: () => void;
 }) {
   return (
-    <button
-      type="button"
-      onClick={onOpen}
-      className={`${surfaceClass} w-full p-3 text-left cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400`}
-    >
-      <div className="flex items-start gap-3">
+    <button type="button" onClick={onOpen} className={PHONE_CARD_CLASS}>
+      <span className="flex items-start gap-3">
         <PostThumb url={post.image?.url} />
         <span className="min-w-0 flex-1">
-          <span className="block font-semibold text-dash-ink">
+          <span className="block font-k-display font-semibold tracking-[-0.01em] text-dash-ink">
             {post.title || "Sin título"}
           </span>
-          <span className="mt-1 flex flex-wrap gap-1.5">
+          <span className="mt-1.5 flex flex-wrap gap-1.5">
             <ProductBadge product={post.product} />
-            <PublishedBadge published={Boolean(post.published)} />
+            <PublishedBadge published={Boolean(post.published)} publishedAt={post.publishedAt} />
           </span>
-          <span className="mt-1 block text-xs text-dash-muted">
-            {getCategoryLabel(post.category?.name)}
-          </span>
+          <PostTaxonomy post={post} />
         </span>
-      </div>
+      </span>
     </button>
+  );
+}
+
+/** Category and tags as gray chips (the category first). */
+function PostTaxonomy({ post }: { post: AdminBlogPostsResponse["posts"][number] }) {
+  const tags = post.tags.map((tag) => tag.name).filter(Boolean) as string[];
+  return (
+    <span className="mt-1.5 flex flex-wrap items-center gap-1">
+      <span className={cn(smallChip("gray"), "font-k-mono font-medium")}>{getCategoryLabel(post.category?.name)}</span>
+      {tags.map((tag) => (
+        <span key={tag} className={cn(SMALL_CHIP_CLASS, "border border-dash-line font-medium text-dash-muted")}>
+          {tag}
+        </span>
+      ))}
+    </span>
   );
 }
 
 function PostThumb({ url }: { url?: string | null }) {
   if (!url) {
     return (
-      <span className="h-14 w-14 shrink-0 rounded-xl bg-dash-surface-2" />
+      <span className="flex h-12 w-[72px] shrink-0 items-center justify-center rounded-[10px] border border-dash-line bg-dash-surface-2 text-dash-faint">
+        <HugeiconsIcon icon={Image01Icon} size={18} />
+      </span>
     );
   }
   return (
     <img
       src={url}
       alt=""
-      className="h-14 w-14 shrink-0 rounded-xl object-cover"
+      className="h-12 w-[72px] shrink-0 rounded-[10px] border border-dash-line object-cover"
     />
   );
 }
@@ -278,15 +310,19 @@ function ProductBadge({ product }: { product: string | null }) {
   );
 }
 
-function PublishedBadge({ published }: { published: boolean }) {
+const PUBLISH_STATE_LABEL = {
+  published: "Publicado",
+  scheduled: "Programado",
+  draft: "Borrador",
+} as const;
+
+/** Published green; published with a future date (hidden until then) blue; draft gray. */
+function PublishedBadge({ published, publishedAt }: { published: boolean; publishedAt: string | null }) {
+  const state = postPublishState(published, publishedAt);
   return (
     <AdminStatusBadge
-      label={published ? "Publicado" : "Borrador"}
-      className={
-        published
-          ? "bg-green-500/15 text-green-700 dark:text-green-400 dark:bg-green-500/20"
-          : "bg-dash-surface-3 text-dash-muted"
-      }
+      label={PUBLISH_STATE_LABEL[state]}
+      className={tonePill(PUBLISH_STATE_TONE[state])}
     />
   );
 }

@@ -1,3 +1,4 @@
+import { TONE_FILL_CLASS, type AppTone } from "kadesh/components/app-shell/tones";
 import type { ZoneWhatsappState } from "./queries";
 
 export const NOTIFICATIONS_PAGE_SIZE = 25;
@@ -57,9 +58,9 @@ export const CHANNEL_FILTER_API: Record<NotificationChannelFilter, string | null
 
 export const RESULT_FILTER_OPTIONS: Array<{ value: NotificationResultFilter; label: string; dot?: string }> = [
   { value: "todos", label: "Todos" },
-  { value: "entregados", label: "Entregados", dot: "bg-green-500" },
-  { value: "fallidos", label: "Fallidos", dot: "bg-red-500" },
-  { value: "omitidos", label: "No se mandaron", dot: "bg-dash-faint" },
+  { value: "entregados", label: "Entregados", dot: TONE_FILL_CLASS.green },
+  { value: "fallidos", label: "Fallidos", dot: TONE_FILL_CLASS.red },
+  { value: "omitidos", label: "No se mandaron", dot: TONE_FILL_CLASS.gray },
 ];
 
 export const RESULT_FILTER_API: Record<NotificationResultFilter, string | null> = {
@@ -76,22 +77,23 @@ export const DAYS_FILTER_OPTIONS: Array<{ value: NotificationDaysFilter; label: 
   { value: "90", label: "90 días" },
 ];
 
-type Tone = "neutral" | "ok" | "warning" | "danger" | "accent";
+/** Delivery status → tint (brand v2 color layer): delivered green, read teal, waiting on Meta amber, failed red, not sent gray. */
+type Tone = AppTone;
 
 export const PUSH_STATUS: Record<string, { label: string; tone: Tone }> = {
-  sent: { label: "Push enviado", tone: "ok" },
-  partial: { label: "Push a algunos", tone: "warning" },
-  failed: { label: "Push falló", tone: "danger" },
-  no_devices: { label: "Sin app", tone: "neutral" },
+  sent: { label: "Push enviado", tone: "green" },
+  partial: { label: "Push a algunos", tone: "amber" },
+  failed: { label: "Push falló", tone: "red" },
+  no_devices: { label: "Sin app", tone: "gray" },
 };
 
 export const WHATSAPP_STATUS: Record<string, { label: string; tone: Tone }> = {
-  skipped: { label: "WhatsApp: no se mandó", tone: "neutral" },
-  accepted: { label: "WhatsApp: aceptado", tone: "accent" },
-  sent: { label: "WhatsApp: enviado", tone: "accent" },
-  delivered: { label: "WhatsApp: entregado", tone: "ok" },
-  read: { label: "WhatsApp: leído", tone: "ok" },
-  failed: { label: "WhatsApp: falló", tone: "danger" },
+  skipped: { label: "WhatsApp: no se mandó", tone: "gray" },
+  accepted: { label: "WhatsApp: aceptado", tone: "amber" },
+  sent: { label: "WhatsApp: enviado", tone: "amber" },
+  delivered: { label: "WhatsApp: entregado", tone: "green" },
+  read: { label: "WhatsApp: leído", tone: "teal" },
+  failed: { label: "WhatsApp: falló", tone: "red" },
 };
 
 /** Motivo de `skipped` (kadesh-back: `WHATSAPP_SKIP_REASON`). */
@@ -111,8 +113,8 @@ export function whatsappDetailLabel(status: string | null, detail: string | null
 export type ZoneStatusFilter = "todas" | "activas" | "apagadas";
 
 export const ZONE_STATUS_OPTIONS: Array<{ value: ZoneStatusFilter; label: string; dot?: string }> = [
-  { value: "activas", label: "Activas", dot: "bg-green-500" },
-  { value: "apagadas", label: "Apagadas", dot: "bg-dash-faint" },
+  { value: "activas", label: "Activas", dot: TONE_FILL_CLASS.green },
+  { value: "apagadas", label: "Apagadas", dot: TONE_FILL_CLASS.gray },
   { value: "todas", label: "Todas" },
 ];
 
@@ -123,10 +125,10 @@ export const ZONE_STATUS_API: Record<ZoneStatusFilter, string> = {
 };
 
 export const ZONE_WHATSAPP: Record<ZoneWhatsappState, { label: string; tone: Tone }> = {
-  on: { label: "WhatsApp", tone: "ok" },
-  off: { label: "Sin WhatsApp", tone: "neutral" },
-  no_phone: { label: "WhatsApp sin teléfono", tone: "warning" },
-  muted: { label: "WhatsApp silenciado", tone: "neutral" },
+  on: { label: "WhatsApp", tone: "green" },
+  off: { label: "Sin WhatsApp", tone: "gray" },
+  no_phone: { label: "WhatsApp sin teléfono", tone: "amber" },
+  muted: { label: "WhatsApp silenciado", tone: "gray" },
 };
 
 /** Enlace a Google Maps del centro de la zona. */

@@ -3,14 +3,20 @@
 import { useMemo, useState } from "react";
 import { useQuery } from "@apollo/client";
 import { formatDateShort } from "kadesh/utils/format-date";
+import { cn } from "kadesh/utils/cn";
+import type { IconSvgElement } from "@hugeicons/react";
+import { Cancel01Icon, CheckmarkCircle02Icon, Edit02Icon, SentIcon } from "@hugeicons/core-free-icons";
+import type { AppTone } from "kadesh/components/app-shell";
+import { QuotationStatusPill } from "kadesh/components/profile/sales/quotations/QuotationStatusPill";
+import { ROW_CLASS, TD_BASE_CLASS, TH_CLASS } from "../../../../analytics/analyticsStyles";
 import { ADMIN_PAGE_SIZE } from "../../../../constants";
 import {
   AdminEmptyState,
   AdminErrorState,
   AdminLoadingRows,
   AdminPagination,
+  AdminStatStrip,
   AdminStatTile,
-  AdminStatusBadge,
   formatCredits,
   formatMoney,
   formatPersonName,
@@ -21,7 +27,6 @@ import {
   ADMIN_COMPANY_QUOTATIONS_QUERY,
   type AdminCompanyQuotationsResponse,
 } from "../../../crm-queries";
-import { quotationStatusClass, quotationStatusLabel } from "../../format";
 import { adminErrorText } from "kadesh/components/admin/errors";
 
 export default function QuotationsView({
@@ -47,10 +52,14 @@ export default function QuotationsView({
   const rows = data?.saasQuotations ?? [];
   const total = data?.saasQuotationsCount ?? 0;
   const byStatus = new Map((insights?.quotationsByStatus ?? []).map((s) => [s.key, s]));
-  const tile = (key: string, label: string) => {
+  // Tile tone = the status tone of QUOTATION_STATUS_TONE (draft gray, sent blue, accepted green, rejected red).
+  const tile = (key: string, label: string, icon: IconSvgElement, tone: AppTone) => {
     const s = byStatus.get(key);
     return (
       <AdminStatTile
+        bare
+        icon={icon}
+        iconTone={tone}
         label={label}
         value={formatCredits(s?.count ?? 0)}
         hint={s?.amount ? formatMoney(s.amount, "MXN") : undefined}
@@ -60,12 +69,12 @@ export default function QuotationsView({
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-        {tile("draft", "Borradores")}
-        {tile("sent", "Enviadas")}
-        {tile("accepted", "Aceptadas")}
-        {tile("rejected", "Rechazadas")}
-      </div>
+      <AdminStatStrip columns="grid-cols-2 lg:grid-cols-4" ariaLabel="Cotizaciones por estado">
+        {tile("draft", "Borradores", Edit02Icon, "gray")}
+        {tile("sent", "Enviadas", SentIcon, "blue")}
+        {tile("accepted", "Aceptadas", CheckmarkCircle02Icon, "green")}
+        {tile("rejected", "Rechazadas", Cancel01Icon, "red")}
+      </AdminStatStrip>
 
       {error ? (
         <AdminErrorState message={adminErrorText(error, "No se pudo cargar esta sección. Intenta de nuevo.")} />
@@ -78,46 +87,42 @@ export default function QuotationsView({
         />
       ) : (
         <>
-          <div className={`${surfaceClass} relative overflow-x-auto`}>
+          <div className={cn(surfaceClass, "relative overflow-x-auto")}>
             <table className="w-full min-w-[820px] text-left text-sm">
-              <thead className="border-b border-dash-line text-dash-muted text-[12px] font-semibold uppercase tracking-[0.04em] bg-dash-surface-2/60">
+              <thead>
                 <tr>
-                  <th className="px-4 py-3">Cotización</th>
-                  <th className="px-4 py-3">Cliente</th>
-                  <th className="px-4 py-3">Estado</th>
-                  <th className="px-4 py-3">Total</th>
-                  <th className="px-4 py-3">Fechas</th>
-                  <th className="px-4 py-3">Hizo</th>
+                  <th className={TH_CLASS}>Cotización</th>
+                  <th className={TH_CLASS}>Cliente</th>
+                  <th className={TH_CLASS}>Estado</th>
+                  <th className={cn(TH_CLASS, "text-right")}>Total</th>
+                  <th className={TH_CLASS}>Fechas</th>
+                  <th className={TH_CLASS}>Hizo</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-dash-line">
+              <tbody>
                 {rows.map((q) => {
                   const owner = q.assignedSeller ?? q.createdBy;
+                  const td = `${TD_BASE_CLASS} px-3 py-3 align-middle`;
                   return (
-                    <tr key={q.id}>
-                      <td className="px-4 py-3 font-medium text-dash-ink">
+                    <tr key={q.id} className={ROW_CLASS}>
+                      <td className={cn(td, "font-k-mono text-[0.8rem] font-medium text-dash-ink")}>
                         #{q.quotationNumber || "—"}
                       </td>
-                      <td className="px-4 py-3 text-dash-muted">
-                        {q.lead?.businessName ?? "—"}
+                      <td className={cn(td, "text-dash-ink")}>{q.lead?.businessName ?? "—"}</td>
+                      <td className={td}>
+                        <QuotationStatusPill status={q.status} size="sm" fallbackLabel={q.status ?? "—"} />
                       </td>
-                      <td className="px-4 py-3">
-                        <AdminStatusBadge
-                          label={quotationStatusLabel(q.status)}
-                          className={quotationStatusClass(q.status)}
-                        />
-                      </td>
-                      <td className="px-4 py-3 tabular-nums text-dash-ink">
+                      <td className={cn(td, "whitespace-nowrap text-right font-k-display font-semibold tabular-nums text-dash-ink")}>
                         {formatMoney(q.total, q.currency)}
                       </td>
-                      <td className="px-4 py-3 text-xs text-dash-muted">
+                      <td className={cn(td, "text-xs text-dash-muted")}>
                         Creada {formatDateShort(q.createdAt, false)}
                         {q.sentAt ? <span className="block">Enviada {formatDateShort(q.sentAt, false)}</span> : null}
                         {q.acceptedAt ? (
                           <span className="block">Aceptada {formatDateShort(q.acceptedAt, false)}</span>
                         ) : null}
                       </td>
-                      <td className="px-4 py-3 text-dash-muted">
+                      <td className={cn(td, "text-dash-muted")}>
                         {owner ? formatPersonName(owner.name, owner.lastName) : "—"}
                       </td>
                     </tr>

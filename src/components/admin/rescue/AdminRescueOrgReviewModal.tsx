@@ -5,7 +5,12 @@ import { useMutation, useQuery } from "@apollo/client";
 import { sileo } from "sileo";
 import { formatDateShort } from "kadesh/utils/format-date";
 import { useApplyOnKeyChange } from "kadesh/utils/useApplyOnKeyChange";
+import { CallIcon, CharityIcon, CheckmarkBadge01Icon, Note01Icon, StarIcon, UserGroupIcon } from "@hugeicons/core-free-icons";
+import { TONE_TILE_CLASS } from "kadesh/components/app-shell/tones";
+import { cn } from "kadesh/utils/cn";
+import { INK_LINK_CLASS, MONO_META_CLASS, RESCUE_ALLY_TONE, hintClass } from "../pet/petStyles";
 import {
+  AdminAvatar,
   AdminButton,
   AdminDefinitionList,
   AdminErrorState,
@@ -51,7 +56,7 @@ const STATUS_SUCCESS: Record<RescueOrgStatus, string> = {
 
 function ExternalLink({ href, children }: { href: string; children: string }) {
   return (
-    <a href={href} target="_blank" rel="noopener noreferrer" className="break-all font-semibold text-orange-600 hover:underline dark:text-orange-400">
+    <a href={href} target="_blank" rel="noopener noreferrer" className={cn(INK_LINK_CLASS, "break-all")}>
       {children}
     </a>
   );
@@ -181,7 +186,7 @@ export default function AdminRescueOrgReviewModal({
         org ? (
           <span className="flex flex-wrap gap-1.5">
             <AdminStatusBadge label={RESCUE_ORG_STATUS_LABELS[status] ?? "Sin estado"} tone={RESCUE_ORG_STATUS_TONE[status] ?? "neutral"} />
-            {org.isAlly ? <AdminStatusBadge label="Aliado" tone="accent" /> : null}
+            {org.isAlly ? <AdminStatusBadge label="Aliado" className={TONE_TILE_CLASS[RESCUE_ALLY_TONE]} /> : null}
           </span>
         ) : null
       }
@@ -205,13 +210,18 @@ export default function AdminRescueOrgReviewModal({
       ) : (
         <div className="flex flex-col gap-4">
           {status === RESCUE_ORG_STATUS.PENDING ? (
-            <p className="rounded-2xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-100">
+            <p className={hintClass("warning")}>
               Antes de verificar, confirma que sea real: escríbeles por WhatsApp y revisa sus redes. Al verificarlo, su perfil
               aparece en /organizaciones, sus animales muestran «Publicado por» y le avisamos a su equipo.
             </p>
           ) : null}
 
-          <AdminSectionCard title="Decisión" description="El mensaje lo ve el equipo del espacio en su panel.">
+          <AdminSectionCard
+            icon={CheckmarkBadge01Icon}
+            tone="green"
+            title="Decisión"
+            description="El mensaje lo ve el equipo del espacio en su panel."
+          >
             <div className="flex flex-col gap-3">
               <div>
                 <label htmlFor="rescue-status-note" className={adminLabelClass}>
@@ -233,12 +243,12 @@ export default function AdminRescueOrgReviewModal({
                   </AdminButton>
                 ) : null}
                 {status === RESCUE_ORG_STATUS.PENDING ? (
-                  <AdminButton variant="danger" size="sm" disabled={saving} onClick={() => changeStatus(RESCUE_ORG_STATUS.REJECTED)}>
+                  <AdminButton variant="danger-outline" size="sm" disabled={saving} onClick={() => changeStatus(RESCUE_ORG_STATUS.REJECTED)}>
                     Rechazar
                   </AdminButton>
                 ) : null}
                 {status === RESCUE_ORG_STATUS.VERIFIED ? (
-                  <AdminButton variant="danger" size="sm" disabled={saving} onClick={() => changeStatus(RESCUE_ORG_STATUS.SUSPENDED)}>
+                  <AdminButton variant="danger-outline" size="sm" disabled={saving} onClick={() => changeStatus(RESCUE_ORG_STATUS.SUSPENDED)}>
                     Suspender
                   </AdminButton>
                 ) : null}
@@ -259,13 +269,15 @@ export default function AdminRescueOrgReviewModal({
                 ) : null}
               </div>
               {org.verifiedAt ? (
-                <p className="text-xs text-dash-muted">Verificado el {formatDateShort(org.verifiedAt)}.</p>
+                <p className={MONO_META_CLASS}>Verificado el {formatDateShort(org.verifiedAt)}.</p>
               ) : null}
             </div>
           </AdminSectionCard>
 
           {verified ? (
             <AdminSectionCard
+              icon={StarIcon}
+              tone={RESCUE_ALLY_TONE}
               title="Aliado KADESH"
               description="Los aliados salen en el muro de la portada y en /aliados. Solo un espacio verificado puede serlo."
             >
@@ -312,20 +324,20 @@ export default function AdminRescueOrgReviewModal({
                 </div>
               </div>
               {org.isAlly && org.allySince ? (
-                <p className="mt-2 text-xs text-dash-muted">Aliado desde el {formatDateShort(org.allySince, false)}.</p>
+                <p className={cn(MONO_META_CLASS, "mt-2")}>Aliado desde el {formatDateShort(org.allySince, false)}.</p>
               ) : null}
             </AdminSectionCard>
           ) : null}
 
-          <AdminSectionCard title="Perfil">
+          <AdminSectionCard icon={CharityIcon} tone="green" title="Perfil">
             <AdminDefinitionList items={profileItems(org)} columns={2} />
           </AdminSectionCard>
 
-          <AdminSectionCard title="Contacto">
+          <AdminSectionCard icon={CallIcon} tone="blue" title="Contacto">
             <AdminDefinitionList items={contactItems(org)} columns={2} />
           </AdminSectionCard>
 
-          <AdminSectionCard title="Cifras y equipo">
+          <AdminSectionCard icon={UserGroupIcon} tone="violet" title="Cifras y equipo">
             <AdminDefinitionList
               columns={2}
               items={[
@@ -337,10 +349,13 @@ export default function AdminRescueOrgReviewModal({
             />
             <ul className="mt-3 divide-y divide-dash-line">
               {org.members.map((member) => (
-                <li key={member.id} className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
-                  <span className="min-w-0">
-                    <span className="font-semibold text-dash-ink">{member.userName || "Sin nombre"}</span>
-                    {member.userEmail ? <span className="ml-2 text-dash-muted">{member.userEmail}</span> : null}
+                <li key={member.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5 text-sm">
+                  <span className="flex min-w-0 items-center gap-2.5">
+                    <AdminAvatar name={member.userName} size={28} />
+                    <span className="min-w-0">
+                      <span className="font-semibold text-dash-ink">{member.userName || "Sin nombre"}</span>
+                      {member.userEmail ? <span className={cn(MONO_META_CLASS, "ml-2 break-all")}>{member.userEmail}</span> : null}
+                    </span>
                   </span>
                   <AdminStatusBadge label={RESCUE_ROLE_LABELS[member.role] ?? member.role} />
                 </li>
@@ -348,7 +363,12 @@ export default function AdminRescueOrgReviewModal({
             </ul>
           </AdminSectionCard>
 
-          <AdminSectionCard title="Notas internas" description="Solo las ven los admins de KADESH.">
+          <AdminSectionCard
+            icon={Note01Icon}
+            tone="gray"
+            title="Notas internas"
+            description="Solo las ven los admins de KADESH."
+          >
             <textarea
               aria-label="Notas internas"
               value={adminNotes}

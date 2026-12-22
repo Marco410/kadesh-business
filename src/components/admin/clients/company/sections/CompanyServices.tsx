@@ -79,17 +79,17 @@ function ServicesForm({ companyId, account }: { companyId: string; account: Admi
   }
 
   const badge = !isActive
-    ? { label: "Apagado", className: "bg-dash-surface-2 text-dash-muted" }
+    ? { label: "Apagado", tone: "neutral" as const }
     : storeReference
-      ? { label: "Activo", className: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300" }
-      : { label: "Sin referencia RNP", className: "bg-amber-500/15 text-amber-700 dark:text-amber-300" };
+      ? { label: "Activo", tone: "ok" as const }
+      : { label: "Sin referencia RNP", tone: "warning" as const };
 
   return (
     <AdminSectionCard
       title="Servicios y recargas"
       description="Red Nacional de Pagos en la caja del POS. Prendido en todas las empresas por omisión."
       className="xl:col-span-2"
-      action={<AdminStatusBadge label={badge.label} className={badge.className} />}
+      action={<AdminStatusBadge label={badge.label} tone={badge.tone} />}
     >
       <div className="grid gap-5 lg:grid-cols-[1fr_1fr]">
         <form
@@ -145,11 +145,11 @@ function ServicesForm({ companyId, account }: { companyId: string; account: Admi
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-3">
-            <AdminButton type="submit" size="sm" disabled={!dirty || saving}>
+            <AdminButton type="submit" variant="dark" size="sm" disabled={!dirty || saving}>
               {saving ? "Guardando…" : "Guardar"}
             </AdminButton>
             {notice ? (
-              <span className={notice.ok ? "text-sm text-emerald-700 dark:text-emerald-300" : "text-sm text-red-700 dark:text-red-300"}>
+              <span className={notice.ok ? "text-sm text-tint-green-fg" : "text-sm text-tint-red-fg"}>
                 {notice.text}
               </span>
             ) : null}

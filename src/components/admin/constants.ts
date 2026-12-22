@@ -1,3 +1,4 @@
+import type { AppTone } from "kadesh/components/app-shell/tones";
 import type { IconSvgElement } from "@hugeicons/react";
 import {
   Activity01Icon,
@@ -54,6 +55,8 @@ export type AdminNavItemConfig = {
   id: string;
   label: string;
   icon: IconSvgElement;
+  /** Color layer (brand v2): icon color in the sidebar and tile next to the page title. */
+  tone: AppTone;
   tab: AdminTab;
   /** `vista` que abre este item (sin vista = la de entrada de la sección). */
   vista?: string;
@@ -70,55 +73,55 @@ export const ADMIN_NAV_GROUPS: Array<{ id: string; title: string; items: AdminNa
     id: "general",
     title: "General",
     items: [
-      { id: "inicio", label: "Inicio", icon: DashboardSquare01Icon, tab: "inicio", description: "Cómo va Kadesh y lo que requiere atención." },
-      { id: "actividad", label: "Actividad", icon: Activity01Icon, tab: "actividad", description: "Lo que pasa en la plataforma, de todas las empresas." },
-      { id: "errores", label: "Errores", icon: Bug01Icon, tab: "errores", description: "Lo que le falla a la gente, agrupado por error.", badgeKey: "openErrors" },
-      { id: "seguridad", label: "Seguridad", icon: SecurityBlockIcon, tab: "seguridad", description: "Límites rebasados, IPs bloqueadas y cuentas desde la misma IP." },
-      { id: "analitica", label: "Analítica", icon: ChartLineData01Icon, tab: "analitica", description: "Salud, ventas, activación, retención, uso, demanda y de dónde llegan." },
+      { id: "inicio", tone: "gray", label: "Inicio", icon: DashboardSquare01Icon, tab: "inicio", description: "Cómo va Kadesh y lo que requiere atención." },
+      { id: "actividad", tone: "blue", label: "Actividad", icon: Activity01Icon, tab: "actividad", description: "Lo que pasa en la plataforma, de todas las empresas." },
+      { id: "errores", tone: "red", label: "Errores", icon: Bug01Icon, tab: "errores", description: "Lo que le falla a la gente, agrupado por error.", badgeKey: "openErrors" },
+      { id: "seguridad", tone: "amber", label: "Seguridad", icon: SecurityBlockIcon, tab: "seguridad", description: "Límites rebasados, IPs bloqueadas y cuentas desde la misma IP." },
+      { id: "analitica", tone: "teal", label: "Analítica", icon: ChartLineData01Icon, tab: "analitica", description: "Salud, ventas, activación, retención, uso, demanda y de dónde llegan." },
     ],
   },
   {
     id: "clientes",
     title: "Clientes",
     items: [
-      { id: "empresas", label: "Empresas", icon: Building06Icon, tab: "clientes", description: "Cada empresa con su plan, equipo, CRM y consumo." },
-      { id: "personas", label: "Personas", icon: UserGroupIcon, tab: "clientes", vista: "personas", description: "Todas las cuentas, con o sin empresa." },
-      { id: "planes", label: "Planes", icon: PackageIcon, tab: "planes", description: "Catálogo, precios y módulos de cada plan." },
+      { id: "empresas", tone: "blue", label: "Empresas", icon: Building06Icon, tab: "clientes", description: "Cada empresa con su plan, equipo, CRM y consumo." },
+      { id: "personas", tone: "violet", label: "Personas", icon: UserGroupIcon, tab: "clientes", vista: "personas", description: "Todas las cuentas, con o sin empresa." },
+      { id: "planes", tone: "amber", label: "Planes", icon: PackageIcon, tab: "planes", description: "Catálogo, precios y módulos de cada plan." },
     ],
   },
   {
     id: "contenido",
     title: "Contenido",
     items: [
-      { id: "blog", label: "Blog", icon: NoteEditIcon, tab: "contenido", description: "Artículos, categorías y etiquetas de los dos blogs." },
-      { id: "correos", label: "Correos", icon: Mail01Icon, tab: "contenido", vista: "correos", description: "Correos con la marca de Pet o de Negocios." },
-      { id: "novedades", label: "Novedades", icon: SparklesIcon, tab: "novedades", description: "Lo nuevo de la plataforma para tus clientes." },
+      { id: "blog", tone: "orange", label: "Blog", icon: NoteEditIcon, tab: "contenido", description: "Artículos, categorías y etiquetas de los dos blogs." },
+      { id: "correos", tone: "blue", label: "Correos", icon: Mail01Icon, tab: "contenido", vista: "correos", description: "Correos con la marca de Pet o de Negocios." },
+      { id: "novedades", tone: "violet", label: "Novedades", icon: SparklesIcon, tab: "novedades", description: "Lo nuevo de la plataforma para tus clientes." },
     ],
   },
   {
     id: "pet",
     title: "Kadesh Pet",
     items: [
-      { id: "pet-resumen", label: "Resumen", icon: DashboardBrowsingIcon, tab: "veterinarias", description: "Animales, veterinarias y cuentas de Kadesh Pet en cifras." },
-      { id: "pet-animales", label: "Animales", icon: Bone01Icon, tab: "veterinarias", vista: "animales", description: "Reportes de animales perdidos, encontrados y en adopción." },
-      { id: "pet-fichas", label: "Veterinarias", icon: Stethoscope02Icon, tab: "veterinarias", vista: "fichas", description: "Fichas del directorio, reclamos y pipeline.", badgeKey: "pendingPlaces" },
-      { id: "pet-servicios", label: "Servicios", icon: Task01Icon, tab: "veterinarias", vista: "servicios", description: "Servicios que piden las veterinarias.", badgeKey: "pendingServices" },
-      { id: "pet-eventos", label: "Eventos", icon: Calendar03Icon, tab: "veterinarias", vista: "eventos", description: "Campañas, jornadas y ferias que publica la comunidad.", badgeKey: "pendingEvents" },
-      { id: "pet-rescate", label: "Espacios de rescate", icon: CharityIcon, tab: "veterinarias", vista: "espacios-rescate", description: "Rescatistas, refugios y colectivos: verificarlos y marcar aliados.", badgeKey: "pendingRescues" },
-      { id: "pet-avisos", label: "Avisos", icon: Notification03Icon, tab: "veterinarias", vista: "avisos", description: "Cada aviso a quién le llegó y por dónde: campana, push y WhatsApp." },
-      { id: "pet-alertas-zona", label: "Alertas de zona", icon: MapsLocation01Icon, tab: "veterinarias", vista: "alertas-zona", description: "Quién recibe alertas de mascotas cerca, su zona y sus canales." },
-      { id: "pet-tienda", label: "Tienda", icon: Store01Icon, tab: "veterinarias", vista: "tienda", description: "Pedidos, productos, reseñas y ajustes de la tienda de Kadesh Pet.", badgeKey: "pendingStoreOrders" },
-      { id: "pet-anuncios", label: "Anuncios", icon: Megaphone01Icon, tab: "veterinarias", vista: "anuncios", description: "Los anuncios de la web y la app: dónde salen, cuánto se ven y cuántos los tocan." },
+      { id: "pet-resumen", tone: "gray", label: "Resumen", icon: DashboardBrowsingIcon, tab: "veterinarias", description: "Animales, veterinarias y cuentas de Kadesh Pet en cifras." },
+      { id: "pet-animales", tone: "amber", label: "Animales", icon: Bone01Icon, tab: "veterinarias", vista: "animales", description: "Reportes de animales perdidos, encontrados y en adopción." },
+      { id: "pet-fichas", tone: "teal", label: "Veterinarias", icon: Stethoscope02Icon, tab: "veterinarias", vista: "fichas", description: "Fichas del directorio, reclamos y pipeline.", badgeKey: "pendingPlaces" },
+      { id: "pet-servicios", tone: "blue", label: "Servicios", icon: Task01Icon, tab: "veterinarias", vista: "servicios", description: "Servicios que piden las veterinarias.", badgeKey: "pendingServices" },
+      { id: "pet-eventos", tone: "red", label: "Eventos", icon: Calendar03Icon, tab: "veterinarias", vista: "eventos", description: "Campañas, jornadas y ferias que publica la comunidad.", badgeKey: "pendingEvents" },
+      { id: "pet-rescate", tone: "green", label: "Espacios de rescate", icon: CharityIcon, tab: "veterinarias", vista: "espacios-rescate", description: "Rescatistas, refugios y colectivos: verificarlos y marcar aliados.", badgeKey: "pendingRescues" },
+      { id: "pet-avisos", tone: "violet", label: "Avisos", icon: Notification03Icon, tab: "veterinarias", vista: "avisos", description: "Cada aviso a quién le llegó y por dónde: campana, push y WhatsApp." },
+      { id: "pet-alertas-zona", tone: "red", label: "Alertas de zona", icon: MapsLocation01Icon, tab: "veterinarias", vista: "alertas-zona", description: "Quién recibe alertas de mascotas cerca, su zona y sus canales." },
+      { id: "pet-tienda", tone: "green", label: "Tienda", icon: Store01Icon, tab: "veterinarias", vista: "tienda", description: "Pedidos, productos, reseñas y ajustes de la tienda de Kadesh Pet.", badgeKey: "pendingStoreOrders" },
+      { id: "pet-anuncios", tone: "orange", label: "Anuncios", icon: Megaphone01Icon, tab: "veterinarias", vista: "anuncios", description: "Los anuncios de la web y la app: dónde salen, cuánto se ven y cuántos los tocan." },
     ],
   },
   {
     id: "pos",
     title: "Kadesh POS",
     items: [
-      { id: "pos-resumen", label: "Resumen", icon: DashboardBrowsingIcon, tab: "pos", description: "Negocios, pruebas, cobros y uso del punto de venta." },
-      { id: "pos-negocios", label: "Negocios", icon: CashierIcon, tab: "pos", vista: "negocios", description: "Quién tiene Kadesh POS, su plan y su acceso." },
-      { id: "pos-planes", label: "Planes", icon: PackageIcon, tab: "pos", vista: "planes", description: "Precio, visibilidad y lo que se lee de cada plan del POS." },
-      { id: "pos-actividad", label: "Actividad", icon: Activity01Icon, tab: "pos", vista: "actividad", description: "Lo que pasa en las cajas de todos los negocios." },
+      { id: "pos-resumen", tone: "gray", label: "Resumen", icon: DashboardBrowsingIcon, tab: "pos", description: "Negocios, pruebas, cobros y uso del punto de venta." },
+      { id: "pos-negocios", tone: "green", label: "Negocios", icon: CashierIcon, tab: "pos", vista: "negocios", description: "Quién tiene Kadesh POS, su plan y su acceso." },
+      { id: "pos-planes", tone: "amber", label: "Planes", icon: PackageIcon, tab: "pos", vista: "planes", description: "Precio, visibilidad y lo que se lee de cada plan del POS." },
+      { id: "pos-actividad", tone: "blue", label: "Actividad", icon: Activity01Icon, tab: "pos", vista: "actividad", description: "Lo que pasa en las cajas de todos los negocios." },
     ],
   },
 ];
@@ -575,10 +578,17 @@ export const HEALTH_LEVEL_LABELS: Record<string, string> = Object.fromEntries(
   HEALTH_LEVELS.map((level) => [level.value, level.label]),
 );
 
+/** Color layer: healthy green, watch amber, risk red (any other value falls back to gray). */
+export const HEALTH_LEVEL_TONE: Record<string, AppTone> = {
+  healthy: "green",
+  watch: "amber",
+  risk: "red",
+};
+
 export const HEALTH_LEVEL_CLASSES: Record<string, string> = {
-  healthy: "bg-emerald-500/15 text-emerald-800 dark:text-emerald-300",
-  watch: "bg-amber-500/15 text-amber-800 dark:text-amber-300",
-  risk: "bg-red-500/15 text-red-700 dark:text-red-300",
+  healthy: "bg-tint-green text-tint-green-fg",
+  watch: "bg-tint-amber text-tint-amber-fg",
+  risk: "bg-tint-red text-tint-red-fg",
 };
 
 /** Señales de la salud (`flags[].key`). `slug` va en la URL (`&senal=`). */
@@ -731,13 +741,11 @@ export const POST_PRODUCT_LABELS: Record<string, string> = {
   [POST_PRODUCT.ALL]: "Ambos",
 };
 
+/** Product pill (color layer): SaaS/Negocios orange tint, Pet blue (its product tone), both gray. */
 export const POST_PRODUCT_BADGE: Record<string, string> = {
-  [POST_PRODUCT.PET]:
-    "bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 dark:bg-emerald-500/20",
-  [POST_PRODUCT.SAAS]:
-    "bg-orange-500/15 text-orange-800 dark:text-orange-300 dark:bg-orange-500/20",
-  [POST_PRODUCT.ALL]:
-    "bg-dash-surface-2 text-dash-soft",
+  [POST_PRODUCT.PET]: "bg-tint-blue text-tint-blue-fg",
+  [POST_PRODUCT.SAAS]: "bg-tint-orange text-tint-orange-fg",
+  [POST_PRODUCT.ALL]: "bg-tint-gray text-tint-gray-fg",
 };
 
 export const POST_STATUS_FILTERS = [
@@ -954,15 +962,15 @@ export const PET_PLACE_CLAIM_STATUS_LABELS: Record<string, string> = {
   [PET_PLACE_CLAIM_STATUS.REJECTED]: "Rechazada",
 };
 
+/**
+ * Color layer (Kadesh Pet v2, 2026-12-22): pending review amber, verified green, rejected red,
+ * unclaimed gray. Same tones as `PLACE_CLAIM_TONE` in `pet/petStyles.ts` (bars and dots).
+ */
 export const PET_PLACE_CLAIM_STATUS_CLASSES: Record<string, string> = {
-  [PET_PLACE_CLAIM_STATUS.UNCLAIMED]:
-    "bg-dash-surface-3 text-dash-muted",
-  [PET_PLACE_CLAIM_STATUS.PENDING]:
-    "bg-amber-500/15 text-amber-800 dark:text-amber-300 dark:bg-amber-500/20",
-  [PET_PLACE_CLAIM_STATUS.VERIFIED]:
-    "bg-green-500/15 text-green-700 dark:text-green-400 dark:bg-green-500/20",
-  [PET_PLACE_CLAIM_STATUS.REJECTED]:
-    "bg-red-500/15 text-red-700 dark:text-red-400 dark:bg-red-500/20",
+  [PET_PLACE_CLAIM_STATUS.UNCLAIMED]: "bg-tint-gray text-tint-gray-fg",
+  [PET_PLACE_CLAIM_STATUS.PENDING]: "bg-tint-amber text-tint-amber-fg",
+  [PET_PLACE_CLAIM_STATUS.VERIFIED]: "bg-tint-green text-tint-green-fg",
+  [PET_PLACE_CLAIM_STATUS.REJECTED]: "bg-tint-red text-tint-red-fg",
 };
 
 /** Pipeline comercial interno (mismo que los leads del CRM). Solo lo ve y edita el admin. */
@@ -1005,13 +1013,11 @@ export const PET_PLACE_SERVICE_STATUS_LABELS: Record<string, string> = {
   [PET_PLACE_SERVICE_STATUS.REJECTED]: "Rechazado",
 };
 
+/** Color layer: pending amber, approved green, rejected red (`SERVICE_STATUS_TONE` in `pet/petStyles.ts`). */
 export const PET_PLACE_SERVICE_STATUS_CLASSES: Record<string, string> = {
-  [PET_PLACE_SERVICE_STATUS.PENDING]:
-    "bg-amber-500/15 text-amber-800 dark:text-amber-300 dark:bg-amber-500/20",
-  [PET_PLACE_SERVICE_STATUS.APPROVED]:
-    "bg-green-500/15 text-green-700 dark:text-green-400 dark:bg-green-500/20",
-  [PET_PLACE_SERVICE_STATUS.REJECTED]:
-    "bg-red-500/15 text-red-700 dark:text-red-400 dark:bg-red-500/20",
+  [PET_PLACE_SERVICE_STATUS.PENDING]: "bg-tint-amber text-tint-amber-fg",
+  [PET_PLACE_SERVICE_STATUS.APPROVED]: "bg-tint-green text-tint-green-fg",
+  [PET_PLACE_SERVICE_STATUS.REJECTED]: "bg-tint-red text-tint-red-fg",
 };
 
 export const ADMIN_CREDIT_GRANT_PRESETS = [250, 1000, 3000] as const;

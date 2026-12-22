@@ -3,6 +3,10 @@
 import { useMemo, useState } from "react";
 import { useQuery } from "@apollo/client";
 import { formatDateShort } from "kadesh/utils/format-date";
+import { Database01Icon, MapsSearchIcon, PercentCircleIcon, UserAdd01Icon } from "@hugeicons/core-free-icons";
+import { FOCUS_RING_CLASS } from "kadesh/components/profile/sales/clientesStyles";
+import { cn } from "kadesh/utils/cn";
+import { TD_BASE_CLASS, TH_CLASS } from "../../../../analytics/analyticsStyles";
 import { ADMIN_PAGE_SIZE, SYNC_STATUS_FILTERS, type SyncStatusFilter } from "../../../../constants";
 import {
   AdminEmptyState,
@@ -10,6 +14,7 @@ import {
   AdminFilterChips,
   AdminLoadingRows,
   AdminPagination,
+  AdminStatStrip,
   AdminStatTile,
   AdminStatusBadge,
   formatCredits,
@@ -58,26 +63,42 @@ export default function ExtractionsView({
   return (
     <div className="flex flex-col gap-3">
       {extraction ? (
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+        <AdminStatStrip columns="grid-cols-2 lg:grid-cols-4" ariaLabel="Extracciones">
           <AdminStatTile
+            bare
+            icon={MapsSearchIcon}
+            iconTone="orange"
             label={`Extracciones (${insights?.days ?? 30} días)`}
             value={formatCredits(extraction.runs)}
             hint={extraction.failed ? `${extraction.failed} con error` : "Sin errores"}
             tone={extraction.failed ? "warning" : "default"}
           />
-          <AdminStatTile label="Leads nuevos" value={formatCredits(extraction.created)} hint="Se buscaron en Google o INEGI" />
           <AdminStatTile
+            bare
+            icon={UserAdd01Icon}
+            iconTone="blue"
+            label="Leads nuevos"
+            value={formatCredits(extraction.created)}
+            hint="Se buscaron en Google o INEGI"
+          />
+          <AdminStatTile
+            bare
+            icon={Database01Icon}
+            iconTone="teal"
             label="Desde la base"
             value={formatCredits(extraction.alreadyInDb)}
             hint="Ya existían: sin pagar API"
             tone={extraction.alreadyInDb ? "success" : "default"}
           />
           <AdminStatTile
+            bare
+            icon={PercentCircleIcon}
+            iconTone="green"
             label="Ahorro"
             value={leadsTotal ? `${reusedPct}%` : "—"}
             hint="de los leads salieron de la base"
           />
-        </div>
+        </AdminStatStrip>
       ) : null}
       <AdminFilterChips
         label="Estado"
@@ -99,64 +120,62 @@ export default function ExtractionsView({
         />
       ) : (
         <>
-          <div className={`${surfaceClass} relative overflow-x-auto`}>
+          <div className={cn(surfaceClass, "relative overflow-x-auto")}>
             <table className="w-full min-w-[960px] text-left text-sm">
-              <thead className="whitespace-nowrap border-b border-dash-line text-dash-muted text-[12px] font-semibold uppercase tracking-[0.04em] bg-dash-surface-2/60">
+              <thead>
                 <tr>
-                  <th className="px-4 py-3">Fecha</th>
-                  <th className="px-4 py-3">Estado</th>
-                  <th className="px-4 py-3">Persona</th>
-                  <th className="px-4 py-3">Categoría</th>
-                  <th className="px-4 py-3">Zona</th>
-                  <th className="px-4 py-3">Nuevos</th>
-                  <th className="px-4 py-3">Desde la base</th>
-                  <th className="px-4 py-3">Cupo</th>
-                  <th className="px-4 py-3">Mensaje</th>
+                  <th className={TH_CLASS}>Fecha</th>
+                  <th className={TH_CLASS}>Estado</th>
+                  <th className={TH_CLASS}>Persona</th>
+                  <th className={TH_CLASS}>Categoría</th>
+                  <th className={TH_CLASS}>Zona</th>
+                  <th className={cn(TH_CLASS, "text-right")}>Nuevos</th>
+                  <th className={cn(TH_CLASS, "text-right")}>Desde la base</th>
+                  <th className={TH_CLASS}>Cupo</th>
+                  <th className={TH_CLASS}>Mensaje</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-dash-line">
+              <tbody>
                 {rows.map((row) => {
                   const expanded = expandedId === row.id;
+                  const td = `${TD_BASE_CLASS} px-3 py-3 align-middle`;
                   return (
-                    <tr
-                      key={row.id}
-                      className={row.success ? undefined : "bg-red-500/[0.04] dark:bg-red-500/[0.06]"}
-                    >
-                      <td className="whitespace-nowrap px-4 py-3 text-dash-muted">
+                    // Failed runs keep a faint red wash so they stand out in a long list.
+                    <tr key={row.id} className={cn("[&:last-child>td]:border-b-0", row.success ? null : "bg-tint-red/40")}>
+                      <td className={cn(td, "whitespace-nowrap text-[13px] text-dash-muted")}>
                         {formatDateShort(row.createdAt, true)}
                       </td>
-                      <td className="px-4 py-3">
-                        <AdminStatusBadge
-                          label={row.success ? "OK" : "Falló"}
-                          className={
-                            row.success
-                              ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
-                              : "bg-red-500/15 text-red-700 dark:text-red-300"
-                          }
-                        />
+                      <td className={td}>
+                        <AdminStatusBadge label={row.success ? "OK" : "Falló"} tone={row.success ? "ok" : "danger"} />
                       </td>
-                      <td className="px-4 py-3 text-dash-ink">
+                      <td className={cn(td, "text-dash-ink")}>
                         {row.user ? formatPersonName(row.user.name, row.user.lastName) : "—"}
                       </td>
-                      <td className="px-4 py-3 text-dash-muted">
-                        {row.category || "—"}
-                      </td>
-                      <td className="whitespace-nowrap px-4 py-3 text-xs text-dash-muted">
+                      <td className={cn(td, "text-dash-muted")}>{row.category || "—"}</td>
+                      <td className={cn(td, "whitespace-nowrap font-k-mono text-[0.72rem] text-dash-muted")}>
                         {zoneLabel(row)}
                       </td>
-                      <td className="px-4 py-3 tabular-nums">{row.created ?? 0}</td>
-                      <td className="px-4 py-3 tabular-nums">{row.alreadyInDb ?? 0}</td>
-                      <td className="px-4 py-3 text-xs tabular-nums text-dash-faint">
+                      <td className={cn(td, "text-right font-k-display font-semibold tabular-nums text-dash-ink")}>
+                        {row.created ?? 0}
+                      </td>
+                      <td className={cn(td, "text-right font-k-display font-semibold tabular-nums text-dash-ink")}>
+                        {row.alreadyInDb ?? 0}
+                      </td>
+                      <td className={cn(td, "text-xs tabular-nums text-dash-faint")}>
                         {row.syncedCount != null || row.leadLimit != null
                           ? `${row.syncedCount ?? "—"} / ${row.leadLimit ?? "—"}`
                           : "—"}
                       </td>
-                      <td className="max-w-[260px] px-4 py-3 text-xs text-dash-muted">
+                      <td className={cn(td, "max-w-[260px] text-xs text-dash-muted")}>
                         {row.message ? (
                           <button
                             type="button"
                             onClick={() => setExpandedId(expanded ? null : row.id)}
-                            className={`text-left hover:text-orange-600 dark:hover:text-orange-400 cursor-pointer ${expanded ? "" : "line-clamp-1"}`}
+                            className={cn(
+                              "cursor-pointer rounded-sm text-left hover:text-dash-ink",
+                              FOCUS_RING_CLASS,
+                              expanded ? null : "line-clamp-1",
+                            )}
                           >
                             {row.message}
                           </button>

@@ -5,6 +5,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useMutation, useQuery } from "@apollo/client";
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
+  Bone01Icon,
   Edit02Icon,
   EyeIcon,
   FavouriteIcon,
@@ -23,9 +24,20 @@ import {
   AdminPagination,
   AdminSearchInput,
   AdminStatusBadge,
+  adminSelectClass,
   formatPersonName,
-  surfaceClass,
 } from "../ui";
+import { cn } from "kadesh/utils/cn";
+import { TONE_TILE_CLASS } from "kadesh/components/app-shell/tones";
+import {
+  ICON_BUTTON_CLASS,
+  LIST_CLASS,
+  MONO_META_CLASS,
+  NAME_CLASS,
+  STAT_INLINE_CLASS,
+  THUMB_CLASS,
+  THUMB_EMPTY_CLASS,
+} from "../pet/petStyles";
 import {
   ADMIN_ANIMALS_QUERY,
   ADMIN_PUBLISH_ANIMAL_TO_FACEBOOK_MUTATION,
@@ -54,11 +66,9 @@ import AdminAnimalDetailDrawer from "./AdminAnimalDetailDrawer";
 import { adminErrorText } from "../errors";
 import { useConfirm } from "kadesh/components/shared";
 
-const selectClass =
-  "h-11 rounded-xl border border-dash-line bg-dash-surface px-3 text-sm text-dash-ink";
+const selectClass = cn(adminSelectClass, "sm:w-auto sm:min-w-44");
 
-const iconButton =
-  "inline-flex size-10 items-center justify-center rounded-xl border border-dash-line text-dash-soft transition-colors hover:border-orange-400 hover:text-orange-800 disabled:opacity-40 dark:hover:text-orange-300";
+const iconButton = ICON_BUTTON_CLASS;
 
 function parseFacebookFilter(value: string | null): AnimalFacebookFilter {
   return FACEBOOK_FILTER_OPTIONS.find((option) => option.value === value)?.value ?? "todos";
@@ -238,28 +248,28 @@ export default function AdminAnimalsPanel() {
       ) : rows.length === 0 ? (
         <AdminEmptyState title="Sin animales" description="Ningún animal coincide con los filtros." />
       ) : (
-        <ul className={`${surfaceClass} divide-y divide-dash-line`}>
+        <ul className={LIST_CLASS}>
           {rows.map((row) => (
-            <li key={row.id} className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center">
+            <li
+              key={row.id}
+              className="flex flex-col gap-3 p-4 transition-colors hover:bg-dash-hover sm:flex-row sm:items-center sm:px-5"
+            >
               <button
                 type="button"
                 onClick={() => setSelected(row.id)}
-                className="flex min-w-0 flex-1 items-center gap-3 text-left"
+                className="flex min-w-0 flex-1 cursor-pointer items-center gap-3.5 rounded-[14px] text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#a8561f] dark:focus-visible:outline-[#ffa366]"
               >
                 {row.coverUrl ? (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    src={row.coverUrl}
-                    alt=""
-                    className="size-14 shrink-0 rounded-xl object-cover"
-                    loading="lazy"
-                  />
+                  <img src={row.coverUrl} alt="" className={cn(THUMB_CLASS, "size-14")} loading="lazy" />
                 ) : (
-                  <span className="size-14 shrink-0 rounded-xl bg-dash-surface-2" />
+                  <span className={cn(THUMB_EMPTY_CLASS, "size-14", TONE_TILE_CLASS.amber)}>
+                    <HugeiconsIcon icon={Bone01Icon} size={22} />
+                  </span>
                 )}
                 <span className="min-w-0">
-                  <span className="flex flex-wrap items-center gap-2">
-                    <span className="truncate font-semibold text-dash-ink">{row.name}</span>
+                  <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                    <span className={cn(NAME_CLASS, "truncate text-[15px]")}>{row.name}</span>
                     {row.status ? (
                       <AdminStatusBadge
                         label={ANIMAL_STATUS_LABELS[row.status] ?? row.status}
@@ -267,38 +277,35 @@ export default function AdminAnimalsPanel() {
                       />
                     ) : null}
                     {row.facebookPublishedAt ? (
-                      <AdminStatusBadge
-                        label="En Facebook"
-                        className="bg-blue-100 text-blue-800 dark:bg-blue-500/15 dark:text-blue-300"
-                      />
+                      <AdminStatusBadge label="En Facebook" className={TONE_TILE_CLASS.blue} />
                     ) : null}
                   </span>
-                  <span className="mt-0.5 block truncate text-xs text-dash-muted">
+                  <span className="mt-0.5 block truncate text-[13px] text-dash-soft">
                     {[row.animalType, row.breed, [row.city, row.state].filter(Boolean).join(", ")]
                       .filter(Boolean)
                       .join(" · ")}
                   </span>
-                  <span className="mt-0.5 block truncate text-xs text-dash-faint">
+                  <span className={cn(MONO_META_CLASS, "mt-0.5 block truncate")}>
                     {row.creator ? formatPersonName(row.creator.name, row.creator.lastName) : "Sin dueño"}
                     {row.creatorIsAdmin ? " (admin)" : ""} · {formatDateShort(row.createdAt, false)}
                   </span>
                 </span>
               </button>
 
-              <div className="flex items-center gap-4 text-xs text-dash-muted">
-                <span className="inline-flex items-center gap-1" title="Vistas (7 días)">
+              <div className="flex items-center gap-4 pl-[70px] sm:pl-0">
+                <span className={STAT_INLINE_CLASS} title="Vistas (7 días)">
                   <HugeiconsIcon icon={EyeIcon} size={14} /> {row.views}
                   <span className="text-dash-faint">({row.views7d})</span>
                 </span>
-                <span className="inline-flex items-center gap-1" title="Favoritos">
+                <span className={STAT_INLINE_CLASS} title="Favoritos">
                   <HugeiconsIcon icon={FavouriteIcon} size={14} /> {row.favorites}
                 </span>
-                <span className="inline-flex items-center gap-1" title="Comentarios">
+                <span className={STAT_INLINE_CLASS} title="Comentarios">
                   <HugeiconsIcon icon={Comment01Icon} size={14} /> {row.comments}
                 </span>
               </div>
 
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 pl-[70px] sm:pl-0">
                 <button
                   type="button"
                   className={iconButton}

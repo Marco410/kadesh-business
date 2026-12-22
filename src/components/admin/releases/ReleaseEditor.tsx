@@ -6,7 +6,16 @@ import { sileo } from "sileo";
 import { ChangelogReleaseBody } from "kadesh/components/changelog";
 import { formatDateShort } from "kadesh/utils/format-date";
 import { cn } from "kadesh/utils/cn";
-import { AdminDrawer, AdminSegmented, InfoTip } from "../ui";
+import {
+  AdminButton,
+  AdminDrawer,
+  AdminSegmented,
+  InfoTip,
+  adminInputClass,
+  adminTextareaClass,
+} from "../ui";
+import { TONE_TILE_CLASS } from "kadesh/components/app-shell/tones";
+import { optionClass } from "../contentStyles";
 import {
   CREATE_RELEASE_MUTATION,
   DELETE_RELEASE_MUTATION,
@@ -18,13 +27,7 @@ import { adminErrorText } from "../errors";
 
 type Product = AdminRelease["product"];
 
-const fieldClass =
-  "w-full rounded-xl border border-dash-line bg-dash-surface px-3 py-2.5 text-sm text-dash-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400";
-const labelClass = "flex items-center gap-1 text-xs font-medium text-dash-muted";
-const secondaryButton =
-  "h-11 rounded-full border border-dash-line px-4 text-sm font-semibold text-dash-ink hover:border-orange-300 disabled:opacity-60 cursor-pointer";
-const primaryButton =
-  "h-11 rounded-full dash-grad-accent px-4 text-sm font-semibold text-white hover:shadow-dash-accent-lift disabled:cursor-not-allowed disabled:opacity-60 cursor-pointer shadow-dash-accent";
+const labelClass = "flex items-center gap-1 text-[13px] font-semibold text-dash-soft";
 
 const todayYmd = () => new Date().toLocaleDateString("en-CA");
 /** Mediodía del día elegido: así la fecha no se corre por la zona horaria. */
@@ -149,19 +152,19 @@ export default function ReleaseEditor({
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <label className="flex flex-col gap-1.5">
             <span className={labelClass}>
-              Versión <span className="text-red-500">*</span>
+              Versión <span className="text-tint-red-fg">*</span>
               <InfoTip label="Versión">
                 Número o etiqueta de la versión, por ejemplo 1.8.0. Sale grande en la tarjeta de la novedad.
               </InfoTip>
             </span>
-            <input value={draft.version} onChange={(e) => set("version", e.target.value)} placeholder="1.8.0" className={fieldClass} maxLength={40} required />
+            <input value={draft.version} onChange={(e) => set("version", e.target.value)} placeholder="1.8.0" className={cn(adminInputClass, "font-k-mono")} maxLength={40} required />
           </label>
           <label className="flex flex-col gap-1.5">
             <span className={labelClass}>
               Fecha
               <InfoTip label="Fecha">La fecha que se muestra en la novedad. Las más recientes salen primero.</InfoTip>
             </span>
-            <input type="date" value={draft.date} onChange={(e) => set("date", e.target.value)} className={cn(fieldClass, "h-11")} required />
+            <input type="date" value={draft.date} onChange={(e) => set("date", e.target.value)} className={cn(adminInputClass, "font-k-mono text-[13px]")} required />
           </label>
         </div>
 
@@ -181,7 +184,7 @@ export default function ReleaseEditor({
             value={draft.title}
             onChange={(e) => set("title", e.target.value)}
             placeholder="Ej.: Analítica de ventas para tu equipo"
-            className={fieldClass}
+            className={cn(adminInputClass, "font-k-display font-semibold tracking-[-0.01em]")}
             maxLength={120}
           />
         </label>
@@ -212,7 +215,7 @@ export default function ReleaseEditor({
               onChange={(e) => set("body", e.target.value)}
               rows={10}
               placeholder={"Qué hay de nuevo, en palabras de tus clientes.\n\n- **Analítica**: mide tu tasa de cierre.\n- Arreglamos …"}
-              className={fieldClass}
+              className={adminTextareaClass}
             />
           ) : (
             <div className="min-h-[14rem] rounded-xl border border-dash-line p-4">
@@ -231,17 +234,22 @@ export default function ReleaseEditor({
           )}
         </div>
 
-        <label className="flex items-start gap-2 text-sm text-dash-soft cursor-pointer">
+        <label
+          className={cn(
+            optionClass(draft.notifyByEmail && !emailed),
+            "flex items-start gap-3 rounded-[14px] px-3.5 py-3 text-sm",
+          )}
+        >
           <input
             type="checkbox"
             checked={draft.notifyByEmail}
             disabled={emailed}
             onChange={(e) => set("notifyByEmail", e.target.checked)}
-            className="mt-0.5 h-4 w-4 accent-orange-500"
+            className="mt-0.5 h-4 w-4 shrink-0 accent-dash-ink"
           />
-          <span>
+          <span className="font-semibold text-dash-ink">
             Avisar por correo al publicar
-            <span className="block text-xs text-dash-muted">
+            <span className="mt-0.5 block text-xs font-normal text-dash-muted">
               {emailed
                 ? `El correo ya se mandó el ${formatDateShort(release!.emailedAt!, false)}. No se vuelve a mandar.`
                 : published
@@ -252,64 +260,64 @@ export default function ReleaseEditor({
         </label>
 
         {confirmPublish ? (
-          <div role="alert" className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-700 dark:bg-amber-500/10 dark:text-amber-200">
+          <div role="alert" className={cn("rounded-[14px] p-4 text-sm", TONE_TILE_CLASS.amber)}>
             <p className="font-semibold">¿Publicar y mandar el correo?</p>
             <p className="mt-1">
               Le llega a {RELEASE_AUDIENCE[draft.product]}. No se puede deshacer.
             </p>
             <div className="mt-3 flex flex-col-reverse gap-2 sm:flex-row">
-              <button type="button" onClick={() => setConfirmPublish(false)} className={secondaryButton}>
+              <AdminButton variant="outline" onClick={() => setConfirmPublish(false)}>
                 Revisar otra vez
-              </button>
-              <button type="button" disabled={busy || !canSave} onClick={() => void save(true)} className={primaryButton}>
+              </AdminButton>
+              <AdminButton variant="dark" disabled={busy || !canSave} onClick={() => void save(true)}>
                 Sí, publicar y mandar
-              </button>
+              </AdminButton>
             </div>
           </div>
         ) : null}
 
         {confirmDelete ? (
-          <div role="alert" className="rounded-xl border border-red-300 bg-red-50 p-3 text-sm text-red-800 dark:border-red-800 dark:bg-red-900/20 dark:text-red-300">
+          <div role="alert" className={cn("rounded-[14px] p-4 text-sm", TONE_TILE_CLASS.red)}>
             <p className="font-semibold">¿Eliminar esta novedad?</p>
             <p className="mt-1">Deja de verse en el panel. Si ya se mandó el correo, ese no se puede recuperar.</p>
             <div className="mt-3 flex flex-col-reverse gap-2 sm:flex-row">
-              <button type="button" onClick={() => setConfirmDelete(false)} className={secondaryButton}>
+              <AdminButton variant="outline" onClick={() => setConfirmDelete(false)}>
                 Cancelar
-              </button>
-              <button type="button" disabled={busy} onClick={() => void destroy()} className="h-11 rounded-xl bg-red-600 px-4 text-sm font-semibold text-white hover:bg-red-700 disabled:opacity-60 cursor-pointer">
+              </AdminButton>
+              <AdminButton variant="danger" disabled={busy} onClick={() => void destroy()}>
                 Sí, eliminar
-              </button>
+              </AdminButton>
             </div>
           </div>
         ) : null}
 
         <div className="flex flex-col-reverse gap-2 border-t border-dash-line pt-4 sm:flex-row sm:items-center sm:justify-between">
           {release && !confirmDelete ? (
-            <button type="button" onClick={() => setConfirmDelete(true)} className="h-11 rounded-xl px-2 text-sm font-semibold text-red-600 hover:underline dark:text-red-400 cursor-pointer">
+            <AdminButton variant="danger-ghost" onClick={() => setConfirmDelete(true)} className="self-start sm:self-auto">
               Eliminar
-            </button>
+            </AdminButton>
           ) : (
             <span />
           )}
           <div className="flex flex-col-reverse gap-2 sm:flex-row">
             {published ? (
               <>
-                <button type="button" disabled={busy} onClick={() => void save(false)} className={secondaryButton}>
+                <AdminButton variant="outline" disabled={busy} onClick={() => void save(false)}>
                   Despublicar
-                </button>
-                <button type="submit" disabled={busy || !canSave} className={primaryButton}>
+                </AdminButton>
+                <AdminButton type="submit" variant="dark" disabled={busy || !canSave}>
                   Guardar cambios
-                </button>
+                </AdminButton>
               </>
             ) : (
               <>
-                <button type="button" disabled={busy || !canSave} onClick={() => void save(false)} className={secondaryButton}>
+                <AdminButton variant="outline" disabled={busy || !canSave} onClick={() => void save(false)}>
                   Guardar borrador
-                </button>
+                </AdminButton>
                 {!confirmPublish ? (
-                  <button type="button" disabled={busy || !canSave} onClick={publish} className={primaryButton}>
+                  <AdminButton variant="dark" disabled={busy || !canSave} onClick={publish}>
                     {draft.notifyByEmail && !emailed ? "Publicar y avisar" : "Publicar"}
-                  </button>
+                  </AdminButton>
                 ) : null}
               </>
             )}

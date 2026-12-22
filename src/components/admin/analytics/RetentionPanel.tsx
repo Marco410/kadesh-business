@@ -1,6 +1,7 @@
 "use client";
 
 import { useQuery } from "@apollo/client";
+import { UserCheck01Icon } from "@hugeicons/core-free-icons";
 import { cn } from "kadesh/utils/cn";
 import { useAdminNavigation } from "../hooks/useAdminNavigation";
 import {
@@ -15,19 +16,23 @@ import { ADMIN_COHORTS_QUERY, type AdminCohortsResponse } from "./analytics-quer
 import { HELP } from "./help";
 import ViewGuide from "./ViewGuide";
 import { adminErrorText } from "../errors";
+import { TABLE_WRAP_CLASS, TH_BASE_CLASS } from "./analyticsStyles";
 
 const MONTH_OPTIONS = [
   { value: "6", label: "6 meses" },
   { value: "12", label: "12 meses" },
 ] as const;
 
-/** Más uso, más intenso el naranja. Texto oscuro hasta que el fondo lo pide claro. */
+/**
+ * Más uso, más intenso el naranja de marca (#f7945e en 5 pasos, sin degradados). El texto va en
+ * tinta #141414 sobre los pasos fuertes (8:1 sobre el sólido) y en `dash-ink` sobre los suaves.
+ */
 function cellClass(ratio: number) {
-  if (ratio >= 0.8) return "bg-orange-600 text-white";
-  if (ratio >= 0.6) return "bg-orange-500 text-white";
-  if (ratio >= 0.4) return "bg-orange-400/80 text-dash-ink";
-  if (ratio >= 0.2) return "bg-orange-300/60 text-dash-ink";
-  if (ratio > 0) return "bg-orange-200/50 text-dash-ink dark:bg-orange-300/20";
+  if (ratio >= 0.8) return "bg-[#f7945e] text-[#141414]";
+  if (ratio >= 0.6) return "bg-[color-mix(in_srgb,#f7945e_72%,transparent)] text-[#141414]";
+  if (ratio >= 0.4) return "bg-[color-mix(in_srgb,#f7945e_48%,transparent)] text-dash-ink";
+  if (ratio >= 0.2) return "bg-[color-mix(in_srgb,#f7945e_28%,transparent)] text-dash-ink";
+  if (ratio > 0) return "bg-tint-orange text-tint-orange-fg";
   return "bg-dash-surface-2 text-dash-faint";
 }
 
@@ -70,15 +75,17 @@ export default function RetentionPanel() {
           title="Retención por mes de registro"
           description="Mes 0 = el mes en que se registraron."
           help={HELP.retention}
+          icon={UserCheck01Icon}
+          tone="teal"
         >
-          <div className="relative -mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
+          <div className={cn(TABLE_WRAP_CLASS, "p-1.5")}>
             <table className="w-full min-w-[560px] border-separate border-spacing-1 text-left text-sm">
-              <thead className="text-dash-muted text-[12px] font-semibold uppercase tracking-[0.04em] bg-dash-surface-2/60">
+              <thead>
                 <tr>
-                  <th className="py-1 pr-2 font-medium">Registro</th>
-                  <th className="py-1 pr-2 font-medium">Empresas</th>
+                  <th className={cn(TH_BASE_CLASS, "rounded-md border-b-0 px-2 py-2")}>Registro</th>
+                  <th className={cn(TH_BASE_CLASS, "rounded-md border-b-0 px-2 py-2")}>Empresas</th>
                   {Array.from({ length: columns }, (_, index) => (
-                    <th key={index} className="py-1 text-center font-medium">
+                    <th key={index} className={cn(TH_BASE_CLASS, "rounded-md border-b-0 px-2 py-2 text-center")}>
                       Mes {index}
                     </th>
                   ))}

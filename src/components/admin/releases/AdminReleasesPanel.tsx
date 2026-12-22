@@ -3,11 +3,14 @@
 import { useMemo, useState } from "react";
 import { useQuery } from "@apollo/client";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { Add01Icon, ArrowRight01Icon } from "@hugeicons/core-free-icons";
+import { Add01Icon, ArrowRight01Icon, InformationCircleIcon } from "@hugeicons/core-free-icons";
+import { ToneIcon } from "kadesh/components/app-shell";
+import { TONE_FILL_CLASS, TONE_TILE_CLASS } from "kadesh/components/app-shell/tones";
 import { formatDateShort } from "kadesh/utils/format-date";
 import { cn } from "kadesh/utils/cn";
 import { useAdminNavigation } from "../hooks/useAdminNavigation";
 import {
+  AdminButton,
   AdminEmptyState,
   AdminErrorState,
   AdminFilterChips,
@@ -23,6 +26,29 @@ import {
   RELEASE_STATUS_FILTERS,
 } from "./constants";
 import { adminErrorText } from "../errors";
+import { tonePill } from "../clients/clientsStyles";
+import {
+  PUBLISH_STATE_TONE,
+  productDot,
+  productTone,
+  releaseEmailTone,
+  type PublishState,
+} from "../contentStyles";
+
+const STATUS_OPTIONS = RELEASE_STATUS_FILTERS.map((option) => ({
+  ...option,
+  dot:
+    option.value === "publicadas"
+      ? TONE_FILL_CLASS.green
+      : option.value === "borradores"
+        ? TONE_FILL_CLASS.gray
+        : undefined,
+}));
+
+const PRODUCT_OPTIONS = RELEASE_PRODUCT_FILTERS.map((option) => ({
+  ...option,
+  dot: option.value === "todos" ? undefined : productDot(option.value),
+}));
 
 function emailLine(release: AdminRelease): string {
   if (release.emailedAt) return `Correo enviado el ${formatDateShort(release.emailedAt, false)}`;
@@ -58,39 +84,38 @@ export default function AdminReleasesPanel() {
 
   return (
     <div className="flex flex-col gap-4" data-tour="admin-novedades">
-      <div className="rounded-xl border border-orange-200 bg-orange-50 p-3 text-sm text-dash-soft dark:border-orange-900/60 dark:bg-orange-500/10">
-        <p className="font-semibold text-dash-ink">Cómo funciona</p>
-        <p className="mt-1">
-          Escribe lo nuevo de la plataforma con palabras de tus clientes. Guárdalo como borrador
-          mientras lo revisas; al publicarlo aparece en Novedades del panel y, si lo dejas marcado,
-          se manda un correo a las personas de ese producto una sola vez. Editar una novedad ya
-          publicada no vuelve a mandar correo.
-        </p>
+      <div className={cn(surfaceClass, "flex items-start gap-3 p-4 text-sm text-dash-soft sm:p-5")}>
+        <ToneIcon icon={InformationCircleIcon} tone="violet" />
+        <div className="min-w-0">
+          <p className="font-k-display font-semibold tracking-[-0.01em] text-dash-ink">Cómo funciona</p>
+          <p className="mt-1 leading-relaxed">
+            Escribe lo nuevo de la plataforma con palabras de tus clientes. Guárdalo como borrador
+            mientras lo revisas; al publicarlo aparece en Novedades del panel y, si lo dejas marcado,
+            se manda un correo a las personas de ese producto una sola vez. Editar una novedad ya
+            publicada no vuelve a mandar correo.
+          </p>
+        </div>
       </div>
 
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <div className="flex flex-col gap-3">
+        <div className="flex min-w-0 flex-col gap-3">
           <AdminFilterChips
             label="Estado"
-            options={[...RELEASE_STATUS_FILTERS]}
+            options={STATUS_OPTIONS}
             value={status}
             onChange={(value) => setParams({ estado: value === "todas" ? null : value })}
           />
           <AdminFilterChips
             label="Producto"
-            options={[...RELEASE_PRODUCT_FILTERS]}
+            options={PRODUCT_OPTIONS}
             value={product}
             onChange={(value) => setParams({ producto: value === "todos" ? null : value })}
           />
         </div>
-        <button
-          type="button"
-          onClick={() => setEditing("new")}
-          className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-full dash-grad-accent px-4 text-sm font-semibold text-white hover:shadow-dash-accent-lift focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400 cursor-pointer shadow-dash-accent"
-        >
-          <HugeiconsIcon icon={Add01Icon} size={18} />
+        {/* Ink, not orange: the top bar «Nuevo» is the screen's one orange action. */}
+        <AdminButton variant="dark" icon={Add01Icon} onClick={() => setEditing("new")} className="shrink-0">
           Nueva novedad
-        </button>
+        </AdminButton>
       </div>
 
       {error ? (
@@ -103,46 +128,54 @@ export default function AdminReleasesPanel() {
           description="Crea la primera con Nueva novedad."
         />
       ) : (
-        <ul className="flex flex-col gap-2">
-          {releases.map((release) => (
-            <li key={release.id}>
-              <button
-                type="button"
-                onClick={() => setEditing(release)}
-                className={cn(
-                  surfaceClass,
-                  "flex w-full items-start justify-between gap-3 p-4 text-left transition-colors hover:border-orange-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400 dark:hover:border-orange-500 cursor-pointer",
-                )}
-              >
-                <span className="min-w-0">
-                  <span className="flex flex-wrap items-center gap-2">
-                    <span className="rounded-lg bg-dash-surface-2 px-2 py-0.5 font-mono text-xs font-bold text-dash-ink dark:text-orange-300">
-                      v{release.version}
+        <ul className={cn(surfaceClass, "divide-y divide-dash-line overflow-hidden")}>
+          {releases.map((release) => {
+            const state: PublishState = release.isPublished ? "published" : "draft";
+            return (
+              <li key={release.id}>
+                <button
+                  type="button"
+                  onClick={() => setEditing(release)}
+                  className={cn(
+                    "flex w-full cursor-pointer items-start gap-3 px-4 py-4 text-left transition-colors hover:bg-dash-hover sm:items-center sm:gap-4 sm:px-5",
+                    "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#a8561f] dark:focus-visible:outline-[#ffa366]",
+                  )}
+                >
+                  <span
+                    className={cn(
+                      "inline-flex h-7 min-w-[4.5rem] shrink-0 items-center justify-center rounded-[8px] px-2 font-k-mono text-xs font-semibold tabular-nums",
+                      release.isPublished ? TONE_TILE_CLASS.violet : TONE_TILE_CLASS.gray,
+                    )}
+                  >
+                    v{release.version}
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block font-k-display font-semibold tracking-[-0.01em] text-dash-ink">
+                      {release.title?.trim() || `Versión ${release.version}`}
                     </span>
-                    <AdminStatusBadge
-                      label={release.isPublished ? "Publicada" : "Borrador"}
-                      className={
-                        release.isPublished
-                          ? "bg-emerald-500/15 px-2 py-0.5 text-emerald-800 dark:text-emerald-300"
-                          : "bg-dash-surface-2 px-2 py-0.5 text-dash-muted"
-                      }
-                    />
-                    <AdminStatusBadge
-                      label={RELEASE_PRODUCT_LABELS[release.product] ?? release.product}
-                      className="bg-orange-500/10 px-2 py-0.5 text-orange-800 dark:text-orange-300"
-                    />
+                    <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 font-k-mono text-[0.72rem] text-dash-muted">
+                      <span>{formatDateShort(release.releasedAt, false)}</span>
+                      <span aria-hidden>·</span>
+                      <span className="inline-flex items-start gap-1.5">
+                        <span
+                          aria-hidden
+                          className={cn("mt-[0.3rem] size-2 shrink-0 rounded-full", TONE_FILL_CLASS[releaseEmailTone(release)])}
+                        />
+                        {emailLine(release)}
+                      </span>
+                    </span>
+                    <span className="mt-2 flex flex-wrap items-center gap-1.5 sm:hidden">
+                      <ReleasePills release={release} state={state} />
+                    </span>
                   </span>
-                  <span className="mt-1.5 block font-semibold text-dash-ink">
-                    {release.title?.trim() || `Versión ${release.version}`}
+                  <span className="hidden shrink-0 items-center gap-1.5 sm:flex">
+                    <ReleasePills release={release} state={state} />
                   </span>
-                  <span className="mt-0.5 block text-xs text-dash-muted">
-                    {formatDateShort(release.releasedAt, false)} · {emailLine(release)}
-                  </span>
-                </span>
-                <HugeiconsIcon icon={ArrowRight01Icon} size={18} className="mt-1 shrink-0 text-dash-faint" />
-              </button>
-            </li>
-          ))}
+                  <HugeiconsIcon icon={ArrowRight01Icon} size={18} className="mt-1 shrink-0 text-dash-faint sm:mt-0" />
+                </button>
+              </li>
+            );
+          })}
         </ul>
       )}
 
@@ -159,5 +192,21 @@ export default function AdminReleasesPanel() {
         />
       ) : null}
     </div>
+  );
+}
+
+/** Status pill (published green, draft gray) and product pill (Negocios orange tint, Pet blue, both gray). */
+function ReleasePills({ release, state }: { release: AdminRelease; state: PublishState }) {
+  return (
+    <>
+      <AdminStatusBadge
+        label={release.isPublished ? "Publicada" : "Borrador"}
+        className={tonePill(PUBLISH_STATE_TONE[state])}
+      />
+      <AdminStatusBadge
+        label={RELEASE_PRODUCT_LABELS[release.product] ?? release.product}
+        className={tonePill(productTone(release.product))}
+      />
+    </>
   );
 }

@@ -2,9 +2,28 @@
 
 import { useMemo } from "react";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { Alert02Icon, CheckmarkCircle02Icon } from "@hugeicons/core-free-icons";
+import {
+  Activity01Icon,
+  AiMagicIcon,
+  Alert02Icon,
+  ArrowRight01Icon,
+  Calendar03Icon,
+  CheckmarkCircle02Icon,
+  Clock01Icon,
+  Coins01Icon,
+  Download01Icon,
+  Invoice01Icon,
+  MapsSearchIcon,
+  Analytics01Icon,
+  UserGroupIcon,
+  UserMultipleIcon,
+  WhatsappIcon,
+  WorkflowSquare03Icon,
+  ArrowUpRight01Icon,
+} from "@hugeicons/core-free-icons";
 import { PipelineBars } from "kadesh/components/panel/dashboard";
-import { ColumnBars } from "kadesh/components/app-shell";
+import { ColumnBars, ToneIcon } from "kadesh/components/app-shell";
+import { FOCUS_RING_CLASS } from "kadesh/components/profile/sales/clientesStyles";
 import { cn } from "kadesh/utils/cn";
 import { formatDateShort } from "kadesh/utils/format-date";
 import ActivityTimeline from "../../../activity/ActivityTimeline";
@@ -13,9 +32,11 @@ import { CLIENT_SECTIONS, PANEL_SECTION_LABELS } from "../../../constants";
 import {
   AdminErrorState,
   AdminSectionCard,
+  AdminStatStrip,
   AdminStatTile,
   formatCredits,
 } from "../../../ui";
+import { HAIRLINE_LIST_CLASS, LABEL_CLASS } from "../../clientsStyles";
 import type { AdminCompanyInsights, AdminCompanyProfile } from "../../clients-queries";
 import TrendsCard from "./TrendsCard";
 import CompanyHealthCard from "../../../analytics/CompanyHealthCard";
@@ -118,17 +139,17 @@ function RankList({
 }) {
   return (
     <div className="min-w-0">
-      <h4 className="text-xs font-semibold uppercase tracking-wide text-dash-faint">{title}</h4>
+      <h4 className={LABEL_CLASS}>{title}</h4>
       {rows.length === 0 ? (
         <p className="mt-2 text-sm text-dash-faint">{empty}</p>
       ) : (
-        <ol className="mt-2 flex flex-col gap-1.5">
+        <ol className={cn(HAIRLINE_LIST_CLASS, "mt-1.5")}>
           {rows.slice(0, 5).map((row) => (
-            <li key={row.key} className="flex items-center justify-between gap-3 text-sm">
+            <li key={row.key} className="flex items-center justify-between gap-3 py-2 text-sm">
               <span className="min-w-0 truncate text-dash-ink">
                 {labels?.[row.key] ?? row.key}
               </span>
-              <span className="shrink-0 tabular-nums text-dash-muted">
+              <span className="shrink-0 font-k-display font-semibold tabular-nums text-dash-ink">
                 {formatCredits(row.count)}
               </span>
             </li>
@@ -146,22 +167,30 @@ function PanelUsageCard({ insights }: { insights: AdminCompanyInsights }) {
     <AdminSectionCard
       title="Cómo usan el panel"
       description={`Tiempo con el panel abierto y qué abren, últimos ${days} días.`}
+      icon={Clock01Icon}
+      tone="teal"
     >
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-        <AdminStatTile label="Tiempo activo" value={formatMinutes(usage.activeMinutes)} />
+      <AdminStatStrip inset columns="grid-cols-2 lg:grid-cols-4" ariaLabel="Uso del panel">
+        <AdminStatTile bare icon={Clock01Icon} iconTone="teal" label="Tiempo activo" value={formatMinutes(usage.activeMinutes)} />
         <AdminStatTile
+          bare
+          icon={UserMultipleIcon}
+          iconTone="violet"
           label="Personas que entraron"
           value={`${usage.activeUsers} / ${team.length}`}
         />
         <AdminStatTile
+          bare
+          icon={ArrowUpRight01Icon}
+          iconTone="green"
           label="Clics en mejorar plan"
           value={formatCredits(usage.upgradeClicks)}
           tone={usage.upgradeClicks > 0 ? "warning" : "default"}
           hint={usage.upgradeClicks > 0 ? "Oportunidad de venta" : undefined}
         />
-        <AdminStatTile label="Exportaciones" value={formatCredits(usage.exports)} />
-      </div>
-      <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <AdminStatTile bare icon={Download01Icon} iconTone="gray" label="Exportaciones" value={formatCredits(usage.exports)} />
+      </AdminStatStrip>
+      <div className="mt-5 grid grid-cols-1 gap-5 sm:grid-cols-2">
         <RankList
           title="Secciones que más abren"
           rows={usage.topSections}
@@ -215,26 +244,22 @@ export default function CompanySummary({
 
   return (
     <div className="flex flex-col gap-4">
-      <AdminSectionCard title="Alertas">
+      <AdminSectionCard
+        title="Alertas"
+        icon={Alert02Icon}
+        tone={alerts.some((a) => a.tone === "danger") ? "red" : alerts.length ? "amber" : "green"}
+      >
         {alerts.length === 0 ? (
-          <p className="flex items-center gap-2 text-sm text-emerald-700 dark:text-emerald-400">
-            <HugeiconsIcon icon={CheckmarkCircle02Icon} size={18} />
+          <p className="flex items-center gap-2 text-sm font-semibold text-tint-green-fg">
+            <ToneIcon icon={CheckmarkCircle02Icon} tone="green" />
             Todo en orden: plan al corriente y con actividad reciente.
           </p>
         ) : (
-          <ul className="flex flex-col gap-2">
+          <ul className={HAIRLINE_LIST_CLASS}>
             {alerts.map((alert) => (
-              <li
-                key={alert.text}
-                className={cn(
-                  "flex items-start gap-2 rounded-xl px-3 py-2 text-sm",
-                  alert.tone === "danger"
-                    ? "bg-red-500/10 text-red-800 dark:text-red-300"
-                    : "bg-amber-500/10 text-amber-900 dark:text-amber-300",
-                )}
-              >
-                <HugeiconsIcon icon={Alert02Icon} size={16} className="mt-0.5 shrink-0" />
-                {alert.text}
+              <li key={alert.text} className="flex items-center gap-3 py-2.5 text-sm text-dash-ink">
+                <ToneIcon icon={Alert02Icon} tone={alert.tone === "danger" ? "red" : "amber"} />
+                <span className="min-w-0 leading-snug">{alert.text}</span>
               </li>
             ))}
           </ul>
@@ -249,15 +274,23 @@ export default function CompanySummary({
         <AdminSectionCard
           title={`Uso en los últimos ${days} días`}
           description="Toca un número para ver el detalle."
+          icon={Analytics01Icon}
+          tone="blue"
         >
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+          <AdminStatStrip inset columns="grid-cols-2 lg:grid-cols-4" ariaLabel={`Uso en los últimos ${days} días`}>
             <AdminStatTile
+              bare
+              icon={UserGroupIcon}
+              iconTone="blue"
               label="Leads"
               value={insights ? formatCredits(insights.leadsTotal) : "—"}
               hint={insights?.leadsWithoutOwner ? `${insights.leadsWithoutOwner} sin vendedor` : undefined}
               onClick={() => onOpenSection(CLIENT_SECTIONS.CRM)}
             />
             <AdminStatTile
+              bare
+              icon={MapsSearchIcon}
+              iconTone="orange"
               label="Extracciones"
               value={insights ? formatCredits(insights.extraction.runs) : "—"}
               hint={insights ? `${formatCredits(insights.extraction.created)} leads nuevos` : undefined}
@@ -265,17 +298,26 @@ export default function CompanySummary({
               onClick={() => onOpenSection(CLIENT_SECTIONS.USAGE)}
             />
             <AdminStatTile
+              bare
+              icon={Coins01Icon}
+              iconTone="orange"
               label="Créditos gastados"
               value={insights ? formatCredits(creditsSpent) : "—"}
               onClick={() => onOpenSection(CLIENT_SECTIONS.USAGE)}
             />
             <AdminStatTile
+              bare
+              icon={AiMagicIcon}
+              iconTone="violet"
               label="Llamadas a IA"
               value={insights ? formatCredits(insights.ai.calls) : "—"}
               hint={insights?.ai.credits ? `${formatCredits(insights.ai.credits)} créditos` : undefined}
               onClick={() => onOpenSection(CLIENT_SECTIONS.USAGE)}
             />
             <AdminStatTile
+              bare
+              icon={Calendar03Icon}
+              iconTone="blue"
               label="Actividades CRM"
               value={insights ? formatCredits(activities) : "—"}
               hint={
@@ -286,17 +328,26 @@ export default function CompanySummary({
               onClick={() => onOpenSection(CLIENT_SECTIONS.CRM)}
             />
             <AdminStatTile
+              bare
+              icon={Invoice01Icon}
+              iconTone="amber"
               label="Cotizaciones"
               value={insights ? formatCredits(quotations) : "—"}
               onClick={() => onOpenSection(CLIENT_SECTIONS.CRM)}
             />
             <AdminStatTile
+              bare
+              icon={WhatsappIcon}
+              iconTone="green"
               label="WhatsApp enviados"
               value={insights ? formatCredits(insights.whatsapp.outbound) : "—"}
               hint={insights?.whatsapp.inbound ? `${formatCredits(insights.whatsapp.inbound)} recibidos` : undefined}
               onClick={() => onOpenSection(CLIENT_SECTIONS.INTEGRATIONS)}
             />
             <AdminStatTile
+              bare
+              icon={UserMultipleIcon}
+              iconTone="teal"
               label="Equipo activo"
               value={
                 insights
@@ -306,7 +357,7 @@ export default function CompanySummary({
               hint="con actividad en el periodo"
               onClick={() => onOpenSection(CLIENT_SECTIONS.TEAM)}
             />
-          </div>
+          </AdminStatStrip>
         </AdminSectionCard>
       )}
 
@@ -317,31 +368,44 @@ export default function CompanySummary({
       <CompanyVelocityCard companyId={company.id} />
 
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
-        <AdminSectionCard title="Pipeline" description="Leads de esta empresa por etapa.">
-          <PipelineBars bars={pipelineBars} />
+        <AdminSectionCard
+          title="Pipeline"
+          description="Leads de esta empresa por etapa."
+          icon={WorkflowSquare03Icon}
+          tone="blue"
+        >
+          <PipelineBars bars={pipelineBars} variant="tinted" />
         </AdminSectionCard>
         <AdminSectionCard
           title="Créditos gastados por semana"
           description="Últimas 4 semanas · extracción + IA."
+          icon={Coins01Icon}
+          tone="orange"
         >
           <ColumnBars
             points={creditWeeks.map((bar) => ({ key: bar.weekStart, label: bar.label, value: bar.count }))}
             ariaLabel="Créditos gastados por semana"
             unitLabel="créditos"
             heightClass="h-40"
+            flat
+            barClass="bg-tint-orange"
+            peakClass="bg-tint-orange-fg"
           />
         </AdminSectionCard>
       </div>
 
       <AdminSectionCard
         title="Actividad reciente"
+        icon={Activity01Icon}
+        tone="blue"
         action={
           <button
             type="button"
             onClick={() => onOpenSection(CLIENT_SECTIONS.ACTIVITY)}
-            className="text-sm font-semibold text-orange-600 hover:underline dark:text-orange-400 cursor-pointer"
+            className={`inline-flex h-8 shrink-0 cursor-pointer items-center gap-1 rounded-full px-2.5 text-sm font-medium text-dash-soft transition-colors hover:bg-dash-hover hover:text-dash-ink ${FOCUS_RING_CLASS}`}
           >
             Ver toda
+            <HugeiconsIcon icon={ArrowRight01Icon} size={12} />
           </button>
         }
       >

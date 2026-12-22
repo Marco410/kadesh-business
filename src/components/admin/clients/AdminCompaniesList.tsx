@@ -4,10 +4,9 @@ import { useMemo } from "react";
 import { useQuery } from "@apollo/client";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { ArrowRight01Icon } from "@hugeicons/core-free-icons";
-import {
-  SUBSCRIPTION_STATUS_CLASSES,
-  SUBSCRIPTION_STATUS_OPTIONS,
-} from "kadesh/constants/constans";
+import { SUBSCRIPTION_STATUS_OPTIONS } from "kadesh/constants/constans";
+import { DashAvatar, TONE_FILL_CLASS } from "kadesh/components/app-shell";
+import { cn } from "kadesh/utils/cn";
 import { formatDate, formatDateShort } from "kadesh/utils/format-date";
 import { useUser } from "kadesh/utils/UserContext";
 import {
@@ -35,6 +34,19 @@ import {
   surfaceClass,
 } from "../ui";
 import {
+  CLICK_ROW_CLASS,
+  TD_BASE_CLASS,
+  TH_CLASS,
+} from "../analytics/analyticsStyles";
+import {
+  MONO_META_CLASS,
+  NAME_BUTTON_CLASS,
+  NEUTRAL_PILL_CLASS,
+  PHONE_CARD_CLASS,
+  subscriptionStatusTone,
+  tonePill,
+} from "./clientsStyles";
+import {
   ADMIN_COMPANIES_LIST_QUERY,
   type AdminCompaniesListResponse,
   type AdminCompanyListItem,
@@ -43,19 +55,23 @@ import { lastAccessAt } from "./company/format";
 import { HealthBadge, HealthSignals } from "../analytics/HealthBadge";
 import { adminErrorText } from "../errors";
 
+/** Stripe statuses that have no filter option, so they never showed in Spanish. */
+const EXTRA_STATUS_LABELS: Record<string, string> = {
+  incomplete: "Pago incompleto",
+  incomplete_expired: "Pago expirado",
+  paused: "Pausada",
+};
+
 export function subscriptionStatusLabel(status: string | null | undefined) {
   if (!status) return "Sin plan";
-  return SUBSCRIPTION_STATUS_OPTIONS.find((o) => o.value === status)?.label ?? status;
+  return SUBSCRIPTION_STATUS_OPTIONS.find((o) => o.value === status)?.label ?? EXTRA_STATUS_LABELS[status] ?? status;
 }
 
 export function SubscriptionStatusBadge({ status }: { status: string | null | undefined }) {
   return (
     <AdminStatusBadge
       label={subscriptionStatusLabel(status)}
-      className={
-        (status && SUBSCRIPTION_STATUS_CLASSES[status]) ??
-        "bg-dash-surface-3 text-dash-muted"
-      }
+      className={tonePill(subscriptionStatusTone(status))}
     />
   );
 }
@@ -83,7 +99,7 @@ function CreditsCell({ company }: { company: AdminCompanyListItem }) {
   return (
     <div className="min-w-[9rem]">
       <p className="text-sm tabular-nums text-dash-ink">
-        {formatCredits(company.creditsRemaining)}
+        <span className="font-k-display font-semibold">{formatCredits(company.creditsRemaining)}</span>
         <span className="text-dash-faint"> disp. de {formatCredits(total)}</span>
       </p>
       <div className="mt-1.5">
@@ -134,7 +150,13 @@ export default function AdminCompaniesList() {
       const count = counts.get(option.value);
       return {
         value: option.value,
-        label: count ? `${option.label} · ${count}` : option.label,
+        label: option.label,
+        count: count || null,
+        // Color layer: the dot repeats the tint of the status pill ("Todas" has none).
+        dot:
+          option.value === "all"
+            ? undefined
+            : TONE_FILL_CLASS[option.value === "none" ? "gray" : subscriptionStatusTone(option.value)],
       };
     });
   }, [data?.adminCompanies.statusCounts]);
@@ -192,49 +214,50 @@ export default function AdminCompaniesList() {
         />
       ) : (
         <>
-          <ul className="flex flex-col gap-3 md:hidden">
+          <ul className="flex flex-col gap-2.5 md:hidden">
             {rows.map((company) => (
               <li key={company.id}>
                 <button
                   type="button"
                   onClick={() => openCompany(company.id)}
-                  className={`${surfaceClass} w-full p-4 text-left cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400`}
+                  className={PHONE_CARD_CLASS}
                 >
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="min-w-0">
-                      <p className="font-semibold text-dash-ink">
+                  <div className="flex items-start gap-3">
+                    <DashAvatar name={company.name} tone="person" toneKey={company.id} />
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate font-k-display font-semibold tracking-[-0.01em] text-dash-ink">
                         {company.name}
-                        {company.suspendedAt ? (
-                          <span className="ml-1.5 text-xs font-semibold text-red-600 dark:text-red-400">
-                            · Suspendida
-                          </span>
-                        ) : null}
                       </p>
-                      <p className="mt-0.5 truncate text-xs text-dash-muted">
+                      <p className={cn(MONO_META_CLASS, "mt-0.5 truncate")}>
                         {company.owner
                           ? formatPersonName(company.owner.name, company.owner.lastName)
                           : "Sin equipo"}
                         {company.owner?.email ? ` · ${company.owner.email}` : ""}
                       </p>
                     </div>
-                    <div className="flex shrink-0 flex-col items-end gap-1">
-                      <SubscriptionStatusBadge status={company.subscriptionStatus} />
-                      {company.health ? (
-                        <HealthBadge score={company.health.score} label={company.health.label} showLabel />
-                      ) : null}
-                    </div>
+                    {company.health ? (
+                      <span className="shrink-0">
+                        <HealthBadge score={company.health.score} label={company.health.label} />
+                      </span>
+                    ) : null}
                   </div>
-                  {company.health?.flags.length ? (
-                    <div className="mt-2">
+                  <div className="mt-3 flex flex-wrap items-center gap-1.5">
+                    <AdminStatusBadge label={company.planName ?? "Sin plan"} className={NEUTRAL_PILL_CLASS} />
+                    {company.subscriptionStatus ? (
+                      <SubscriptionStatusBadge status={company.subscriptionStatus} />
+                    ) : null}
+                    {company.suspendedAt ? (
+                      <AdminStatusBadge label="Suspendida" tone="danger" />
+                    ) : null}
+                    {company.health?.flags.length ? (
                       <HealthSignals flags={company.health.flags} compact />
-                    </div>
-                  ) : null}
+                    ) : null}
+                  </div>
                   <div className="mt-3">
                     <CreditsCell company={company} />
                   </div>
                   <p className="mt-3 text-xs text-dash-muted">
-                    {company.planName ?? "Sin plan"} · {company.usersCount} en el equipo ·{" "}
-                    {formatCredits(company.leadsCount)} leads
+                    {company.usersCount} en el equipo · {formatCredits(company.leadsCount)} leads
                   </p>
                   <p className="mt-1 text-xs text-dash-faint">
                     {formatLastAccess(company, "Nadie ha entrado", "Último acceso: ")}
@@ -245,72 +268,73 @@ export default function AdminCompaniesList() {
             ))}
           </ul>
 
-          <div className={`${surfaceClass} relative hidden overflow-x-auto md:block`}>
+          <div className={cn(surfaceClass, "relative hidden overflow-x-auto md:block")}>
             <table className="w-full min-w-[1020px] text-left text-sm">
-              <thead className="border-b border-dash-line text-dash-muted text-[12px] font-semibold uppercase tracking-[0.04em] bg-dash-surface-2/60">
+              <thead>
                 <tr>
-                  <th className="px-4 py-3">Empresa</th>
-                  <th className="px-4 py-3">Plan</th>
-                  <th className="px-4 py-3">Salud</th>
-                  <th className="px-4 py-3">Créditos del mes</th>
-                  <th className="px-4 py-3">Equipo</th>
-                  <th className="px-4 py-3">Leads</th>
-                  <th className="px-4 py-3">Último acceso</th>
-                  <th className="w-10 px-2 py-3">
+                  <th className={TH_CLASS}>Empresa</th>
+                  <th className={TH_CLASS}>Plan</th>
+                  <th className={TH_CLASS}>Salud</th>
+                  <th className={TH_CLASS}>Créditos del mes</th>
+                  <th className={cn(TH_CLASS, "text-right")}>Equipo</th>
+                  <th className={cn(TH_CLASS, "text-right")}>Leads</th>
+                  <th className={TH_CLASS}>Último acceso</th>
+                  <th className={cn(TH_CLASS, "w-10")}>
                     <span className="sr-only">Abrir</span>
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-dash-line">
+              <tbody>
                 {rows.map((company) => (
                   <tr
                     key={company.id}
                     onClick={() => openCompany(company.id)}
-                    className="cursor-pointer hover:bg-black/[0.03] dark:hover:bg-white/5"
+                    className={cn("group", CLICK_ROW_CLASS)}
                   >
-                    <td className="px-4 py-3 align-top">
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          openCompany(company.id);
-                        }}
-                        className="text-left font-semibold text-dash-ink hover:text-orange-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400 rounded dark:hover:text-orange-400 cursor-pointer"
-                      >
-                        {company.name}
-                      </button>
-                      {company.isTest ? (
-                        <AdminStatusBadge
-                          label="Prueba interna"
-                          className="ml-2 bg-dash-surface-2 px-2 py-0.5 text-dash-muted"
-                        />
-                      ) : null}
-                      {company.suspendedAt ? (
-                        <AdminStatusBadge
-                          label="Suspendida"
-                          className="ml-2 bg-red-500/15 px-2 py-0.5 text-red-700 dark:text-red-300"
-                        />
-                      ) : null}
-                      <p className="mt-0.5 text-xs text-dash-faint">
-                        Alta {formatDateShort(company.createdAt, false)}
-                        {company.owner?.email ? ` · ${company.owner.email}` : ""}
-                      </p>
-                      {managerHint(company) ? (
-                        <p className="mt-0.5 text-xs text-dash-faint">{managerHint(company)}</p>
-                      ) : null}
+                    <td className={cn(TD_BASE_CLASS, "px-3 py-3 align-top")}>
+                      <div className="flex items-start gap-3">
+                        <DashAvatar name={company.name} tone="person" toneKey={company.id} />
+                        <div className="min-w-0">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                openCompany(company.id);
+                              }}
+                              className={NAME_BUTTON_CLASS}
+                            >
+                              {company.name}
+                            </button>
+                            {company.isTest ? (
+                              <AdminStatusBadge label="Prueba interna" className={NEUTRAL_PILL_CLASS} />
+                            ) : null}
+                            {company.suspendedAt ? (
+                              <AdminStatusBadge label="Suspendida" tone="danger" />
+                            ) : null}
+                          </div>
+                          <p className={cn(MONO_META_CLASS, "mt-0.5")}>
+                            Alta {formatDateShort(company.createdAt, false)}
+                            {company.owner?.email ? ` · ${company.owner.email}` : ""}
+                          </p>
+                          {managerHint(company) ? (
+                            <p className="mt-0.5 text-xs text-dash-faint">{managerHint(company)}</p>
+                          ) : null}
+                        </div>
+                      </div>
                     </td>
-                    <td className="px-4 py-3 align-top">
-                      <p className="text-dash-ink">
-                        {company.planName ?? "—"}
-                      </p>
-                      <div className="mt-1">
-                        <SubscriptionStatusBadge status={company.subscriptionStatus} />
+                    <td className={cn(TD_BASE_CLASS, "px-3 py-3 align-top")}>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <AdminStatusBadge label={company.planName ?? "Sin plan"} className={NEUTRAL_PILL_CLASS} />
+                        {company.subscriptionStatus ? (
+                          <SubscriptionStatusBadge status={company.subscriptionStatus} />
+                        ) : null}
                       </div>
                       {periodHint(company) ? (
-                        <p className="mt-1 text-xs text-dash-faint">{periodHint(company)}</p>
+                        <p className="mt-1.5 text-xs text-dash-faint">{periodHint(company)}</p>
                       ) : null}
                     </td>
-                    <td className="px-4 py-3 align-top">
+                    <td className={cn(TD_BASE_CLASS, "px-3 py-3 align-top")}>
                       {company.health ? (
                         <>
                           <HealthBadge score={company.health.score} label={company.health.label} />
@@ -324,19 +348,19 @@ export default function AdminCompaniesList() {
                         <span className="text-xs text-dash-faint">—</span>
                       )}
                     </td>
-                    <td className="px-4 py-3 align-top">
+                    <td className={cn(TD_BASE_CLASS, "px-3 py-3 align-top")}>
                       <CreditsCell company={company} />
                     </td>
-                    <td className="px-4 py-3 align-top tabular-nums text-dash-ink">
+                    <td className={cn(TD_BASE_CLASS, "px-3 py-3 text-right align-top font-k-display font-semibold tabular-nums text-dash-ink")}>
                       {company.usersCount}
                     </td>
-                    <td className="px-4 py-3 align-top tabular-nums text-dash-ink">
+                    <td className={cn(TD_BASE_CLASS, "px-3 py-3 text-right align-top font-k-display font-semibold tabular-nums text-dash-ink")}>
                       {formatCredits(company.leadsCount)}
                     </td>
-                    <td className="px-4 py-3 align-top text-dash-muted">
+                    <td className={cn(TD_BASE_CLASS, "px-3 py-3 align-top text-[13px] text-dash-muted")}>
                       {formatLastAccess(company, "Nunca")}
                     </td>
-                    <td className="px-2 py-3 align-top text-dash-faint">
+                    <td className={cn(TD_BASE_CLASS, "px-2 py-3 align-top text-dash-faint transition-colors group-hover:text-dash-ink")}>
                       <HugeiconsIcon icon={ArrowRight01Icon} size={18} />
                     </td>
                   </tr>

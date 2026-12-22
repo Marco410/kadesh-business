@@ -45,7 +45,7 @@ export type SeriesSegmentStyle = {
 
 /**
  * Barras por periodo, apiladas por segmento cuando hay desglose. Usa `ColumnBars` del shell:
- * barras tipo píldora, la del pico en naranja con su cifra y la del periodo en curso rayada.
+ * barras tipo píldora en el tono de la tarjeta, la del pico sólida con su cifra y la del periodo en curso rayada.
  */
 export default function StackedSeriesBars({
   points,
@@ -54,6 +54,8 @@ export default function StackedSeriesBars({
   unitLabel,
   ariaLabel,
   segments,
+  barClass,
+  peakClass,
 }: {
   points: AdminPetSeriesPoint[];
   granularity: PetGranularity;
@@ -62,6 +64,9 @@ export default function StackedSeriesBars({
   unitLabel: string;
   ariaLabel: string;
   segments?: SeriesSegmentStyle | null;
+  /** Color layer: fill of the regular bars and of the peak (flat `ColumnBars`). */
+  barClass?: string;
+  peakClass?: string;
 }) {
   if (points.length === 0) return null;
   const rank = (key: string) => {
@@ -102,16 +107,25 @@ export default function StackedSeriesBars({
     .filter((item) => item.count > 0)
     .sort((a, b) => rank(a.key) - rank(b.key));
 
+  // `relative overflow-x-clip` contains the chart's sr-only data table, which is wider than a
+  // phone and otherwise widens the page.
   return (
-    <div>
-      <ColumnBars points={columns} ariaLabel={ariaLabel} unitLabel={unitLabel} />
+    <div className="relative overflow-x-clip">
+      <ColumnBars
+        points={columns}
+        ariaLabel={ariaLabel}
+        unitLabel={unitLabel}
+        flat
+        barClass={barClass}
+        peakClass={peakClass}
+      />
       {legend.length > 0 ? (
         <ul className="mt-4 flex flex-wrap gap-x-4 gap-y-1.5" aria-label="Leyenda">
           {legend.map((item) => (
             <li key={item.key} className="flex items-center gap-1.5 text-[13px] text-dash-muted">
               <span className={cn("size-2.5 shrink-0 rounded-full", segments?.barClass(item.key))} aria-hidden />
               {segments?.label(item.key) ?? item.key}
-              <span className="font-semibold tabular-nums text-dash-ink">{item.count.toLocaleString("es-MX")}</span>
+              <span className="font-k-display font-semibold tabular-nums text-dash-ink">{item.count.toLocaleString("es-MX")}</span>
             </li>
           ))}
         </ul>

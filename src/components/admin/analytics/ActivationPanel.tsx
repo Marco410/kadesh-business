@@ -1,6 +1,8 @@
 "use client";
 
 import { useQuery } from "@apollo/client";
+import { Calendar03Icon, Rocket01Icon } from "@hugeicons/core-free-icons";
+import { TONE_FILL_CLASS, type AppTone } from "kadesh/components/app-shell";
 import { cn } from "kadesh/utils/cn";
 import { ANALYTICS_DAY_OPTIONS, parseAnalyticsDays } from "../constants";
 import { useAdminNavigation } from "../hooks/useAdminNavigation";
@@ -19,6 +21,20 @@ import {
   type AdminActivationFunnelResponse,
 } from "./analytics-queries";
 import { adminErrorText } from "../errors";
+import { ROW_CLASS, TABLE_WRAP_CLASS, TD_CLASS, TH_CLASS } from "./analyticsStyles";
+
+/**
+ * Color layer: each step in the tone of its subject (keys from the back's `adminActivationFunnel`).
+ * Quotation goes violet, not amber: amber-fg and orange-fg bars side by side read as one color.
+ */
+const STEP_TONE: Record<string, AppTone> = {
+  signup: "teal",
+  profile: "gray",
+  extraction: "orange",
+  contact: "blue",
+  quotation: "violet",
+  paid: "green",
+};
 
 function formatDays(days: number | null) {
   if (days == null) return null;
@@ -70,6 +86,8 @@ export default function ActivationPanel() {
           <AdminSectionCard
             title="Pasos de activación"
             help={HELP.activation}
+            icon={Rocket01Icon}
+            tone="teal"
             description={`${funnel.cohortSize} empresa${funnel.cohortSize === 1 ? "" : "s"} registrada${funnel.cohortSize === 1 ? "" : "s"}.`}
           >
             <ol className="flex flex-col gap-3">
@@ -78,17 +96,14 @@ export default function ActivationPanel() {
                   <div className="mb-1 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
                     <span className="text-sm font-medium text-dash-ink">{step.label}</span>
                     <span className="text-sm tabular-nums text-dash-muted">
-                      <strong className="text-dash-ink">{Math.round(step.pct)}%</strong> ·{" "}
+                      <strong className="font-k-display text-dash-ink">{Math.round(step.pct)}%</strong> ·{" "}
                       {step.companies}
                       {step.key !== "signup" && formatDays(step.medianDays) ? ` · ${formatDays(step.medianDays)}` : ""}
                     </span>
                   </div>
                   <div className="h-2.5 overflow-hidden rounded-full bg-dash-surface-2">
                     <div
-                      className={cn(
-                        "h-full rounded-full",
-                        step.key === "paid" ? "bg-emerald-500" : "bg-orange-500",
-                      )}
+                      className={cn("h-full rounded-full", TONE_FILL_CLASS[STEP_TONE[step.key] ?? "teal"])}
                       style={{ width: `${Math.max(step.pct, step.companies > 0 ? 2 : 0)}%` }}
                     />
                   </div>
@@ -105,30 +120,32 @@ export default function ActivationPanel() {
             title="Por mes de registro"
             description="Cuántas de cada mes llegaron a cada paso."
             help={HELP.activationByMonth}
+            icon={Calendar03Icon}
+            tone="teal"
           >
-            <div className="relative -mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
+            <div className={TABLE_WRAP_CLASS}>
               <table className="w-full min-w-[560px] text-left text-sm">
-                <thead className="text-dash-muted text-[12px] font-semibold uppercase tracking-[0.04em] bg-dash-surface-2/60">
+                <thead>
                   <tr>
-                    <th className="py-2 pr-3 font-medium">Mes</th>
-                    <th className="py-2 pr-3 font-medium">Registradas</th>
-                    <th className="py-2 pr-3 font-medium">Extracción</th>
-                    <th className="py-2 pr-3 font-medium">Contacto</th>
-                    <th className="py-2 pr-3 font-medium">Cotización</th>
-                    <th className="py-2 font-medium">Pagó</th>
+                    <th className={TH_CLASS}>Mes</th>
+                    <th className={TH_CLASS}>Registradas</th>
+                    <th className={TH_CLASS}>Extracción</th>
+                    <th className={TH_CLASS}>Contacto</th>
+                    <th className={TH_CLASS}>Cotización</th>
+                    <th className={TH_CLASS}>Pagó</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-dash-line">
+                <tbody>
                   {funnel.byMonth.map((row) => {
                     const [year, month] = row.month.split("-").map(Number);
                     return (
-                      <tr key={row.month}>
-                        <td className="whitespace-nowrap py-2 pr-3 capitalize text-dash-ink">
+                      <tr key={row.month} className={ROW_CLASS}>
+                        <td className={cn(TD_CLASS, "whitespace-nowrap capitalize text-dash-ink")}>
                           {monthLabel(year, month)}
                         </td>
-                        <td className="py-2 pr-3 tabular-nums text-dash-ink">{row.companies}</td>
+                        <td className={cn(TD_CLASS, "tabular-nums text-dash-ink")}>{row.companies}</td>
                         {[row.extraction, row.contact, row.quotation, row.paid].map((value, index) => (
-                          <td key={index} className="whitespace-nowrap py-2 pr-3 tabular-nums text-dash-muted">
+                          <td key={index} className={cn(TD_CLASS, "whitespace-nowrap tabular-nums text-dash-muted")}>
                             <span className="text-dash-ink">{pct(value, row.companies)}</span>{" "}
                             <span className="text-xs">({value})</span>
                           </td>

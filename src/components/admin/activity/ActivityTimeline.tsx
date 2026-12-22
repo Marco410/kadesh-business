@@ -2,22 +2,9 @@
 
 import { useState, type ReactNode } from "react";
 import { HugeiconsIcon } from "@hugeicons/react";
-import {
-  AiMagicIcon,
-  Alert02Icon,
-  Bone01Icon,
-  Calendar03Icon,
-  Coins01Icon,
-  CreditCardIcon,
-  CursorPointer01Icon,
-  Login01Icon,
-  MapsLocation01Icon,
-  SecurityBlockIcon,
-  Shield01Icon,
-  UserMultipleIcon,
-  UserSettings01Icon,
-  WhatsappIcon,
-} from "@hugeicons/core-free-icons";
+import { Alert02Icon } from "@hugeicons/core-free-icons";
+import { TONE_TILE_CLASS } from "kadesh/components/app-shell";
+import { FOCUS_RING_CLASS, META_CLASS } from "kadesh/components/profile/sales/clientesStyles";
 import { cn } from "kadesh/utils/cn";
 import { formatDateShort } from "kadesh/utils/format-date";
 import { ACTIVITY_TYPE_LABELS, AI_FEATURE_LABELS, PANEL_SECTION_LABELS, pageLabel } from "../constants";
@@ -25,47 +12,16 @@ import {
   AdminEmptyState,
   AdminErrorState,
   AdminLoadMore,
-  AdminStatusBadge,
   formatCredits,
   formatPersonName,
   surfaceClass,
 } from "../ui";
 import type { AdminActivityItem } from "./activity-queries";
 import { ContextDetails, ContextLine, hasContext } from "./ActivityContext";
+import { CODE_BLOCK_CLASS, activityTypeStyle, toneChip } from "./activityStyles";
 
-type IconType = typeof Login01Icon;
-
-const TYPE_STYLE: Record<string, { icon: IconType; tone: string }> = {
-  auth: { icon: Login01Icon, tone: "bg-sky-500/15 text-sky-700 dark:text-sky-300" },
-  extraction: {
-    icon: MapsLocation01Icon,
-    tone: "bg-orange-500/15 text-orange-700 dark:text-orange-300",
-  },
-  crm: {
-    icon: UserMultipleIcon,
-    tone: "bg-indigo-500/15 text-indigo-700 dark:text-indigo-300",
-  },
-  ai: { icon: AiMagicIcon, tone: "bg-violet-500/15 text-violet-700 dark:text-violet-300" },
-  credits: { icon: Coins01Icon, tone: "bg-amber-500/15 text-amber-700 dark:text-amber-300" },
-  billing: {
-    icon: CreditCardIcon,
-    tone: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300",
-  },
-  whatsapp: {
-    icon: WhatsappIcon,
-    tone: "bg-green-500/15 text-green-700 dark:text-green-300",
-  },
-  calendar: { icon: Calendar03Icon, tone: "bg-blue-500/15 text-blue-700 dark:text-blue-300" },
-  admin: { icon: Shield01Icon, tone: "bg-dash-surface-2 text-dash-soft" },
-  team: { icon: UserSettings01Icon, tone: "bg-teal-500/15 text-teal-700 dark:text-teal-300" },
-  product: {
-    icon: CursorPointer01Icon,
-    tone: "bg-slate-500/15 text-slate-700 dark:text-slate-300",
-  },
-  errors: { icon: Alert02Icon, tone: "bg-red-500/15 text-red-700 dark:text-red-300" },
-  pet: { icon: Bone01Icon, tone: "bg-orange-500/15 text-orange-700 dark:text-orange-300" },
-  security: { icon: SecurityBlockIcon, tone: "bg-rose-500/15 text-rose-700 dark:text-rose-300" },
-};
+/** Person or company name inside the meta line: ink, underline on hover (no orange). */
+const META_LINK_CLASS = `cursor-pointer rounded-sm font-medium text-dash-soft underline-offset-2 hover:text-dash-ink hover:underline ${FOCUS_RING_CLASS}`;
 
 /** Etiquetas de `meta` que vale la pena mostrar al expandir un evento. */
 const META_LABELS: Record<string, string> = {
@@ -278,45 +234,44 @@ function TimelineRow({
   onFilterIp?: (ip: string) => void;
 }) {
   const [open, setOpen] = useState(false);
-  const style = TYPE_STYLE[item.type] ?? TYPE_STYLE.admin;
+  const style = activityTypeStyle(item.type);
   const rows = metaRows(item.meta);
+  const stackRow = rows.find((row) => row.key === "stack");
+  const plainRows = rows.filter((row) => row.key !== "stack");
   const expandable = rows.length > 0 || hasContext(item);
   const time = new Date(item.occurredAt);
 
   return (
     <li className="flex gap-3 py-3">
+      {/* Color layer: 32px tile in the family's tint; a failed event is red with the alert icon. */}
       <span
         className={cn(
-          "mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full",
-          item.success ? style.tone : "bg-red-500/15 text-red-700 dark:text-red-300",
+          "mt-0.5 grid size-8 shrink-0 place-items-center rounded-[10px]",
+          TONE_TILE_CLASS[item.success ? style.tone : "red"],
         )}
         aria-hidden
       >
-        <HugeiconsIcon icon={item.success ? style.icon : Alert02Icon} size={18} />
+        <HugeiconsIcon icon={item.success ? style.icon : Alert02Icon} size={16} strokeWidth={1.8} />
       </span>
       <div className="min-w-0 flex-1">
-        <div className="flex flex-col gap-0.5 sm:flex-row sm:items-start sm:justify-between sm:gap-3">
+        <div className="flex items-start justify-between gap-3">
           <button
             type="button"
             onClick={() => expandable && setOpen((v) => !v)}
             aria-expanded={expandable ? open : undefined}
             className={cn(
-              "min-w-0 text-left text-sm font-medium text-dash-ink",
-              expandable && "cursor-pointer hover:text-orange-600 dark:hover:text-orange-400",
+              "min-w-0 rounded-sm text-left text-sm font-medium leading-snug text-dash-ink",
+              FOCUS_RING_CLASS,
+              expandable && "cursor-pointer underline-offset-2 hover:underline",
             )}
           >
             {itemTitle(item)}
-            {!item.success ? (
-              <AdminStatusBadge
-                label="Error"
-                className="ml-2 bg-red-500/15 px-2 py-0.5 text-red-700 dark:text-red-300"
-              />
-            ) : null}
+            {!item.success ? <span className={cn(toneChip("red"), "ml-2 align-[1px]")}>Error</span> : null}
           </button>
           <time
             dateTime={item.occurredAt}
             title={formatDateShort(item.occurredAt, true)}
-            className="shrink-0 text-xs text-dash-faint"
+            className="shrink-0 pt-0.5 font-k-mono text-[0.7rem] tabular-nums text-dash-faint"
           >
             {time.toLocaleTimeString("es-MX", { hour: "2-digit", minute: "2-digit" })}
           </time>
@@ -324,7 +279,7 @@ function TimelineRow({
         {item.detail ? (
           <p
             className={cn(
-              "mt-0.5 text-xs text-dash-muted",
+              "mt-0.5 break-words text-xs text-dash-muted",
               !open && "line-clamp-2",
             )}
           >
@@ -340,12 +295,12 @@ function TimelineRow({
                 <button
                   type="button"
                   onClick={() => onOpenPerson(item.actor!.id, item.company?.id ?? null)}
-                  className="cursor-pointer font-medium text-dash-muted hover:text-orange-600 dark:hover:text-orange-400"
+                  className={META_LINK_CLASS}
                 >
                   {formatPersonName(item.actor.name, item.actor.lastName)}
                 </button>
               ) : (
-                <span className="font-medium text-dash-muted">
+                <span className="font-medium text-dash-soft">
                   {formatPersonName(item.actor.name, item.actor.lastName)}
                 </span>
               )}
@@ -358,7 +313,7 @@ function TimelineRow({
                 <button
                   type="button"
                   onClick={() => onOpenCompany(item.company!.id)}
-                  className="cursor-pointer font-medium text-dash-muted hover:text-orange-600 dark:hover:text-orange-400"
+                  className={META_LINK_CLASS}
                 >
                   {item.company.name}
                 </button>
@@ -370,16 +325,25 @@ function TimelineRow({
         </p>
         <ContextLine item={item} />
         {open && rows.length ? (
-          <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1 rounded-xl bg-dash-surface-2 p-3 text-xs sm:grid-cols-3">
-            {rows.map((row) => (
-              <div key={row.key} className="min-w-0">
-                <dt className="text-dash-faint">{row.label}</dt>
-                <dd className={cn("break-words text-dash-ink", row.key === "stack" && "whitespace-pre-wrap font-mono text-[11px]")}>
-                  {row.value}
-                </dd>
+          <div className="mt-2 rounded-[12px] border border-dash-line p-3 text-xs">
+            {plainRows.length ? (
+              <dl className="grid grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-3">
+                {plainRows.map((row) => (
+                  <div key={row.key} className="min-w-0">
+                    <dt className={META_CLASS}>{row.label}</dt>
+                    <dd className="mt-0.5 break-words text-dash-ink">{row.value}</dd>
+                  </div>
+                ))}
+              </dl>
+            ) : null}
+            {stackRow ? (
+              <div className={cn("min-w-0", plainRows.length ? "mt-3" : null)}>
+                <p className={cn(META_CLASS, "mb-1")}>{stackRow.label}</p>
+                {/* Stack trace: mono on surface-2, scrolls inside its own box (never the page). */}
+                <pre className={CODE_BLOCK_CLASS}>{stackRow.value}</pre>
               </div>
-            ))}
-          </dl>
+            ) : null}
+          </div>
         ) : null}
         {open ? <ContextDetails item={item} onFilterIp={onFilterIp} /> : null}
       </div>
@@ -432,7 +396,7 @@ export default function ActivityTimeline({
       <div className={cn(surfaceClass, "space-y-3 p-4")} aria-hidden>
         {Array.from({ length: 6 }).map((_, i) => (
           <div key={i} className="flex gap-3">
-            <div className="h-9 w-9 rounded-full dash-shimmer" />
+            <div className="size-8 rounded-[10px] dash-shimmer" />
             <div className="flex-1 space-y-2 py-1">
               <div className="h-3 w-2/3 rounded dash-shimmer" />
               <div className="h-3 w-1/3 rounded dash-shimmer" />
@@ -465,9 +429,10 @@ export default function ActivityTimeline({
           <section key={group.label} className="py-1">
             <h4
               className={cn(
-                "pt-2 pb-1 text-xs font-semibold uppercase tracking-wide text-dash-faint",
+                META_CLASS,
+                "border-b border-dash-line pb-2 pt-3",
                 !bare &&
-                  "sticky top-[3.85rem] z-[1] -mx-4 bg-dash-surface/95 px-4 backdrop-blur sm:-mx-5 sm:px-5 lg:top-[4.75rem]",
+                  "sticky top-[3.85rem] z-[1] -mx-4 bg-dash-surface px-4 sm:-mx-5 sm:px-5 lg:top-[4.75rem]",
               )}
             >
               {group.label}

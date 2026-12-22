@@ -3,6 +3,9 @@
 import { useState, type FormEvent } from "react";
 import { useMutation, useQuery } from "@apollo/client";
 import { sileo } from "sileo";
+import { Tag01Icon } from "@hugeicons/core-free-icons";
+import { ToneIcon } from "kadesh/components/app-shell";
+import { cn } from "kadesh/utils/cn";
 import { adminErrorText } from "./errors";
 import {
   ADMIN_BLOG_LIST_TAKE,
@@ -11,14 +14,13 @@ import {
   type AdminBlogTagsResponse,
 } from "./blog-queries";
 import {
+  AdminButton,
   AdminEmptyState,
   AdminErrorState,
   AdminLoadingRows,
+  adminInputClass,
   surfaceClass,
 } from "./ui";
-
-const fieldClass =
-  "h-11 w-full rounded-xl border border-dash-line bg-dash-surface px-3 text-sm text-dash-ink placeholder:text-dash-faint focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400";
 
 export default function AdminBlogTagsPanel() {
   const [name, setName] = useState("");
@@ -68,13 +70,14 @@ export default function AdminBlogTagsPanel() {
     <div className="flex flex-col gap-4">
       <form
         onSubmit={handleSubmit}
-        className={`${surfaceClass} p-4 sm:p-5 flex flex-col gap-4`}
+        className={cn(surfaceClass, "flex flex-col gap-4 p-5 sm:p-6")}
       >
         <div>
-          <h2 className="text-lg font-bold text-dash-ink">
+          <h2 className="flex items-center gap-2 font-k-display text-lg font-bold tracking-[-0.02em] text-dash-ink">
+            <ToneIcon icon={Tag01Icon} tone="orange" size="card" />
             Nueva etiqueta
           </h2>
-          <p className="text-sm text-dash-muted mt-1">
+          <p className="mt-1.5 text-sm text-dash-muted">
             Sirven para los dos blogs. Un artículo puede llevar varias.
           </p>
         </div>
@@ -84,17 +87,14 @@ export default function AdminBlogTagsPanel() {
             <input
               value={name}
               onChange={(event) => setName(event.target.value)}
-              className={fieldClass}
+              className={adminInputClass}
               placeholder="WhatsApp, primer contacto, veterinarias..."
             />
           </label>
-          <button
-            type="submit"
-            disabled={saving}
-            className="h-11 rounded-full dash-grad-accent hover:shadow-dash-accent-lift text-white px-5 text-sm font-semibold disabled:opacity-60 cursor-pointer disabled:cursor-not-allowed shadow-dash-accent"
-          >
+          {/* Ink, not orange: the top bar «Nuevo» is the screen's one orange action. */}
+          <AdminButton type="submit" variant="dark" disabled={saving} className="shrink-0">
             {saving ? "Guardando..." : "Agregar etiqueta"}
-          </button>
+          </AdminButton>
         </div>
       </form>
 
@@ -108,21 +108,31 @@ export default function AdminBlogTagsPanel() {
           description="Agrega la primera para poder marcar artículos."
         />
       ) : (
-        <ul className={`${surfaceClass} divide-y divide-dash-line`}>
+        <div className={cn(surfaceClass, "overflow-hidden")}>
+        <ul className="-mb-px -mr-px grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3">
           {tags.map((tag) => (
             <li
               key={tag.id}
-              className="flex items-center justify-between gap-3 px-4 py-3 min-h-14"
+              className="flex min-h-14 items-center justify-between gap-3 border-b border-r border-dash-line px-4 py-3"
             >
-              <p className="font-semibold text-dash-ink truncate">
-                {tag.name}
+              <p className="flex min-w-0 items-center gap-2 truncate font-k-display font-semibold tracking-[-0.01em] text-dash-ink">
+                <span className="font-k-mono text-dash-faint" aria-hidden>
+                  #
+                </span>
+                <span className="truncate">{tag.name}</span>
               </p>
-              <p className="shrink-0 text-xs text-dash-muted">
+              <p
+                className={cn(
+                  "shrink-0 font-k-mono text-[0.72rem]",
+                  (tag.postsCount ?? 0) > 0 ? "text-dash-muted" : "text-dash-faint",
+                )}
+              >
                 {tag.postsCount ?? 0} artículos
               </p>
             </li>
           ))}
         </ul>
+        </div>
       )}
     </div>
   );

@@ -1,6 +1,10 @@
 "use client";
 
 import { useQuery } from "@apollo/client";
+import { Folder01Icon } from "@hugeicons/core-free-icons";
+import { ToneIcon } from "kadesh/components/app-shell";
+import { cn } from "kadesh/utils/cn";
+import { LABEL_CLASS } from "../../../clientsStyles";
 import {
   AdminAvatar,
   AdminEmptyState,
@@ -42,10 +46,13 @@ export default function WorkspacesView({ companyId }: { companyId: string }) {
       {workspaces.map((ws) => {
         const columns = ws.crmStatuses.filter((s) => !s.isArchived);
         return (
-          <li key={ws.id} className={`${surfaceClass} p-4 sm:p-5`}>
-            <div className="flex items-start justify-between gap-3">
-              <h3 className="font-semibold text-dash-ink">{ws.name}</h3>
-              <p className="text-xs text-dash-faint">
+          <li key={ws.id} className={cn(surfaceClass, "p-5 md:p-6")}>
+            <div className="flex items-center justify-between gap-3">
+              <h3 className="flex min-w-0 items-center gap-2.5 font-k-display text-lg font-bold tracking-[-0.02em] text-dash-ink">
+                <ToneIcon icon={Folder01Icon} tone="blue" />
+                <span className="min-w-0 truncate">{ws.name}</span>
+              </h3>
+              <p className="shrink-0 text-xs text-dash-faint">
                 {ws.members.length} miembro{ws.members.length === 1 ? "" : "s"}
               </p>
             </div>
@@ -54,7 +61,7 @@ export default function WorkspacesView({ companyId }: { companyId: string }) {
                 {ws.members.map((m) => (
                   <li
                     key={m.id}
-                    className="flex items-center gap-1.5 rounded-full bg-dash-surface-2 py-0.5 pl-0.5 pr-2.5 text-xs text-dash-soft"
+                    className="flex items-center gap-1.5 rounded-full border border-dash-line py-0.5 pl-0.5 pr-2.5 text-xs text-dash-ink"
                   >
                     <AdminAvatar name={m.name} lastName={m.lastName} size={22} />
                     {formatPersonName(m.name, m.lastName)}
@@ -62,19 +69,19 @@ export default function WorkspacesView({ companyId }: { companyId: string }) {
                 ))}
               </ul>
             ) : null}
-            <dl className="mt-4 grid grid-cols-2 gap-2 text-sm sm:grid-cols-4">
+            <dl className="mt-4 grid grid-cols-2 overflow-hidden rounded-[14px] border border-dash-line text-sm sm:grid-cols-4">
               {[
                 { label: "Actividades", value: ws.salesActivitiesCount, on: ws.showActivities },
                 { label: "Seguimientos", value: ws.followUpTasksCount, on: ws.showFollowUpTasks },
                 { label: "Propuestas", value: ws.proposalsCount, on: ws.showProposals },
                 { label: "Tareas", value: ws.tasksCount, on: ws.showTasks },
               ].map((item) => (
-                <div key={item.label}>
-                  <dt className="text-xs text-dash-faint">
+                <div key={item.label} className="-mb-px -mr-px border-b border-r border-dash-line px-3.5 py-3">
+                  <dt className={LABEL_CLASS}>
                     {item.label}
                     {item.on === false ? " (oculto)" : ""}
                   </dt>
-                  <dd className="font-semibold tabular-nums text-dash-ink">
+                  <dd className="mt-1 font-k-display text-xl font-bold tabular-nums tracking-[-0.03em] text-dash-ink">
                     {item.value ?? 0}
                   </dd>
                 </div>
@@ -82,7 +89,7 @@ export default function WorkspacesView({ companyId }: { companyId: string }) {
             </dl>
             {columns.length ? (
               <div className="mt-4">
-                <p className="text-xs text-dash-faint">Columnas del tablero</p>
+                <p className={LABEL_CLASS}>Columnas del tablero</p>
                 <ul className="mt-1.5 flex flex-wrap gap-1.5">
                   {columns.map((col) => (
                     <li

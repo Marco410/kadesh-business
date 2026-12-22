@@ -2,7 +2,9 @@
 
 import { useState, type FormEvent } from "react";
 import { useLazyQuery, useMutation, useQuery } from "@apollo/client";
-import { PlusSignIcon } from "@hugeicons/core-free-icons";
+import { HugeiconsIcon } from "@hugeicons/react";
+import { Coupon01Icon, PlusSignIcon } from "@hugeicons/core-free-icons";
+import { TONE_TILE_CLASS } from "kadesh/components/app-shell/tones";
 import { sileo } from "sileo";
 import { formatDateShort } from "kadesh/utils/format-date";
 import { normalizeSearchText } from "kadesh/utils/normalizeSearchText";
@@ -314,7 +316,7 @@ export default function AdminStoreCouponsPanel() {
 
   return (
     <div className="flex flex-col gap-4">
-      <AdminButton icon={PlusSignIcon} onClick={() => {
+      <AdminButton variant="dark" icon={PlusSignIcon} onClick={() => {
           setDraft(EMPTY_DRAFT);
           setDatesError(null);
         }} className="self-start">
@@ -337,7 +339,7 @@ export default function AdminStoreCouponsPanel() {
                 <input
                   value={draft.code}
                   onChange={(event) => setDraft({ ...draft, code: normalizeCouponCode(event.target.value) })}
-                  className={`${adminInputClass} font-mono uppercase tracking-wide`}
+                  className={`${adminInputClass} font-k-mono uppercase tracking-wide`}
                   maxLength={ADMIN_STORE_COUPON_CODE_MAX}
                   placeholder="BIENVENIDA10"
                   autoCapitalize="characters"
@@ -461,14 +463,14 @@ export default function AdminStoreCouponsPanel() {
                 <span className="mt-1 block text-xs text-dash-faint">Vacío: no vence. En la hora de este equipo.</span>
               </label>
               {datesError ? (
-                <p id="coupon-dates-error" role="alert" className="text-sm text-red-700 dark:text-red-400 sm:col-span-2">
+                <p id="coupon-dates-error" role="alert" className="text-sm text-tint-red-fg sm:col-span-2">
                   {datesError}
                 </p>
               ) : null}
             </div>
 
-            <fieldset disabled={scopeLoading} className="flex flex-col gap-3 rounded-2xl border border-dash-line p-4">
-              <legend className="px-1 text-[13px] font-semibold text-dash-soft">
+            <fieldset disabled={scopeLoading} className="flex flex-col gap-3 rounded-[14px] border border-dash-line p-4">
+              <legend className="px-1 font-k-mono text-[0.64rem] font-medium uppercase tracking-[0.07em] text-dash-muted">
                 A qué aplica {scopeLoading ? "(cargando…)" : ""}
               </legend>
               <p className="text-sm text-dash-muted">
@@ -482,7 +484,7 @@ export default function AdminStoreCouponsPanel() {
                         type="checkbox"
                         checked={draft.categoryIds.includes(category.id)}
                         onChange={() => toggleCategory(category.id)}
-                        className="size-4 accent-orange-500"
+                        className="size-4 accent-[var(--dash-ink)]"
                       />
                       {category.parent ? `${category.parent.name} › ${category.name}` : category.name}
                     </label>
@@ -517,7 +519,7 @@ export default function AdminStoreCouponsPanel() {
                 )
               ) : null}
               {draft.products.length > 0 ? (
-                <ul className="flex flex-col divide-y divide-dash-line rounded-xl border border-dash-line">
+                <ul className="flex flex-col divide-y divide-dash-line rounded-[12px] border border-dash-line">
                   {draft.products.map((product) => (
                     <li key={product.id} className="flex items-center justify-between gap-3 py-1 pl-3 pr-1">
                       <span className="min-w-0 truncate text-sm text-dash-ink">{product.name}</span>
@@ -540,7 +542,7 @@ export default function AdminStoreCouponsPanel() {
                   type="checkbox"
                   checked={draft.firstOrderOnly}
                   onChange={(event) => setDraft({ ...draft, firstOrderOnly: event.target.checked })}
-                  className="size-4 accent-orange-500"
+                  className="size-4 accent-[var(--dash-ink)]"
                 />
                 Solo para la primera compra de la persona
               </label>
@@ -549,7 +551,7 @@ export default function AdminStoreCouponsPanel() {
                   type="checkbox"
                   checked={draft.isActive}
                   onChange={(event) => setDraft({ ...draft, isActive: event.target.checked })}
-                  className="size-4 accent-orange-500"
+                  className="size-4 accent-[var(--dash-ink)]"
                 />
                 Encendido (se puede usar)
               </label>
@@ -559,7 +561,7 @@ export default function AdminStoreCouponsPanel() {
               <AdminButton variant="ghost" onClick={close} disabled={saving}>
                 Cancelar
               </AdminButton>
-              <AdminButton type="submit" disabled={saving || scopeLoading}>
+              <AdminButton type="submit" variant="dark" disabled={saving || scopeLoading}>
                 {saving ? "Guardando…" : "Guardar"}
               </AdminButton>
             </div>
@@ -583,23 +585,26 @@ export default function AdminStoreCouponsPanel() {
               const state = storeCouponState(row, now);
               const conditions = couponConditions(row);
               return (
-                <li key={row.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 p-4">
+                <li key={row.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-4 sm:px-5">
+                  <span aria-hidden className={`hidden size-10 shrink-0 place-items-center rounded-[12px] sm:grid ${TONE_TILE_CLASS.violet}`}>
+                    <HugeiconsIcon icon={Coupon01Icon} size={18} />
+                  </span>
                   <div className="min-w-0 flex-1 basis-64">
                     <p className="flex flex-wrap items-center gap-2">
-                      <span className="font-mono text-[15px] font-semibold tracking-wide text-dash-ink [overflow-wrap:anywhere]">
+                      <span className="rounded-[8px] border border-dashed border-dash-line-strong px-2 py-0.5 font-k-mono text-[0.85rem] font-semibold tracking-[0.04em] text-dash-ink [overflow-wrap:anywhere]">
                         {row.code}
                       </span>
                       <AdminStatusBadge label={STORE_COUPON_STATE_LABELS[state]} className={STORE_COUPON_STATE_CLASS[state]} />
                     </p>
-                    <p className="mt-0.5 text-sm text-dash-ink">{storeCouponBenefit(row)}</p>
-                    {conditions ? <p className="mt-0.5 text-xs text-dash-faint">{conditions}</p> : null}
+                    <p className="mt-1 font-k-display text-sm font-semibold tracking-[-0.01em] text-dash-ink">{storeCouponBenefit(row)}</p>
+                    {conditions ? <p className="mt-0.5 text-xs text-dash-muted">{conditions}</p> : null}
                     {row.description ? <p className="mt-0.5 text-xs text-dash-muted [overflow-wrap:anywhere]">{row.description}</p> : null}
                   </div>
                   <p className="shrink-0 text-sm tabular-nums text-dash-soft">
-                    <span className="font-semibold text-dash-ink">{row.usedCount}</span>
+                    <span className="font-k-display text-base font-bold text-dash-ink">{row.usedCount}</span>
                     {row.usageLimit != null ? ` de ${row.usageLimit}` : ""} {row.usedCount === 1 && row.usageLimit == null ? "uso" : "usos"}
                   </p>
-                  <AdminButton variant="ghost" size="sm" onClick={() => void startEdit(row)}>
+                  <AdminButton variant="outline" size="sm" onClick={() => void startEdit(row)}>
                     Editar
                   </AdminButton>
                 </li>

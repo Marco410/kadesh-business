@@ -2,11 +2,25 @@
 
 import { useMemo, useState } from "react";
 import { useQuery } from "@apollo/client";
+import {
+  Alert02Icon,
+  RefreshIcon,
+  SparklesIcon,
+  Timer02Icon,
+} from "@hugeicons/core-free-icons";
+import { TONE_FILL_CLASS, TONE_TILE_CLASS } from "kadesh/components/app-shell";
+import { FOCUS_RING_CLASS } from "kadesh/components/profile/sales/clientesStyles";
 import { formatDate } from "kadesh/utils/format-date";
 import { cn } from "kadesh/utils/cn";
+import { HugeiconsIcon } from "@hugeicons/react";
 import { AppChip } from "../activity/ActivityContext";
 import {
-  ACTIVITY_APP_FILTERS,
+  ACTIVITY_APP_FILTER_OPTIONS,
+  errorKindStyle,
+  errorStatusTone,
+} from "../activity/activityStyles";
+import { CLICK_ROW_CLASS, TD_BASE_CLASS, TH_BASE_CLASS } from "../analytics/analyticsStyles";
+import {
   activityAppValue,
   pageLabel,
   parseActivityAppSlug,
@@ -19,41 +33,43 @@ import {
   AdminFilterChips,
   AdminLoadingRows,
   AdminSearchInput,
-  AdminStatusBadge,
-  adminRowClass,
-  adminTableClass,
-  adminTableWrapClass,
-  adminTdClass,
-  adminTheadClass,
-  adminThClass,
+  AdminStatStrip,
+  AdminStatTile,
+  surfaceClass,
 } from "../ui";
 import {
   ADMIN_ERROR_ISSUES_QUERY,
-  ERROR_ISSUE_STATUS_LABELS,
   ERROR_RANGE_FILTERS,
   ERROR_STATUS_FILTERS,
   errorOriginLabel,
   parseErrorRange,
   parseErrorStatus,
-  type AdminErrorIssue,
   type AdminErrorIssuesResponse,
 } from "./app-errors-queries";
 import ErrorIssueDrawer from "./ErrorIssueDrawer";
+import { ErrorStatusPill } from "./ErrorStatusPill";
 
-const STATUS_TONES: Record<string, string> = {
-  open: "bg-red-500/15 text-red-700 dark:text-red-300",
-  resolved: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300",
-  ignored: "bg-dash-surface-2 text-dash-soft",
-};
+/** Status chips carry the dot of their pill. */
+const STATUS_FILTER_OPTIONS = ERROR_STATUS_FILTERS.map(({ value, label, api }) => ({
+  value,
+  label,
+  dot: api === "all" ? undefined : TONE_FILL_CLASS[errorStatusTone(api, false)],
+}));
 
-function StatusBadge({ issue }: { issue: AdminErrorIssue }) {
-  return (
-    <AdminStatusBadge
-      label={issue.reopened ? "Reabierto" : ERROR_ISSUE_STATUS_LABELS[issue.status]}
-      className={cn("px-2 py-0.5", STATUS_TONES[issue.status])}
-    />
-  );
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** New in the last 24 h, reopened and total times, from the rows already loaded. */
+function summarizeIssues(items: AdminErrorIssuesResponse["adminErrorIssues"]["items"]) {
+  const since = Date.now() - DAY_MS;
+  return {
+    fresh: items.filter((item) => new Date(item.firstSeen).getTime() >= since).length,
+    reopened: items.filter((item) => item.reopened).length,
+    times: items.reduce((sum, item) => sum + item.count, 0),
+  };
 }
+
+const TH = `${TH_BASE_CLASS} px-3 py-2.5`;
+const TD = `${TD_BASE_CLASS} px-3 py-3 align-middle`;
 
 /**
  * Bandeja de Errores: lo que le falla a la gente (servidor y navegador), agrupado por error.
@@ -89,17 +105,56 @@ export default function AdminErrorsPanel() {
   const items = data?.adminErrorIssues.items ?? [];
   const openCount = data?.adminErrorIssues.openCount ?? null;
   const selected = items.find((item) => item.fingerprint === openFingerprint) ?? null;
+  // Summary of the list already loaded (no extra request): new in the last 24 h, reopened, times.
+  const listStats = useMemo(() => summarizeIssues(data?.adminErrorIssues.items ?? []), [data]);
 
   return (
     <div className="flex flex-col gap-4">
-      <div>
-        <h2 className="text-lg font-semibold text-dash-ink">Errores</h2>
-        <p className="mt-1 text-sm text-dash-muted">
-          Lo que le falla a la gente en Kadesh Pet, Negocios y la app, agrupado por error. Incluye
-          errores del servidor y del navegador (sin conexión, pantallas caídas).
-          {openCount != null ? ` ${openCount.toLocaleString("es-MX")} abiertos en el periodo.` : ""}
-        </p>
-      </div>
+      {/* The page header already shows the «Errores» title; only the how-to line stays. */}
+      <p className="max-w-3xl text-sm text-dash-muted">
+        Lo que le falla a la gente en Kadesh Pet, Negocios y la app, agrupado por error. Incluye
+        errores del servidor y del navegador (sin conexión, pantallas caídas).
+        {openCount != null ? ` ${openCount.toLocaleString("es-MX")} abiertos en el periodo.` : ""}
+      </p>
+
+      {data ? (
+        <AdminStatStrip ariaLabel="Resumen de errores" columns="grid-cols-2 lg:grid-cols-4">
+          <AdminStatTile
+            bare
+            label="Abiertos"
+            icon={Alert02Icon}
+            iconTone="red"
+            value={openCount ?? 0}
+            tone={openCount ? "danger" : "default"}
+            hint="En el periodo"
+          />
+          <AdminStatTile
+            bare
+            label="Nuevos (24 h)"
+            icon={SparklesIcon}
+            iconTone="blue"
+            value={listStats.fresh}
+            hint="En esta lista"
+          />
+          <AdminStatTile
+            bare
+            label="Reabiertos"
+            icon={RefreshIcon}
+            iconTone="amber"
+            value={listStats.reopened}
+            tone={listStats.reopened ? "warning" : "default"}
+            hint="En esta lista"
+          />
+          <AdminStatTile
+            bare
+            label="Veces"
+            icon={Timer02Icon}
+            iconTone="gray"
+            value={listStats.times}
+            hint="En esta lista"
+          />
+        </AdminStatStrip>
+      ) : null}
 
       <div className="flex flex-col gap-3">
         <AdminSearchInput
@@ -109,13 +164,13 @@ export default function AdminErrorsPanel() {
         />
         <AdminFilterChips
           label="Estado"
-          options={ERROR_STATUS_FILTERS.map(({ value, label }) => ({ value, label }))}
+          options={STATUS_FILTER_OPTIONS}
           value={statusSlug}
           onChange={(value) => setParams({ estado: value === "abiertos" ? null : value })}
         />
         <AdminFilterChips
           label="App"
-          options={ACTIVITY_APP_FILTERS}
+          options={ACTIVITY_APP_FILTER_OPTIONS}
           value={appSlug}
           onChange={(value) => setParams({ app: value === "todas" ? null : value })}
         />
@@ -137,70 +192,89 @@ export default function AdminErrorsPanel() {
           description="Cuando a alguien le falle algo, aparece aquí agrupado."
         />
       ) : (
-        <div className={adminTableWrapClass}>
-          <table className={adminTableClass}>
-            <thead className={adminTheadClass}>
-              <tr>
-                <th className={adminThClass}>Error</th>
-                <th className={cn(adminThClass, "hidden md:table-cell")}>Dónde</th>
-                <th className={cn(adminThClass, "text-right")}>Veces</th>
-                <th className={cn(adminThClass, "hidden text-right sm:table-cell")}>Personas</th>
-                <th className={cn(adminThClass, "hidden lg:table-cell")}>Última vez</th>
-                <th className={adminThClass}>Estado</th>
-              </tr>
-            </thead>
-            <tbody>
-              {items.map((issue) => (
-                <tr
-                  key={issue.fingerprint}
-                  className={cn(adminRowClass, "cursor-pointer")}
-                  onClick={() => setParams({ huella: issue.fingerprint }, "push")}
-                >
-                  <td className={cn(adminTdClass, "max-w-[22rem]")}>
-                    <button
-                      type="button"
-                      onClick={(event) => {
-                        event.stopPropagation();
-                        setParams({ huella: issue.fingerprint }, "push");
-                      }}
-                      className="block w-full cursor-pointer text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400"
-                    >
-                      <span className="block truncate font-medium text-dash-ink">{issue.title}</span>
-                      {issue.message ? (
-                        <span className="mt-0.5 line-clamp-2 text-xs text-dash-muted">{issue.message}</span>
-                      ) : null}
-                      <span className="mt-0.5 block text-xs text-dash-faint">{errorOriginLabel(issue)}</span>
-                    </button>
-                  </td>
-                  <td className={cn(adminTdClass, "hidden md:table-cell")}>
-                    <div className="flex flex-col items-start gap-1">
-                      <AppChip app={issue.app} />
-                      {issue.page ? (
-                        <span className="text-xs text-dash-muted" title={issue.page}>
-                          {pageLabel(issue.page) ?? issue.page}
-                        </span>
-                      ) : null}
-                    </div>
-                  </td>
-                  <td className={cn(adminTdClass, "text-right tabular-nums text-dash-ink")}>
-                    {issue.count.toLocaleString("es-MX")}
-                  </td>
-                  <td className={cn(adminTdClass, "hidden text-right tabular-nums text-dash-soft sm:table-cell")}>
-                    {issue.people.toLocaleString("es-MX")}
-                    {issue.anonymous ? (
-                      <span className="block text-[11px] text-dash-faint">+{issue.anonymous} sin sesión</span>
-                    ) : null}
-                  </td>
-                  <td className={cn(adminTdClass, "hidden text-dash-soft lg:table-cell")}>
-                    {formatDate(issue.lastSeen)}
-                  </td>
-                  <td className={adminTdClass}>
-                    <StatusBadge issue={issue} />
-                  </td>
+        <div className={cn(surfaceClass, "min-w-0 overflow-hidden")}>
+          <div className="relative overflow-x-auto">
+            <table className="w-full text-left text-sm">
+              <thead>
+                <tr>
+                  <th className={TH}>Error</th>
+                  <th className={cn(TH, "hidden md:table-cell")}>Dónde</th>
+                  <th className={cn(TH, "text-right")}>Veces</th>
+                  <th className={cn(TH, "hidden text-right sm:table-cell")}>Personas</th>
+                  <th className={cn(TH, "hidden lg:table-cell")}>Última vez</th>
+                  <th className={TH}>Estado</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {items.map((issue) => {
+                  const kind = errorKindStyle(issue);
+                  return (
+                    <tr
+                      key={issue.fingerprint}
+                      className={CLICK_ROW_CLASS}
+                      onClick={() => setParams({ huella: issue.fingerprint }, "push")}
+                    >
+                      <td className={cn(TD, "max-w-[22rem]")}>
+                        <div className="flex min-w-0 items-start gap-3">
+                          {/* Severity cue by origin (red server/crash/code, amber network/chunk, gray warning). */}
+                          <span
+                            className={cn(
+                              "mt-0.5 hidden size-8 shrink-0 place-items-center rounded-[10px] sm:grid",
+                              TONE_TILE_CLASS[issue.status === "open" ? kind.tone : "gray"],
+                            )}
+                            aria-hidden
+                          >
+                            <HugeiconsIcon icon={kind.icon} size={16} strokeWidth={1.8} />
+                          </span>
+                          <button
+                            type="button"
+                            onClick={(event) => {
+                              event.stopPropagation();
+                              setParams({ huella: issue.fingerprint }, "push");
+                            }}
+                            className={cn("block min-w-0 flex-1 cursor-pointer rounded-sm text-left", FOCUS_RING_CLASS)}
+                          >
+                            <span className="block truncate font-semibold text-dash-ink">{issue.title}</span>
+                            {issue.message ? (
+                              <span className="mt-0.5 line-clamp-2 break-words font-k-mono text-[0.7rem] text-dash-muted">
+                                {issue.message}
+                              </span>
+                            ) : null}
+                            <span className="mt-0.5 block text-xs text-dash-faint">{errorOriginLabel(issue)}</span>
+                          </button>
+                        </div>
+                      </td>
+                      <td className={cn(TD, "hidden md:table-cell")}>
+                        <div className="flex flex-col items-start gap-1">
+                          <AppChip app={issue.app} />
+                          {issue.page ? (
+                            <span className="text-xs text-dash-muted" title={issue.page}>
+                              {pageLabel(issue.page) ?? issue.page}
+                            </span>
+                          ) : null}
+                        </div>
+                      </td>
+                      <td className={cn(TD, "text-right font-k-display text-[15px] font-semibold tabular-nums tracking-[-0.01em] text-dash-ink")}>
+                        {issue.count.toLocaleString("es-MX")}
+                      </td>
+                      <td className={cn(TD, "hidden text-right tabular-nums text-dash-soft sm:table-cell")}>
+                        <span className="font-k-display font-semibold">{issue.people.toLocaleString("es-MX")}</span>
+                        {issue.anonymous ? (
+                          <span className="block text-[11px] text-dash-faint">+{issue.anonymous} sin sesión</span>
+                        ) : null}
+                      </td>
+                      <td className={cn(TD, "hidden whitespace-nowrap text-dash-soft lg:table-cell")}>
+                        {formatDate(issue.lastSeen)}
+                      </td>
+                      <td className={TD}>
+                        <ErrorStatusPill issue={issue} />
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
         </div>
       )}
 

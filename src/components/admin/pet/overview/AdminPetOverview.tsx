@@ -2,9 +2,37 @@
 
 import { useState, type ReactNode } from "react";
 import { useQuery } from "@apollo/client";
-import { HugeiconsIcon } from "@hugeicons/react";
-import { Bone01Icon, CheckmarkCircle02Icon, EyeIcon } from "@hugeicons/core-free-icons";
-import { HBarList, cssStaggerDelay } from "kadesh/components/app-shell";
+import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react";
+import {
+  Alert02Icon,
+  Bone01Icon,
+  ChartHistogramIcon,
+  CheckmarkBadge01Icon,
+  CheckmarkCircle02Icon,
+  Comment01Icon,
+  EyeIcon,
+  Facebook01Icon,
+  FavouriteIcon,
+  Home01Icon,
+  Location01Icon,
+  Search01Icon,
+  StarIcon,
+  Stethoscope02Icon,
+  Tag01Icon,
+  UserAdd01Icon,
+  UserCheck01Icon,
+  UserGroupIcon,
+} from "@hugeicons/core-free-icons";
+import {
+  DashAvatar,
+  HBarList,
+  TONE_FILL_CLASS,
+  TONE_TILE_CLASS,
+  ToneIcon,
+  cssStaggerDelay,
+  type AppTone,
+} from "kadesh/components/app-shell";
+import { FOCUS_RING_CLASS, META_CLASS } from "kadesh/components/profile/sales/clientesStyles";
 import { cn } from "kadesh/utils/cn";
 import {
   ADMIN_TABS,
@@ -18,10 +46,13 @@ import {
   AdminErrorState,
   AdminFilterChips,
   AdminSectionCard,
+  AdminStatStrip,
   AdminStatTile,
   AdminStatusBadge,
   InfoTip,
+  adminSelectClass,
 } from "../../ui";
+import { MONO_META_CLASS, NAME_CLASS, PLACE_CLAIM_TONE, THUMB_CLASS, THUMB_EMPTY_CLASS } from "../petStyles";
 import ViewGuide from "../../analytics/ViewGuide";
 import {
   ANIMAL_STATUS_BAR_CLASS,
@@ -69,8 +100,7 @@ import { adminErrorText } from "kadesh/components/admin/errors";
 
 const fmt = (value: number) => value.toLocaleString("es-MX");
 
-const selectClass =
-  "h-11 sm:h-9 cursor-pointer rounded-lg border border-dash-line bg-dash-surface px-3 text-[13px] text-dash-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400";
+const selectClass = cn(adminSelectClass, "sm:h-[38px] sm:w-auto");
 
 const STATUS_SEGMENTS: SeriesSegmentStyle = {
   order: ANIMAL_STATUS_CHART_ORDER,
@@ -91,17 +121,20 @@ const CLAIM_ORDER = [
   PET_PLACE_CLAIM_STATUS.REJECTED,
 ];
 
-const CLAIM_BAR_CLASS: Record<string, string> = {
-  [PET_PLACE_CLAIM_STATUS.PENDING]: "bg-amber-500 dark:bg-amber-400",
-  [PET_PLACE_CLAIM_STATUS.VERIFIED]: "bg-emerald-500 dark:bg-emerald-400",
-  [PET_PLACE_CLAIM_STATUS.UNCLAIMED]: "bg-[#9e9e9e] dark:bg-[#757575]",
-  [PET_PLACE_CLAIM_STATUS.REJECTED]: "bg-red-500 dark:bg-red-400",
+/** Color layer: same tones as the claim pills (pending amber, verified green, unclaimed gray, rejected red). */
+const CLAIM_BAR_CLASS: Record<string, string> = Object.fromEntries(
+  Object.entries(PLACE_CLAIM_TONE).map(([status, tone]) => [status, TONE_FILL_CLASS[tone]]),
+);
+
+/** Owner blue, volunteer amber. */
+const REPORTED_BY_BAR_CLASS: Record<string, string> = {
+  owner: TONE_FILL_CLASS.blue,
+  volunteer: TONE_FILL_CLASS.amber,
 };
 
-const REPORTED_BY_BAR_CLASS: Record<string, string> = {
-  owner: "bg-sky-500 dark:bg-sky-400",
-  volunteer: "bg-amber-500 dark:bg-amber-400",
-};
+/** Ranking bars (HBarList `flat`): animal data amber, directory data teal (their nav tones). */
+const ANIMAL_BAR = TONE_FILL_CLASS.amber;
+const PLACE_BAR = TONE_FILL_CLASS.teal;
 
 const PLACE_TYPE_LABELS: Record<string, string> = Object.fromEntries(
   PET_PLACE_TYPE_OPTIONS.map((option) => [option.value, option.label]),
@@ -117,19 +150,24 @@ function countOf(items: PetCount[], key: string): number {
 function PetGroup({
   title,
   description,
+  icon,
+  tone,
   children,
 }: {
   title: string;
   description?: string;
+  icon: IconSvgElement;
+  tone: AppTone;
   children: ReactNode;
 }) {
   return (
-    <section className="flex flex-col gap-3" aria-label={title}>
-      <div>
-        <h2 className="text-lg font-semibold text-dash-ink">{title}</h2>
-        {description ? (
-          <p className="mt-0.5 text-sm text-dash-muted">{description}</p>
-        ) : null}
+    <section className="flex min-w-0 flex-col gap-3" aria-label={title}>
+      <div className="flex items-start gap-2.5">
+        <ToneIcon icon={icon} tone={tone} className="mt-0.5" />
+        <div className="min-w-0">
+          <h2 className="font-k-display text-lg font-semibold tracking-[-0.02em] text-dash-ink">{title}</h2>
+          {description ? <p className="mt-0.5 text-sm text-dash-muted">{description}</p> : null}
+        </div>
       </div>
       {children}
     </section>
@@ -140,7 +178,7 @@ function TilesSkeleton({ count, className }: { count: number; className: string 
   return (
     <div className={className}>
       {Array.from({ length: count }).map((_, index) => (
-        <div key={index} className="dash-shimmer h-[132px] rounded-3xl" />
+        <div key={index} className="dash-shimmer h-[132px] rounded-[20px]" />
       ))}
     </div>
   );
@@ -221,9 +259,9 @@ function ColorBars({
                   />
                 ) : null}
               </span>
-              <span className="text-right text-sm tabular-nums text-dash-ink">
+              <span className="text-right font-k-display text-sm font-semibold tabular-nums text-dash-ink">
                 {fmt(item.count)}
-                <span className="ml-1 text-xs text-dash-faint">{share}%</span>
+                <span className="ml-1 font-k-mono text-[0.7rem] font-normal text-dash-faint">{share}%</span>
               </span>
             </>
           );
@@ -238,7 +276,8 @@ function ColorBars({
                   title={`Ver ${item.label.toLowerCase()} en la lista`}
                   className={cn(
                     rowClass,
-                    "cursor-pointer transition-colors hover:bg-dash-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400",
+                    "cursor-pointer transition-colors hover:bg-dash-hover",
+                    FOCUS_RING_CLASS,
                   )}
                 >
                   {content}
@@ -264,7 +303,7 @@ function SplitBar({ title, items }: { title: string; items: ColorBarItem[] }) {
   const total = items.reduce((sum, item) => sum + item.count, 0);
   return (
     <div>
-      <p className="mb-1.5 text-xs font-medium text-dash-muted">{title}</p>
+      <p className={cn(META_CLASS, "mb-2")}>{title}</p>
       <div className="flex h-2.5 overflow-hidden rounded-full bg-dash-surface-2">
         {total > 0
           ? items
@@ -314,9 +353,9 @@ function PendingStrip({ items }: { items: PendingItem[] }) {
   const waiting = items.filter((item) => item.actionable && (item.count ?? 0) > 0).length;
   const sorted = [...items].sort((a, b) => Number(b.actionable && (b.count ?? 0) > 0) - Number(a.actionable && (a.count ?? 0) > 0));
   return (
-    <div className="rounded-3xl border border-dash-line bg-dash-surface p-2 shadow-dash">
+    <div className="rounded-[20px] border border-dash-line bg-dash-surface p-2">
       {waiting === 0 ? (
-        <p className="flex items-center gap-1.5 px-2.5 pb-1 pt-1.5 text-[13px] font-medium text-green-700 dark:text-green-400">
+        <p className="flex items-center gap-1.5 px-2.5 pb-1 pt-1.5 text-[13px] font-semibold text-tint-green-fg">
           <HugeiconsIcon icon={CheckmarkCircle02Icon} size={16} aria-hidden />
           Nada espera respuesta de Kadesh.
         </p>
@@ -329,9 +368,9 @@ function PendingStrip({ items }: { items: PendingItem[] }) {
               <span className="min-w-0 truncate text-sm text-dash-soft">{item.label}</span>
               <span
                 className={cn(
-                  "shrink-0 rounded-full px-2 py-0.5 text-sm font-semibold tabular-nums",
+                  "shrink-0 rounded-full px-2.5 py-0.5 font-k-display text-sm font-bold tabular-nums",
                   hot
-                    ? "bg-amber-100 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300"
+                    ? TONE_TILE_CLASS.amber
                     : (item.count ?? 0) > 0
                       ? "text-dash-ink"
                       : "text-dash-faint",
@@ -342,8 +381,8 @@ function PendingStrip({ items }: { items: PendingItem[] }) {
             </>
           );
           const rowClass = cn(
-            "flex min-h-11 w-full items-center justify-between gap-2 rounded-2xl py-2 pl-3 pr-2 text-left",
-            hot && "bg-amber-50 dark:bg-amber-500/10",
+            "flex min-h-11 w-full items-center justify-between gap-2 rounded-[14px] py-2 pl-3 pr-2 text-left",
+            hot && "bg-dash-surface-2",
           );
           return (
             <li key={item.key} className="flex items-center gap-0.5">
@@ -353,7 +392,8 @@ function PendingStrip({ items }: { items: PendingItem[] }) {
                   onClick={item.onClick}
                   className={cn(
                     rowClass,
-                    "cursor-pointer transition-colors hover:bg-dash-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400",
+                    "cursor-pointer transition-colors hover:bg-dash-hover",
+                    FOCUS_RING_CLASS,
                   )}
                 >
                   {content}
@@ -372,16 +412,6 @@ function PendingStrip({ items }: { items: PendingItem[] }) {
   );
 }
 
-/** Cifra chica sin caja propia, para cuando ya está dentro de una tarjeta. */
-function InlineStat({ label, value }: { label: string; value: number }) {
-  return (
-    <div className="min-w-0 sm:px-4 sm:first:pl-0">
-      <p className="truncate text-[13px] text-dash-muted">{label}</p>
-      <p className="text-2xl font-bold leading-tight tracking-[-0.03em] tabular-nums text-dash-ink">{fmt(value)}</p>
-    </div>
-  );
-}
-
 // ---------------------------------------------------------------------------------------------
 // Tarjetas que dependen del resumen
 
@@ -391,11 +421,14 @@ function LocationCard({ animals }: { animals: AdminPetSummary["animals"] }) {
   return (
     <AdminSectionCard
       title="Dónde se reportan"
+      icon={Location01Icon}
+      tone="amber"
       help={PET_HELP.location}
       action={<AdminFilterChips options={[...PET_LOCATION_OPTIONS]} value={view} onChange={setView} />}
     >
       <HBarList
-        items={rows.map((row) => ({ key: row.key, label: row.key, count: row.count }))}
+        flat
+        items={rows.map((row) => ({ key: row.key, label: row.key, count: row.count, barClass: ANIMAL_BAR }))}
         emptyLabel="Todavía no hay ubicaciones en la bitácora."
       />
     </AdminSectionCard>
@@ -413,14 +446,20 @@ function EngagementCard({
 }) {
   const period = range.days == null ? "Desde el inicio" : `Últimos ${range.label}`;
   return (
-    <AdminSectionCard title="Interacción" description={period} help={PET_HELP.engagement}>
-      <div className="grid grid-cols-2 gap-y-3 sm:grid-cols-4 sm:divide-x sm:divide-dash-line">
-        <InlineStat label="Vistas" value={engagement.views} />
-        <InlineStat label="Con sesión" value={engagement.viewsSignedIn} />
-        <InlineStat label="Favoritos" value={engagement.favorites} />
-        <InlineStat label="Comentarios" value={engagement.comments} />
-      </div>
-      <h4 className="mb-1 mt-4 text-xs font-medium uppercase tracking-wide text-dash-faint">Más vistos</h4>
+    <AdminSectionCard
+      title="Interacción"
+      icon={EyeIcon}
+      tone="blue"
+      description={period}
+      help={PET_HELP.engagement}
+    >
+      <AdminStatStrip columns="grid-cols-2" inset>
+        <AdminStatTile bare icon={EyeIcon} iconTone="blue" label="Vistas" value={fmt(engagement.views)} />
+        <AdminStatTile bare icon={UserCheck01Icon} iconTone="violet" label="Con sesión" value={fmt(engagement.viewsSignedIn)} />
+        <AdminStatTile bare icon={FavouriteIcon} iconTone="amber" label="Favoritos" value={fmt(engagement.favorites)} />
+        <AdminStatTile bare icon={Comment01Icon} iconTone="teal" label="Comentarios" value={fmt(engagement.comments)} />
+      </AdminStatStrip>
+      <h4 className={cn(META_CLASS, "mb-1 mt-5")}>Más vistos</h4>
       {engagement.topViewed.length === 0 ? (
         <p className="text-sm text-dash-muted">Nadie abrió fichas de animales en este periodo.</p>
       ) : (
@@ -430,16 +469,21 @@ function EngagementCard({
               <button
                 type="button"
                 onClick={() => onOpenAnimal(animal.id)}
-                className="flex w-full cursor-pointer items-center gap-3 rounded-lg px-1.5 py-2 text-left transition-colors hover:bg-dash-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400"
+                className={cn(
+                  "flex w-full cursor-pointer items-center gap-3 rounded-[14px] px-1.5 py-2 text-left transition-colors hover:bg-dash-hover",
+                  FOCUS_RING_CLASS,
+                )}
               >
                 {animal.coverUrl ? (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img src={animal.coverUrl} alt="" className="size-10 shrink-0 rounded-lg object-cover" loading="lazy" />
+                  <img src={animal.coverUrl} alt="" className={cn(THUMB_CLASS, "size-10")} loading="lazy" />
                 ) : (
-                  <span className="size-10 shrink-0 rounded-lg bg-dash-surface-2" />
+                  <span className={cn(THUMB_EMPTY_CLASS, "size-10", TONE_TILE_CLASS.amber)}>
+                    <HugeiconsIcon icon={Bone01Icon} size={16} />
+                  </span>
                 )}
                 <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-0.5">
-                  <span className="truncate text-sm font-semibold text-dash-ink">{animal.name}</span>
+                  <span className={cn(NAME_CLASS, "truncate text-sm")}>{animal.name}</span>
                   {animal.status && animal.status !== ANIMAL_STATUS_NONE ? (
                     <AdminStatusBadge
                       label={animalStatusLabel(animal.status)}
@@ -450,8 +494,8 @@ function EngagementCard({
                     />
                   ) : null}
                 </span>
-                <span className="inline-flex shrink-0 items-center gap-1 text-sm tabular-nums text-dash-muted">
-                  <HugeiconsIcon icon={EyeIcon} size={16} aria-hidden />
+                <span className={cn(MONO_META_CLASS, "inline-flex shrink-0 items-center gap-1 tabular-nums")}>
+                  <HugeiconsIcon icon={EyeIcon} size={14} aria-hidden />
                   {fmt(animal.views)}
                   <span className="sr-only">vistas</span>
                 </span>
@@ -469,6 +513,8 @@ function TopViewedPlacesCard({ places }: { places: AdminPetSummary["places"] }) 
   return (
     <AdminSectionCard
       title="Más vistas"
+      icon={EyeIcon}
+      tone="teal"
       description={`${fmt(places.views)} vistas en total, desde que empezamos a contar`}
       help={PET_HELP.placesTopViewed}
     >
@@ -484,17 +530,23 @@ function TopViewedPlacesCard({ places }: { places: AdminPetSummary["places"] }) 
                   href={`${PET_PLACE_PUBLIC_ORIGIN}/veterinarias/${encodeURIComponent(place.slug || place.id)}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex w-full items-center gap-3 rounded-lg px-1.5 py-2 text-left transition-colors hover:bg-dash-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400"
+                  className={cn(
+                    "flex w-full items-center gap-3 rounded-[14px] px-1.5 py-2 text-left transition-colors hover:bg-dash-hover",
+                    FOCUS_RING_CLASS,
+                  )}
                 >
+                  <DashAvatar name={place.name} tone="person" toneKey={place.id} size="md" className="rounded-[14px]" />
                   <span className="flex min-w-0 flex-1 flex-col">
-                    <span className="truncate text-sm font-semibold text-dash-ink">
-                      {place.name}
-                      {place.verified ? <span className="ml-1.5 text-xs font-medium text-emerald-500">Verificada</span> : null}
+                    <span className="flex min-w-0 items-center gap-1.5">
+                      <span className={cn(NAME_CLASS, "truncate text-sm")}>{place.name}</span>
+                      {place.verified ? (
+                        <AdminStatusBadge label="Verificada" className={cn("px-2 py-0", TONE_TILE_CLASS.green)} />
+                      ) : null}
                     </span>
                     {where ? <span className="truncate text-xs text-dash-muted">{where}</span> : null}
                   </span>
-                  <span className="inline-flex shrink-0 items-center gap-1 text-sm tabular-nums text-dash-muted">
-                    <HugeiconsIcon icon={EyeIcon} size={16} aria-hidden />
+                  <span className={cn(MONO_META_CLASS, "inline-flex shrink-0 items-center gap-1 tabular-nums")}>
+                    <HugeiconsIcon icon={EyeIcon} size={14} aria-hidden />
                     {fmt(place.views)}
                     <span className="sr-only">vistas</span>
                   </span>
@@ -590,7 +642,7 @@ export default function AdminPetOverview() {
         {error && !summary ? <AdminErrorState message={adminErrorText(error, "No se pudo cargar esta sección. Intenta de nuevo.")} /> : null}
       </div>
 
-      <PetGroup title="Pendientes por revisar">
+      <PetGroup title="Pendientes por revisar" icon={Alert02Icon} tone="amber">
         {pending ? (
           <PendingStrip
             items={[
@@ -636,16 +688,23 @@ export default function AdminPetOverview() {
             ]}
           />
         ) : (
-          <div className="dash-shimmer h-[64px] rounded-3xl" />
+          <div className="dash-shimmer h-[64px] rounded-[20px]" />
         )}
       </PetGroup>
 
-      <PetGroup title="Animales" description="Reportes de animales perdidos, encontrados y en adopción.">
+      <PetGroup
+        title="Animales"
+        icon={Bone01Icon}
+        tone="amber"
+        description="Reportes de animales perdidos, encontrados y en adopción."
+      >
         {animals ? (
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <AdminStatStrip columns="grid-cols-2 lg:grid-cols-4" ariaLabel="Animales">
             <AdminStatTile
+              bare
               variant="dark"
               icon={Bone01Icon}
+              iconTone="amber"
               label="Registrados"
               value={animals.total}
               sparkline={sparkline}
@@ -655,7 +714,9 @@ export default function AdminPetOverview() {
               onClick={() => openAnimals()}
             />
             <AdminStatTile
-              variant="tint"
+              bare
+              icon={Search01Icon}
+              iconTone="red"
               label="Perdidos"
               value={countOf(animals.byStatus, "lost")}
               hint={shareText(countOf(animals.byStatus, "lost"), animals.total)}
@@ -663,6 +724,9 @@ export default function AdminPetOverview() {
               onClick={() => openAnimals({ estado: "lost" })}
             />
             <AdminStatTile
+              bare
+              icon={Home01Icon}
+              iconTone="green"
               label="De vuelta en casa"
               value={fmt(ANIMAL_HOME_STATUSES.reduce((sum, key) => sum + countOf(animals.byStatus, key), 0))}
               hint={`${fmt(countOf(animals.byStatus, "in_family"))} en familia · ${fmt(countOf(animals.byStatus, "adopted"))} adoptados`}
@@ -670,19 +734,24 @@ export default function AdminPetOverview() {
               tone="success"
             />
             <AdminStatTile
+              bare
+              icon={Facebook01Icon}
+              iconTone="blue"
               label="En Facebook"
               value={fmt(animals.facebookPublished)}
               hint={`${fmt(animals.facebookPending)} sin publicar`}
               help={PET_HELP.facebook}
               onClick={() => openAnimals({ facebook: "publicado" })}
             />
-          </div>
+          </AdminStatStrip>
         ) : (
           <TilesSkeleton count={4} className="grid grid-cols-2 gap-3 lg:grid-cols-4" />
         )}
 
         <PetSeriesCard
           title="Animales registrados"
+          icon={ChartHistogramIcon}
+          tone="amber"
           help={PET_HELP.animalsSeries}
           metric="animals"
           breakdown={breakdown.api}
@@ -705,6 +774,8 @@ export default function AdminPetOverview() {
             <div className="grid grid-cols-1 gap-3 lg:grid-cols-2 lg:items-start">
               <AdminSectionCard
                 title="Estatus actual"
+                icon={Bone01Icon}
+                tone="amber"
                 description="Toca un estatus para ver esos animales."
                 help={PET_HELP.byStatus}
               >
@@ -721,12 +792,14 @@ export default function AdminPetOverview() {
                 />
               </AdminSectionCard>
 
-              <AdminSectionCard title="Tipo y origen" help={PET_HELP.typeAndOrigin}>
+              <AdminSectionCard title="Tipo y origen" icon={Tag01Icon} tone="amber" help={PET_HELP.typeAndOrigin}>
                 <HBarList
+                  flat
                   items={animals.byType.map((row) => ({
                     key: row.key,
                     label: row.key === "none" ? "Sin tipo" : (ANIMAL_TYPE_LABELS[row.key] ?? row.key),
                     count: row.count,
+                    barClass: ANIMAL_BAR,
                   }))}
                   emptyLabel="Todavía no hay animales registrados."
                 />
@@ -779,10 +852,18 @@ export default function AdminPetOverview() {
         ) : null}
       </PetGroup>
 
-      <PetGroup title="Veterinarias" description="Fichas del directorio de Kadesh Pet.">
+      <PetGroup
+        title="Veterinarias"
+        icon={Stethoscope02Icon}
+        tone="teal"
+        description="Fichas del directorio de Kadesh Pet."
+      >
         {places ? (
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <AdminStatStrip columns="grid-cols-2 lg:grid-cols-4" ariaLabel="Veterinarias">
             <AdminStatTile
+              bare
+              icon={Stethoscope02Icon}
+              iconTone="teal"
               label="Fichas"
               value={fmt(places.total)}
               hint={newInPeriodText(range, places.newInPeriod)}
@@ -791,12 +872,18 @@ export default function AdminPetOverview() {
               onClick={() => openPetList(PET_VISTAS.PLACES)}
             />
             <AdminStatTile
+              bare
+              icon={Location01Icon}
+              iconTone="blue"
               label="Veterinarias"
               value={fmt(places.veterinaries)}
               hint={`${fmt(places.fromGoogle)} desde Google`}
               help={`${PET_HELP.veterinaries} ${PET_HELP.fromGoogle}`}
             />
             <AdminStatTile
+              bare
+              icon={CheckmarkBadge01Icon}
+              iconTone="green"
               label="Verificadas"
               value={fmt(places.verified)}
               hint={`${fmt(pending?.placeClaims ?? 0)} en revisión`}
@@ -804,18 +891,23 @@ export default function AdminPetOverview() {
               onClick={() => openPetList(PET_VISTAS.PLACES, { estado: PET_PLACE_CLAIM_STATUS.VERIFIED })}
             />
             <AdminStatTile
+              bare
+              icon={StarIcon}
+              iconTone="amber"
               label="Reseñas"
               value={fmt(places.reviews)}
               hint={`${fmt(places.likes)} me gusta`}
               help={PET_HELP.reviews}
             />
-          </div>
+          </AdminStatStrip>
         ) : (
           <TilesSkeleton count={4} className="grid grid-cols-2 gap-3 lg:grid-cols-4" />
         )}
 
         <PetSeriesCard
           title="Veterinarias en el tiempo"
+          icon={ChartHistogramIcon}
+          tone="teal"
           help={PET_HELP.placesSeries}
           metric={placeMetric.api}
           placeType={placeType}
@@ -854,6 +946,8 @@ export default function AdminPetOverview() {
             <div className="flex min-w-0 flex-col gap-3">
               <AdminSectionCard
                 title="Estado del reclamo"
+                icon={CheckmarkBadge01Icon}
+                tone="teal"
                 description="Toca un estado para ver esas fichas."
                 help={PET_HELP.claimStatus}
               >
@@ -873,20 +967,21 @@ export default function AdminPetOverview() {
               <TopViewedPlacesCard places={places} />
             </div>
 
-            <AdminSectionCard title="Tipos y estados" help={PET_HELP.placeTypes}>
+            <AdminSectionCard title="Tipos y estados" icon={Tag01Icon} tone="teal" help={PET_HELP.placeTypes}>
               <HBarList
+                flat
                 items={places.byType.map((row) => ({
                   key: row.key,
                   label: PLACE_TYPE_LABELS[row.key] ?? row.key,
                   count: row.count,
+                  barClass: PLACE_BAR,
                 }))}
                 emptyLabel="Todavía no hay fichas con tipo."
               />
-              <h4 className="mb-2 mt-5 text-xs font-medium uppercase tracking-wide text-dash-faint">
-                Estados con más fichas
-              </h4>
+              <h4 className={cn(META_CLASS, "mb-2 mt-5")}>Estados con más fichas</h4>
               <HBarList
-                items={places.topStates.map((row) => ({ key: row.key, label: row.key, count: row.count }))}
+                flat
+                items={places.topStates.map((row) => ({ key: row.key, label: row.key, count: row.count, barClass: PLACE_BAR }))}
                 emptyLabel="Las fichas todavía no tienen estado."
               />
             </AdminSectionCard>
@@ -894,27 +989,44 @@ export default function AdminPetOverview() {
         ) : null}
       </PetGroup>
 
-      <PetGroup title="Usuarios de Kadesh Pet" description="Cuentas creadas en Kadesh Pet.">
+      <PetGroup
+        title="Usuarios de Kadesh Pet"
+        icon={UserGroupIcon}
+        tone="violet"
+        description="Cuentas creadas en Kadesh Pet."
+      >
         {/* Solo dos cifras: van en una columna junto a la gráfica en vez de dejar media fila vacía. */}
         <div className="grid grid-cols-1 gap-3 lg:grid-cols-[minmax(0,15rem)_minmax(0,1fr)]">
           {summary ? (
-            <div className="grid grid-cols-2 gap-3 lg:grid-cols-1 lg:content-start">
-              <AdminStatTile label="Cuentas" value={fmt(summary.users.total)} help={PET_HELP.usersTotal} />
+            <AdminStatStrip columns="grid-cols-2 lg:grid-cols-1" className="lg:self-start" ariaLabel="Cuentas">
+              <AdminStatTile
+                bare
+                icon={UserGroupIcon}
+                iconTone="violet"
+                label="Cuentas"
+                value={fmt(summary.users.total)}
+                help={PET_HELP.usersTotal}
+              />
               {range.days != null ? (
                 <AdminStatTile
+                  bare
+                  icon={UserAdd01Icon}
+                  iconTone="violet"
                   label={`Nuevas en ${range.label}`}
                   value={fmt(summary.users.newInPeriod)}
                   hint={`${fmt(summary.users.newPrevPeriod)} el periodo anterior`}
                   delta={periodDelta(range, summary.users.newInPeriod, summary.users.newPrevPeriod)}
                 />
               ) : null}
-            </div>
+            </AdminStatStrip>
           ) : (
             <TilesSkeleton count={2} className="grid grid-cols-2 gap-3 lg:grid-cols-1 lg:content-start" />
           )}
 
           <PetSeriesCard
             title="Cuentas nuevas"
+            icon={ChartHistogramIcon}
+            tone="violet"
             help={PET_HELP.usersSeries}
             metric="pet_users"
             range={range}

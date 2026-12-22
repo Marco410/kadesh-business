@@ -3,7 +3,10 @@
 import { useQuery } from "@apollo/client";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { LinkSquare02Icon } from "@hugeicons/core-free-icons";
-import { PIPELINE_STATUS_COLORS } from "kadesh/constants/constans";
+import { PipelineStatusDot } from "kadesh/components/profile/sales/PipelineStatusDot";
+import { QuotationStatusPill } from "kadesh/components/profile/sales/quotations/QuotationStatusPill";
+import { cn } from "kadesh/utils/cn";
+import { HAIRLINE_LIST_CLASS, NEUTRAL_PILL_CLASS, QUIET_LINK_CLASS } from "../clientsStyles";
 import { formatDateShort } from "kadesh/utils/format-date";
 import {
   AdminDefinitionList,
@@ -20,7 +23,7 @@ import {
   leadQuickViewVariables,
   type AdminLeadQuickViewResponse,
 } from "../crm-queries";
-import { pipelineLabel, quotationStatusClass, quotationStatusLabel } from "./format";
+import { pipelineLabel } from "./format";
 
 /**
  * Lead visto desde Operaciones: solo lectura y solo lo de esta empresa (el lead puede
@@ -62,17 +65,16 @@ export default function LeadQuickView({
         <div className="flex flex-col gap-4">
           <AdminSectionCard title="En esta empresa">
             <div className="mb-3 flex flex-wrap gap-1.5">
-              <AdminStatusBadge
+              <PipelineStatusDot
+                status={status?.pipelineStatus}
+                variant="pill"
+                size="sm"
                 label={pipelineLabel(status?.pipelineStatus)}
-                className={
-                  (status?.pipelineStatus && PIPELINE_STATUS_COLORS[status.pipelineStatus]) ??
-                  "bg-dash-surface-3 text-dash-muted"
-                }
               />
               {status?.opportunityLevel ? (
                 <AdminStatusBadge
                   label={`Oportunidad ${status.opportunityLevel.toLowerCase()}`}
-                  className="bg-dash-surface-2 text-dash-soft"
+                  className={NEUTRAL_PILL_CLASS}
                 />
               ) : null}
             </div>
@@ -99,7 +101,7 @@ export default function LeadQuickView({
               ]}
             />
             {status?.notes ? (
-              <p className="mt-3 whitespace-pre-line rounded-xl bg-dash-surface-2 p-3 text-sm text-dash-muted">
+              <p className="mt-3 whitespace-pre-line rounded-[14px] bg-dash-surface-2 p-3 text-sm text-dash-soft">
                 {status.notes}
               </p>
             ) : null}
@@ -128,7 +130,7 @@ export default function LeadQuickView({
                 href={lead.googleMapsUrl}
                 target="_blank"
                 rel="noreferrer"
-                className="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-orange-600 hover:underline dark:text-orange-400"
+                className={cn(QUIET_LINK_CLASS, "mt-3 text-sm")}
               >
                 Abrir en Google Maps
                 <HugeiconsIcon icon={LinkSquare02Icon} size={14} />
@@ -140,9 +142,9 @@ export default function LeadQuickView({
             {lead.activities.length === 0 ? (
               <p className="text-sm text-dash-muted">Sin actividades registradas.</p>
             ) : (
-              <ul className="divide-y divide-dash-line">
+              <ul className={HAIRLINE_LIST_CLASS}>
                 {lead.activities.map((a) => (
-                  <li key={a.id} className="py-2">
+                  <li key={a.id} className="py-2.5">
                     <p className="text-sm font-medium text-dash-ink">
                       {a.type}
                       {a.title ? ` · ${a.title}` : ""}
@@ -165,9 +167,9 @@ export default function LeadQuickView({
               {lead.followUpTasks.length === 0 ? (
                 <p className="text-sm text-dash-muted">Ninguno.</p>
               ) : (
-                <ul className="space-y-2">
+                <ul className={HAIRLINE_LIST_CLASS}>
                   {lead.followUpTasks.map((f) => (
-                    <li key={f.id} className="text-sm text-dash-ink">
+                    <li key={f.id} className="py-2 text-sm text-dash-ink">
                       {formatDateShort(f.scheduledDate, false)} · {f.status ?? "—"}
                       {f.notes ? (
                         <span className="block text-xs text-dash-muted">{f.notes}</span>
@@ -181,9 +183,9 @@ export default function LeadQuickView({
               {lead.proposals.length === 0 ? (
                 <p className="text-sm text-dash-muted">Ninguna.</p>
               ) : (
-                <ul className="space-y-2">
+                <ul className={HAIRLINE_LIST_CLASS}>
                   {lead.proposals.map((pr) => (
-                    <li key={pr.id} className="text-sm text-dash-ink">
+                    <li key={pr.id} className="py-2 text-sm text-dash-ink">
                       {formatMoney(pr.amount, "MXN")} · {pr.status ?? "—"}
                       <span className="block text-xs text-dash-muted">
                         {[pr.product, formatDateShort(pr.sentDate, false)].filter(Boolean).join(" · ")}
@@ -199,16 +201,13 @@ export default function LeadQuickView({
             {lead.quotations.length === 0 ? (
               <p className="text-sm text-dash-muted">Ninguna.</p>
             ) : (
-              <ul className="space-y-2">
+              <ul className={HAIRLINE_LIST_CLASS}>
                 {lead.quotations.map((q) => (
-                  <li key={q.id} className="flex items-center justify-between gap-2 text-sm">
+                  <li key={q.id} className="flex items-center justify-between gap-2 py-2 text-sm">
                     <span className="text-dash-ink">
                       #{q.quotationNumber ?? "—"} · {formatMoney(q.total, q.currency)}
                     </span>
-                    <AdminStatusBadge
-                      label={quotationStatusLabel(q.status)}
-                      className={quotationStatusClass(q.status)}
-                    />
+                    <QuotationStatusPill status={q.status} size="sm" fallbackLabel={q.status ?? "—"} />
                   </li>
                 ))}
               </ul>

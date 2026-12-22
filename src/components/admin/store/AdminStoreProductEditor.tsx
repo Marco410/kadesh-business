@@ -9,7 +9,17 @@ import {
   Delete02Icon,
   ImageAdd01Icon,
   PlusSignIcon,
+  Edit02Icon,
+  Image01Icon,
+  MoneyBag02Icon,
+  Store01Icon,
+  Tag01Icon,
 } from "@hugeicons/core-free-icons";
+import type { IconSvgElement } from "@hugeicons/react";
+import { ToneIcon, type AppTone } from "kadesh/components/app-shell";
+import { FOCUS_RING_CLASS, META_CLASS } from "kadesh/components/profile/sales/clientesStyles";
+import { cn } from "kadesh/utils/cn";
+import { toneChip } from "./storeStyles";
 import { sileo } from "sileo";
 import { ConfirmModal, ModalPortal } from "kadesh/components/shared";
 import { ANIMAL_TYPE_LABELS } from "../animals/constants";
@@ -168,10 +178,23 @@ function Field({ label, hint, children }: { label: string; hint?: string; childr
   );
 }
 
-function SectionTitle({ title, description }: { title: string; description?: string }) {
+function SectionTitle({
+  title,
+  description,
+  icon,
+  tone = "gray",
+}: {
+  title: string;
+  description?: string;
+  icon?: IconSvgElement;
+  tone?: AppTone;
+}) {
   return (
     <div>
-      <h3 className="text-[15px] font-semibold tracking-[-0.01em] text-dash-ink">{title}</h3>
+      <h3 className={cn(META_CLASS, "flex min-h-[22px] items-center gap-2")}>
+        {icon ? <ToneIcon icon={icon} tone={tone} size="card" /> : null}
+        {title}
+      </h3>
       {description ? <p className="mt-0.5 text-[13px] text-dash-muted">{description}</p> : null}
     </div>
   );
@@ -550,14 +573,14 @@ function ProductForm({
       footer={
         <>
           {product ? (
-            <AdminButton variant="danger-ghost" size="sm" onClick={() => setConfirmDelete(true)} disabled={saving} className="mr-auto">
+            <AdminButton variant="danger-outline" size="sm" onClick={() => setConfirmDelete(true)} disabled={saving} className="mr-auto">
               Borrar
             </AdminButton>
           ) : null}
-          <AdminButton variant="ghost" onClick={requestClose} disabled={saving}>
+          <AdminButton variant="outline" onClick={requestClose} disabled={saving}>
             Cancelar
           </AdminButton>
-          <AdminButton onClick={() => void handleSave()} disabled={saving}>
+          <AdminButton variant="dark" onClick={() => void handleSave()} disabled={saving}>
             {saving ? "Guardando…" : product ? "Guardar producto" : "Crear producto"}
           </AdminButton>
         </>
@@ -565,7 +588,7 @@ function ProductForm({
     >
       <div className="flex flex-col gap-8">
         <section className="flex flex-col gap-4">
-          <SectionTitle title="Datos" />
+          <SectionTitle title="Datos" icon={Edit02Icon} tone="gray" />
           <Field label="Nombre">
             <input
               value={form.name}
@@ -605,7 +628,7 @@ function ProductForm({
                 type="checkbox"
                 checked={form.isFeatured}
                 onChange={(event) => set("isFeatured", event.target.checked)}
-                className="size-4 accent-orange-500"
+                className="size-4 accent-[var(--dash-ink)]"
               />
               Destacado en la tienda
             </label>
@@ -614,6 +637,8 @@ function ProductForm({
 
         <section className="flex flex-col gap-4">
           <SectionTitle
+            icon={Store01Icon}
+            tone="teal"
             title="Origen"
             description="Es interno. En la tienda, los productos propios y los de Dropi aparecen como vendidos por Kadesh."
           />
@@ -644,7 +669,7 @@ function ProductForm({
                 <input
                   value={form.externalId}
                   onChange={(event) => set("externalId", event.target.value)}
-                  className={adminInputClass}
+                  className={`${adminInputClass} font-k-mono`}
                   inputMode="numeric"
                   placeholder="2110"
                 />
@@ -655,7 +680,7 @@ function ProductForm({
                 <input
                   value={form.externalId}
                   onChange={(event) => set("externalId", event.target.value)}
-                  className={adminInputClass}
+                  className={`${adminInputClass} font-k-mono`}
                   placeholder="MLM123456789"
                 />
               </Field>
@@ -670,14 +695,14 @@ function ProductForm({
                 <input
                   value={form.affiliateUrl}
                   onChange={(event) => set("affiliateUrl", event.target.value)}
-                  className={adminInputClass}
+                  className={`${adminInputClass} font-k-mono`}
                   inputMode="url"
                   placeholder="https://mercadolibre.com/sec/…"
                   aria-invalid={affiliateUrlError ? true : undefined}
                   aria-describedby={affiliateUrlError ? "affiliate-url-error" : undefined}
                 />
                 {affiliateUrlError ? (
-                  <p id="affiliate-url-error" role="alert" className="mt-1 text-sm text-red-700 dark:text-red-400">
+                  <p id="affiliate-url-error" role="alert" className="mt-1 text-sm text-tint-red-fg">
                     {affiliateUrlError}
                   </p>
                 ) : null}
@@ -686,7 +711,7 @@ function ProductForm({
                 <input
                   value={form.externalUrl}
                   onChange={(event) => set("externalUrl", event.target.value)}
-                  className={adminInputClass}
+                  className={`${adminInputClass} font-k-mono`}
                   inputMode="url"
                   placeholder="https://www.mercadolibre.com.mx/…"
                 />
@@ -696,7 +721,7 @@ function ProductForm({
         </section>
 
         <section className="flex flex-col gap-4">
-          <SectionTitle title="Organización" />
+          <SectionTitle title="Organización" icon={Tag01Icon} tone="violet" />
           <div className={gridClass}>
             <Field label="Categoría">
               <select
@@ -734,7 +759,7 @@ function ProductForm({
                     type="button"
                     aria-pressed={selected}
                     onClick={() => toggleAnimalType(type.id)}
-                    className={`h-11 cursor-pointer rounded-full border px-4 text-sm font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400 ${
+                    className={`h-11 cursor-pointer rounded-full border px-4 text-sm font-medium transition-colors ${FOCUS_RING_CLASS} ${
                       selected
                         ? "border-dash-ink bg-dash-ink text-dash-on-ink"
                         : "border-dash-line bg-dash-surface text-dash-soft hover:border-dash-line-strong"
@@ -750,6 +775,8 @@ function ProductForm({
 
         <section className="flex flex-col gap-4">
           <SectionTitle
+            icon={MoneyBag02Icon}
+            tone="green"
             title={isAffiliate ? "Precio" : "Precio y stock"}
             description={
               isAffiliate
@@ -782,7 +809,7 @@ function ProductForm({
               const margin =
                 price && cost && !Number.isNaN(price) && !Number.isNaN(cost) ? price - cost : null;
               return (
-                <li key={variant.key} className="rounded-2xl border border-dash-line p-4">
+                <li key={variant.key} className="rounded-[14px] border border-dash-line p-4">
                   <div className="grid grid-cols-2 gap-3 lg:grid-cols-6">
                     {!isAffiliate ? (
                       <div className="col-span-2">
@@ -844,7 +871,7 @@ function ProductForm({
                         <input
                           value={variant.sku}
                           onChange={(event) => setVariant(variant.key, { sku: event.target.value })}
-                          className={adminInputClass}
+                          className={`${adminInputClass} font-k-mono`}
                           placeholder="SKU (opcional)"
                           aria-label="SKU"
                         />
@@ -854,12 +881,14 @@ function ProductForm({
                           type="checkbox"
                           checked={variant.isActive}
                           onChange={(event) => setVariant(variant.key, { isActive: event.target.checked })}
-                          className="size-4 accent-orange-500"
+                          className="size-4 accent-[var(--dash-ink)]"
                         />
                         A la venta
                       </label>
                       {margin !== null ? (
-                        <span className={`text-sm ${margin < 0 ? "font-semibold text-red-700 dark:text-red-400" : "text-dash-muted"}`}>
+                        <span
+                          className={toneChip(margin < 0 ? "red" : "green")}
+                        >
                           Margen: {formatCents(margin)}
                           {price ? ` (${Math.round((margin / price) * 100)} %)` : ""}
                         </span>
@@ -896,14 +925,14 @@ function ProductForm({
         </section>
 
         <section className="flex flex-col gap-4">
-          <SectionTitle title="Fotos" description="La primera es la portada. JPG, PNG, WEBP o GIF de hasta 8 MB." />
+          <SectionTitle title="Fotos" icon={Image01Icon} tone="blue" description="La primera es la portada. JPG, PNG, WEBP o GIF de hasta 8 MB." />
           {images.length > 0 ? (
             <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
               {images.map((image, index) => (
-                <li key={image.key} className="flex flex-col gap-2 rounded-2xl border border-dash-line p-2">
+                <li key={image.key} className="flex flex-col gap-2 rounded-[14px] border border-dash-line p-2">
                   <div className="relative">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={image.url} alt="" className="aspect-square w-full rounded-xl object-cover" />
+                    <img src={image.url} alt="" className="aspect-square w-full rounded-[10px] object-cover" />
                     {index === 0 ? (
                       <span className="absolute left-2 top-2 rounded-full bg-dash-ink px-2 py-0.5 text-[11px] font-semibold text-dash-on-ink">
                         Portada
@@ -991,8 +1020,8 @@ function ProductForm({
           </div>
         </section>
 
-        <details className="rounded-2xl border border-dash-line p-4">
-          <summary className="cursor-pointer text-[15px] font-semibold text-dash-ink">Buscadores (opcional)</summary>
+        <details className="rounded-[14px] border border-dash-line p-4">
+          <summary className={cn(META_CLASS, "cursor-pointer")}>Buscadores (opcional)</summary>
           <div className="mt-4 flex flex-col gap-4">
             <Field label="Título para buscadores" hint="Vacío = el nombre del producto.">
               <input

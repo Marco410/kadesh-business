@@ -42,6 +42,7 @@ import {
   type AdKind,
   type AdTone,
 } from "./constants";
+import { METRIC_CLASS } from "./adsStyles";
 import {
   ADMIN_AD_QUERY,
   ADMIN_AD_STATS_QUERY,
@@ -202,7 +203,7 @@ function draftError(draft: Draft): string | null {
 
 function Counter({ value, max }: { value: string; max: number }) {
   return (
-    <span className={cn("mt-1 block text-right text-xs tabular-nums", value.length > max ? "text-red-700 dark:text-red-400" : "text-dash-faint")}>
+    <span className={cn("mt-1 block text-right text-xs tabular-nums", value.length > max ? "text-tint-red-fg" : "text-dash-faint")}>
       {value.length}/{max}
     </span>
   );
@@ -238,7 +239,7 @@ export default function AdminAdEditor({ adId, onClose, onSaved }: { adId: string
   return (
     <AdminModal open onClose={onClose} title="Anuncio" ariaLabel="Editar anuncio" size="xl">
       {detail.error ? (
-        <p className="text-sm text-red-700 dark:text-red-400">{adminErrorText(detail.error, "No se pudo abrir el anuncio.")}</p>
+        <p className="text-sm text-tint-red-fg">{adminErrorText(detail.error, "No se pudo abrir el anuncio.")}</p>
       ) : detail.data && !detail.data.ad ? (
         <p className="text-sm text-dash-muted">Ese anuncio ya no existe.</p>
       ) : (
@@ -406,8 +407,8 @@ function AdForm({
                 <label
                   key={option.value}
                   className={cn(
-                    "flex min-h-11 cursor-pointer flex-col rounded-xl border px-3 py-2 text-sm transition-colors",
-                    draft.kind === option.value ? "border-orange-400 bg-orange-50 dark:bg-orange-500/10" : "border-dash-line hover:border-dash-line-strong",
+                    "flex min-h-11 cursor-pointer flex-col rounded-[14px] border px-3 py-2 text-sm transition-colors",
+                    draft.kind === option.value ? "border-dash-ink bg-dash-surface-2" : "border-dash-line hover:border-dash-line-strong",
                   )}
                 >
                   <span className="flex items-center gap-2 font-semibold text-dash-ink">
@@ -416,7 +417,7 @@ function AdForm({
                       name="ad-kind"
                       checked={draft.kind === option.value}
                       onChange={() => changeKind(option.value)}
-                      className="size-4 accent-orange-500"
+                      className="size-4 accent-[var(--dash-ink)]"
                     />
                     {option.label}
                   </span>
@@ -439,7 +440,7 @@ function AdForm({
                 />
               </label>
               {draft.target ? (
-                <p className="flex items-center justify-between gap-3 rounded-xl border border-dash-line px-3 py-1 text-sm">
+                <p className="flex items-center justify-between gap-3 rounded-[14px] border border-dash-ink bg-dash-surface-2 px-3 py-1 text-sm">
                   <span className="min-w-0 truncate font-medium text-dash-ink">{draft.target.label}</span>
                   <AdminButton variant="ghost" size="sm" onClick={() => set({ target: null })}>
                     Quitar
@@ -513,8 +514,8 @@ function AdForm({
                     onClick={() => set({ tone })}
                     aria-pressed={draft.tone === tone}
                     className={cn(
-                      "inline-flex h-11 items-center gap-2 rounded-xl border px-3 text-sm",
-                      draft.tone === tone ? "border-orange-400 font-semibold text-dash-ink" : "border-dash-line text-dash-soft",
+                      "inline-flex h-11 cursor-pointer items-center gap-2 rounded-full border px-3.5 text-sm transition-colors",
+                      draft.tone === tone ? "border-dash-ink bg-dash-surface-2 font-semibold text-dash-ink" : "border-dash-line text-dash-soft hover:border-dash-line-strong",
                     )}
                   >
                     <span className={cn("size-4 rounded-full", AD_TONES[tone].button)} />
@@ -526,8 +527,8 @@ function AdForm({
                   onClick={() => set({ tone: normalizeHexTone(draft.customTone) ?? AD_CUSTOM_TONE_DEFAULT })}
                   aria-pressed={!isPresetTone(draft.tone)}
                   className={cn(
-                    "inline-flex h-11 items-center gap-2 rounded-xl border px-3 text-sm",
-                    !isPresetTone(draft.tone) ? "border-orange-400 font-semibold text-dash-ink" : "border-dash-line text-dash-soft",
+                    "inline-flex h-11 cursor-pointer items-center gap-2 rounded-full border px-3.5 text-sm transition-colors",
+                    !isPresetTone(draft.tone) ? "border-dash-ink bg-dash-surface-2 font-semibold text-dash-ink" : "border-dash-line text-dash-soft hover:border-dash-line-strong",
                   )}
                 >
                   <span
@@ -558,12 +559,12 @@ function AdForm({
                     spellCheck={false}
                     aria-label="Color en hexadecimal"
                     aria-invalid={!normalizeHexTone(draft.customTone)}
-                    className={cn(adminInputClass, "font-mono uppercase")}
+                    className={cn(adminInputClass, "font-k-mono uppercase")}
                   />
                 </div>
               ) : null}
               {!isPresetTone(draft.tone) && !normalizeHexTone(draft.customTone) ? (
-                <p className="mt-1 text-xs text-red-600 dark:text-red-400">Escribe un color como #1F8A70.</p>
+                <p className="mt-1 text-xs text-tint-red-fg">Escribe un color como #1F8A70.</p>
               ) : (
                 <p className="mt-1 text-xs text-dash-faint">
                   {isPresetTone(draft.tone)
@@ -578,7 +579,7 @@ function AdForm({
                 type="file"
                 accept="image/jpeg,image/png,image/webp"
                 onChange={(event) => pickImage(event.target.files?.[0] ?? null)}
-                className="block w-full text-sm text-dash-soft file:mr-3 file:h-11 file:rounded-xl file:border-0 file:bg-dash-surface-2 file:px-3 file:text-sm file:font-semibold file:text-dash-ink"
+                className="block w-full text-sm text-dash-soft file:mr-3 file:h-11 file:rounded-full file:border-0 file:bg-dash-surface-2 file:px-3 file:text-sm file:font-semibold file:text-dash-ink"
               />
               <span className="mt-1 block text-xs text-dash-faint">
                 Horizontal, hasta 5 MB. Sin imagen, los de producto o animal usan su foto.
@@ -591,8 +592,8 @@ function AdForm({
             </div>
           </div>
 
-          <fieldset className="flex flex-col gap-2 rounded-2xl border border-dash-line p-4">
-            <legend className="px-1 text-[13px] font-semibold text-dash-soft">Dónde se muestra</legend>
+          <fieldset className="flex flex-col gap-2 rounded-[14px] border border-dash-line p-4">
+            <legend className="px-1 font-k-mono text-[0.64rem] font-medium uppercase tracking-[0.07em] text-dash-muted">Dónde se muestra</legend>
             <div className="grid grid-cols-1 gap-x-4 sm:grid-cols-2">
               {AD_PLACEMENT_OPTIONS.map((option) => (
                 <label key={option.value} className="inline-flex min-h-11 cursor-pointer items-center gap-2 text-sm text-dash-ink">
@@ -600,7 +601,7 @@ function AdForm({
                     type="checkbox"
                     checked={draft.placements.includes(option.value)}
                     onChange={() => togglePlacement(option.value)}
-                    className="size-4 accent-orange-500"
+                    className="size-4 accent-[var(--dash-ink)]"
                   />
                   {option.label}
                   <span className="text-xs text-dash-faint">
@@ -611,7 +612,7 @@ function AdForm({
               ))}
             </div>
             {warnings.map((text) => (
-              <p key={text} className="text-xs text-amber-700 dark:text-amber-400">
+              <p key={text} className="text-xs text-tint-amber-fg">
                 {text} Se guarda igual.
               </p>
             ))}
@@ -649,11 +650,11 @@ function AdForm({
             </label>
           </div>
 
-          <fieldset className="flex flex-col gap-3 rounded-2xl border border-dash-line p-4">
-            <legend className="px-1 text-[13px] font-semibold text-dash-soft">Zona</legend>
+          <fieldset className="flex flex-col gap-3 rounded-[14px] border border-dash-line p-4">
+            <legend className="px-1 font-k-mono text-[0.64rem] font-medium uppercase tracking-[0.07em] text-dash-muted">Zona</legend>
             <div className="flex flex-wrap gap-x-4">
               <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 text-sm text-dash-ink">
-                <input type="radio" name="ad-geo" checked={draft.geoScope === "national"} onChange={() => set({ geoScope: "national" })} className="size-4 accent-orange-500" />
+                <input type="radio" name="ad-geo" checked={draft.geoScope === "national"} onChange={() => set({ geoScope: "national" })} className="size-4 accent-[var(--dash-ink)]" />
                 Todo el país
               </label>
               <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 text-sm text-dash-ink">
@@ -669,7 +670,7 @@ function AdForm({
                         : {}),
                     })
                   }
-                  className="size-4 accent-orange-500"
+                  className="size-4 accent-[var(--dash-ink)]"
                 />
                 Solo una zona
               </label>
@@ -713,8 +714,8 @@ function AdForm({
             ) : null}
           </fieldset>
 
-          <fieldset className="flex flex-col gap-4 rounded-2xl border border-dash-line p-4">
-            <legend className="px-1 text-[13px] font-semibold text-dash-soft">Anunciante y pago</legend>
+          <fieldset className="flex flex-col gap-4 rounded-[14px] border border-dash-line p-4">
+            <legend className="px-1 font-k-mono text-[0.64rem] font-medium uppercase tracking-[0.07em] text-dash-muted">Anunciante y pago</legend>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <label className="block">
                 <span className={adminLabelClass}>Anunciante</span>
@@ -771,7 +772,7 @@ function AdForm({
             <span className="mt-1 block text-xs text-dash-faint">Solo «Activo» y dentro de sus fechas se muestra.</span>
           </label>
 
-          <p className="text-[13px] font-semibold text-dash-soft">Así se ve</p>
+          <p className="font-k-mono text-[0.64rem] font-medium uppercase tracking-[0.07em] text-dash-muted">Así se ve</p>
           <AdPreviewCard
             kind={draft.kind}
             tone={draft.tone}
@@ -787,11 +788,12 @@ function AdForm({
           ) : null}
 
           {adStats ? (
-            <div className="rounded-2xl border border-dash-line p-3 text-sm">
-              <p className="font-semibold text-dash-ink">Últimos 30 días</p>
-              <p className="mt-1 tabular-nums text-dash-soft">
-                {adStats.impressions.toLocaleString("es-MX")} impresiones · {adStats.clicks.toLocaleString("es-MX")} clics ·{" "}
-                {formatCtr(adStats.clicks, adStats.impressions)}
+            <div className="rounded-[14px] border border-dash-line p-3 text-sm">
+              <p className="font-k-mono text-[0.64rem] font-medium uppercase tracking-[0.07em] text-dash-muted">Últimos 30 días</p>
+              <p className="mt-1.5 tabular-nums text-dash-soft">
+                <span className={METRIC_CLASS}>{adStats.impressions.toLocaleString("es-MX")}</span> impresiones ·{" "}
+                <span className={METRIC_CLASS}>{adStats.clicks.toLocaleString("es-MX")}</span> clics ·{" "}
+                <span className={METRIC_CLASS}>{formatCtr(adStats.clicks, adStats.impressions)}</span>
               </p>
               <AdminButton variant="outline" size="sm" className="mt-2" onClick={() => void copyReport()}>
                 Copiar reporte para el anunciante
@@ -800,10 +802,10 @@ function AdForm({
           ) : null}
 
           <div className="flex flex-wrap justify-end gap-2">
-            <AdminButton variant="ghost" onClick={onClose} disabled={saving}>
+            <AdminButton variant="outline" onClick={onClose} disabled={saving}>
               Cancelar
             </AdminButton>
-            <AdminButton type="submit" disabled={saving}>
+            <AdminButton type="submit" variant="dark" disabled={saving}>
               {saving ? "Guardando…" : "Guardar"}
             </AdminButton>
           </div>

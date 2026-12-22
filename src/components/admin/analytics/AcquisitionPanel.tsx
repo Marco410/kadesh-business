@@ -1,6 +1,8 @@
 "use client";
 
 import { useQuery } from "@apollo/client";
+import { Building06Icon, CheckmarkCircle02Icon, DollarCircleIcon, Link01Icon, Megaphone01Icon, Route01Icon, WebDesign01Icon } from "@hugeicons/core-free-icons";
+import { cn } from "kadesh/utils/cn";
 import { ANALYTICS_DAY_OPTIONS, parseAnalyticsDays } from "../constants";
 import { useAdminNavigation } from "../hooks/useAdminNavigation";
 import {
@@ -9,6 +11,7 @@ import {
   AdminFilterChips,
   AdminLoadingRows,
   AdminSectionCard,
+  AdminStatStrip,
   AdminStatTile,
   formatCredits,
 } from "../ui";
@@ -20,6 +23,7 @@ import {
 import { HELP } from "./help";
 import ViewGuide from "./ViewGuide";
 import { adminErrorText } from "../errors";
+import { ROW_CLASS, TABLE_WRAP_CLASS, TD_CLASS, TH_CLASS } from "./analyticsStyles";
 
 const pct = (part: number, total: number) => (total ? `${Math.round((part / total) * 100)}%` : "—");
 
@@ -34,28 +38,28 @@ function AcquisitionTable({
 }) {
   if (rows.length === 0) return <p className="text-sm text-dash-faint">{empty}</p>;
   return (
-    <div className="relative -mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
+    <div className={TABLE_WRAP_CLASS}>
       <table className="w-full min-w-[420px] text-left text-sm">
-        <thead className="text-dash-muted text-[12px] font-semibold uppercase tracking-[0.04em] bg-dash-surface-2/60">
+        <thead>
           <tr>
-            <th className="py-2 pr-3 font-medium">{keyLabel}</th>
-            <th className="py-2 pr-3 font-medium">Empresas</th>
-            <th className="py-2 pr-3 font-medium">Extrajeron</th>
-            <th className="py-2 font-medium">Pagaron</th>
+            <th className={TH_CLASS}>{keyLabel}</th>
+            <th className={TH_CLASS}>Empresas</th>
+            <th className={TH_CLASS}>Extrajeron</th>
+            <th className={TH_CLASS}>Pagaron</th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-dash-line">
+        <tbody>
           {rows.map((row) => (
-            <tr key={row.key}>
-              <td className="max-w-[16rem] truncate py-2 pr-3 text-dash-ink" title={row.key}>
+            <tr key={row.key} className={ROW_CLASS}>
+              <td className={cn(TD_CLASS, "max-w-[16rem] truncate text-dash-ink")} title={row.key}>
                 {row.key}
               </td>
-              <td className="py-2 pr-3 tabular-nums text-dash-ink">{row.companies}</td>
-              <td className="whitespace-nowrap py-2 pr-3 tabular-nums text-dash-muted">
+              <td className={cn(TD_CLASS, "tabular-nums text-dash-ink")}>{row.companies}</td>
+              <td className={cn(TD_CLASS, "whitespace-nowrap tabular-nums text-dash-muted")}>
                 {pct(row.activated, row.companies)} <span className="text-xs">({row.activated})</span>
               </td>
-              <td className="whitespace-nowrap py-2 tabular-nums text-dash-muted">
-                <span className="font-medium text-emerald-700 dark:text-emerald-400">{pct(row.paid, row.companies)}</span>{" "}
+              <td className={cn(TD_CLASS, "whitespace-nowrap tabular-nums text-dash-muted")}>
+                <span className="font-semibold text-tint-green-fg">{pct(row.paid, row.companies)}</span>{" "}
                 <span className="text-xs">({row.paid})</span>
               </td>
             </tr>
@@ -101,15 +105,22 @@ export default function AcquisitionPanel() {
         <AdminEmptyState title="No hay registros en este periodo" description="Elige un periodo más largo." />
       ) : (
         <>
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-            <AdminStatTile label="Empresas registradas" value={formatCredits(acquisition.companies)} />
+          <AdminStatStrip ariaLabel="Registros del periodo" columns="grid-cols-2 sm:grid-cols-3">
+            <AdminStatTile bare icon={Building06Icon} iconTone="violet" label="Empresas registradas" value={formatCredits(acquisition.companies)} />
             <AdminStatTile
+              bare
+              icon={Link01Icon}
+              iconTone="teal"
               label="Con origen guardado"
               help={HELP.acquisitionWithData}
               value={pct(acquisition.withData, acquisition.companies)}
               hint={`${acquisition.withData} de ${acquisition.companies}`}
             />
             <AdminStatTile
+              bare
+              icon={DollarCircleIcon}
+              iconTone="green"
+              tone="success"
               label="Pagaron"
               help={HELP.acquisitionPaid}
               value={pct(
@@ -117,21 +128,21 @@ export default function AcquisitionPanel() {
                 acquisition.companies,
               )}
             />
-          </div>
+          </AdminStatStrip>
 
-          <AdminSectionCard title="Por canal" help={HELP.acquisitionChannels}>
+          <AdminSectionCard title="Por canal" help={HELP.acquisitionChannels} icon={Route01Icon} tone="teal">
             <AcquisitionTable rows={acquisition.channels} keyLabel="Canal" empty="Sin registros." />
           </AdminSectionCard>
 
           <div className="grid grid-cols-1 gap-4 xl:grid-cols-2 xl:items-start">
-            <AdminSectionCard title="Página de entrada" description="Primera página que vieron (sin parámetros)." help={HELP.acquisitionLandings}>
+            <AdminSectionCard title="Página de entrada" description="Primera página que vieron (sin parámetros)." help={HELP.acquisitionLandings} icon={WebDesign01Icon} tone="blue">
               <AcquisitionTable
                 rows={acquisition.landings}
                 keyLabel="Página"
                 empty="Todavía no hay registros con página de entrada."
               />
             </AdminSectionCard>
-            <AdminSectionCard title="Campañas" description="utm_campaign de los enlaces." help={HELP.acquisitionCampaigns}>
+            <AdminSectionCard title="Campañas" description="utm_campaign de los enlaces." help={HELP.acquisitionCampaigns} icon={Megaphone01Icon} tone="orange">
               <AcquisitionTable
                 rows={acquisition.campaigns}
                 keyLabel="Campaña"

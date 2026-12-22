@@ -38,6 +38,8 @@ import {
 } from "slate-react";
 import type { BaseEditor } from "slate";
 import type { BlogDocument, BlogElement, BlogText } from "./blog-document";
+import { FOCUS_RING_CLASS } from "kadesh/components/profile/sales/clientesStyles";
+import { adminButtonClass, adminInputClass } from "./ui";
 
 declare module "slate" {
   interface CustomTypes {
@@ -517,7 +519,7 @@ export default function AdminBlogEditor({
       onValueChange={(next) => onChange(next as BlogDocument)}
     >
       <div
-        className={`overflow-hidden rounded-xl border border-dash-line bg-dash-surface ${
+        className={`overflow-hidden rounded-[14px] border border-dash-line bg-dash-surface transition-[border-color,box-shadow] focus-within:border-dash-ink focus-within:ring-[3px] focus-within:ring-dash-ink/10 ${
           expanded ? "min-h-[70vh]" : ""
         }`}
       >
@@ -590,7 +592,7 @@ function Toolbar({
   }
 
   return (
-    <div className="border-b border-dash-line">
+    <div className="border-b border-dash-line bg-dash-surface-2">
       <div className="flex flex-wrap items-center gap-1 p-1">
         <div className="relative shrink-0">
           <button
@@ -602,12 +604,12 @@ function Toolbar({
               setBlockOpen((open) => !open);
               setMoreOpen(false);
             }}
-            className="h-11 min-w-28 rounded-lg px-3 text-left text-sm font-semibold text-dash-ink cursor-pointer hover:bg-dash-hover"
+            className={`h-11 min-w-28 cursor-pointer rounded-[10px] px-3 text-left font-k-display text-sm font-semibold text-dash-ink hover:bg-dash-hover ${FOCUS_RING_CLASS}`}
           >
             {blockLabel}
           </button>
           {blockOpen ? (
-            <div className="absolute left-0 top-12 z-20 w-40 rounded-2xl border border-dash-line bg-dash-surface p-1 shadow-dash-lift">
+            <div className="absolute left-0 top-12 z-20 w-40 rounded-[14px] border border-dash-line bg-dash-surface p-1 shadow-dash-lift">
               {BLOCKS.map((item) => (
                 <button
                   key={item.id}
@@ -617,7 +619,9 @@ function Toolbar({
                     run(() => setBlock(editor, item.id));
                     setBlockOpen(false);
                   }}
-                  className="flex h-11 w-full items-center rounded-lg px-3 text-left text-sm font-medium text-dash-ink hover:bg-dash-hover cursor-pointer"
+                  className={`flex h-11 w-full cursor-pointer items-center rounded-[10px] px-3 text-left text-sm font-medium hover:bg-dash-hover ${
+                    item.id === block ? "bg-dash-surface-2 font-semibold text-dash-ink" : "text-dash-soft"
+                  }`}
                 >
                   {item.label}
                 </button>
@@ -653,7 +657,7 @@ function Toolbar({
             <span className="text-base font-bold leading-none">…</span>
           </ToolButton>
           {moreOpen ? (
-            <div className="absolute left-0 top-12 z-20 w-44 rounded-2xl border border-dash-line bg-dash-surface p-1 shadow-dash-lift">
+            <div className="absolute left-0 top-12 z-20 w-44 rounded-[14px] border border-dash-line bg-dash-surface p-1 shadow-dash-lift">
               <MenuMark editor={editor} mark="underline" label="Subrayado" icon={TextUnderlineIcon} onDone={() => setMoreOpen(false)} />
               <MenuMark editor={editor} mark="strikethrough" label="Tachado" icon={TextStrikethroughIcon} onDone={() => setMoreOpen(false)} />
               <MenuMark editor={editor} mark="code" label="Código" icon={CodeIcon} onDone={() => setMoreOpen(false)} />
@@ -663,7 +667,7 @@ function Toolbar({
           ) : null}
         </div>
 
-        <span className="mx-1 h-6 w-px shrink-0 bg-dash-surface-3" />
+        <span className="mx-1 h-6 w-px shrink-0 bg-dash-line-strong" />
 
         <ToolButton
           label="Lista"
@@ -680,7 +684,7 @@ function Toolbar({
           <HugeiconsIcon icon={LeftToRightListNumberIcon} size={18} />
         </ToolButton>
 
-        <span className="mx-1 h-6 w-px shrink-0 bg-dash-surface-3" />
+        <span className="mx-1 h-6 w-px shrink-0 bg-dash-line-strong" />
 
         <ToolButton label="Separador" onClick={() => run(() => insertDivider(editor))}>
           <HugeiconsIcon icon={MinusSignIcon} size={18} />
@@ -707,7 +711,7 @@ function Toolbar({
           <HugeiconsIcon icon={CodeIcon} size={18} />
         </ToolButton>
 
-        <span className="mx-1 h-6 w-px shrink-0 bg-dash-surface-3" />
+        <span className="mx-1 h-6 w-px shrink-0 bg-dash-line-strong" />
 
         <ToolButton
           label={expanded ? "Reducir editor" : "Ampliar editor"}
@@ -734,7 +738,7 @@ function Toolbar({
               setLinkOpen(false);
             }}
             placeholder="https://"
-            className="h-11 min-w-0 flex-1 rounded-lg border border-dash-line bg-dash-surface px-3 text-sm text-dash-ink"
+            className={`${adminInputClass} min-w-0 flex-1 font-k-mono text-[13px]`}
           />
           <button
             type="button"
@@ -743,7 +747,7 @@ function Toolbar({
               run(() => applyLink(editor, href));
               setLinkOpen(false);
             }}
-            className="h-11 rounded-lg bg-orange-500 px-4 text-sm font-semibold text-white cursor-pointer"
+            className={adminButtonClass({ variant: "dark" })}
           >
             Aplicar
           </button>
@@ -755,7 +759,7 @@ function Toolbar({
                 run(() => removeLink(editor));
                 setLinkOpen(false);
               }}
-              className="h-11 rounded-lg px-3 text-sm font-semibold text-dash-muted cursor-pointer"
+              className={adminButtonClass({ variant: "ghost" })}
             >
               Quitar
             </button>
@@ -785,10 +789,10 @@ function ToolButton({
       title={label}
       onMouseDown={(event) => event.preventDefault()}
       onClick={onClick}
-      className={`inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400 ${
+      className={`inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-[10px] transition-colors ${FOCUS_RING_CLASS} ${
         selected
-          ? "bg-orange-500/15 text-orange-700 dark:text-orange-300"
-          : "text-dash-soft hover:bg-dash-hover"
+          ? "bg-dash-ink text-dash-on-ink"
+          : "text-dash-soft hover:bg-dash-hover hover:text-dash-ink"
       }`}
     >
       {children}
@@ -818,9 +822,9 @@ function MenuMark({
         ReactEditor.focus(editor);
         onDone();
       }}
-      className={`flex h-11 w-full items-center gap-2 rounded-lg px-3 text-left text-sm font-medium cursor-pointer ${
+      className={`flex h-11 w-full cursor-pointer items-center gap-2 rounded-[10px] px-3 text-left text-sm font-medium ${
         isMarkActive(editor, mark)
-          ? "bg-orange-500/15 text-orange-700 dark:text-orange-300"
+          ? "bg-dash-ink text-dash-on-ink"
           : "text-dash-ink hover:bg-dash-hover"
       }`}
     >

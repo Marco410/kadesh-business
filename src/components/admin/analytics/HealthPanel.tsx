@@ -3,7 +3,16 @@
 import { useMemo } from "react";
 import { useQuery } from "@apollo/client";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { ArrowRight01Icon } from "@hugeicons/core-free-icons";
+import {
+  Alert02Icon,
+  ArrowRight01Icon,
+  ChartIncreaseIcon,
+  CheckmarkCircle02Icon,
+  EyeIcon,
+  UserRemove01Icon,
+} from "@hugeicons/core-free-icons";
+import type { IconSvgElement } from "@hugeicons/react";
+import { DashAvatar, type AppTone } from "kadesh/components/app-shell";
 import { formatDate, formatDateShort } from "kadesh/utils/format-date";
 import { useUser } from "kadesh/utils/UserContext";
 import { cn } from "kadesh/utils/cn";
@@ -26,6 +35,7 @@ import {
   AdminLoadingRows,
   AdminPagination,
   AdminSearchInput,
+  AdminStatStrip,
   AdminStatTile,
   InfoTip,
   formatPersonName,
@@ -42,6 +52,16 @@ import HowHealthWorks from "./HowHealthWorks";
 import { HELP } from "./help";
 import ViewGuide from "./ViewGuide";
 import { adminErrorText } from "../errors";
+import { CLICK_ROW_CLASS, COMPANY_LINK_CLASS, TD_BASE_CLASS, TH_BASE_CLASS } from "./analyticsStyles";
+
+/** Color layer: icon and tone of each level / signal cell (by meaning). */
+const CELL_STYLE: Record<string, { icon: IconSvgElement; tone: AppTone }> = {
+  healthy: { icon: CheckmarkCircle02Icon, tone: "green" },
+  watch: { icon: EyeIcon, tone: "amber" },
+  risk: { icon: Alert02Icon, tone: "red" },
+  churn_risk: { icon: UserRemove01Icon, tone: "red" },
+  upsell: { icon: ChartIncreaseIcon, tone: "green" },
+};
 
 /** Cada parte ocupa un ancho según sus puntos máximos: la fila completa son los 100 puntos. */
 const PARTS_GRID = { gridTemplateColumns: HEALTH_COMPONENTS.map((part) => `${part.max}fr`).join(" ") };
@@ -68,10 +88,10 @@ function ComponentBars({
                 className={cn(
                   "h-full rounded-full",
                   points / part.max >= 0.7
-                    ? "bg-emerald-500"
+                    ? "bg-tint-green-fg"
                     : points / part.max >= 0.4
-                      ? "bg-amber-500"
-                      : "bg-red-500",
+                      ? "bg-tint-amber-fg"
+                      : "bg-tint-red-fg",
                 )}
                 style={{ width: `${Math.max((points / part.max) * 100, points > 0 ? 6 : 0)}%` }}
               />
@@ -152,10 +172,14 @@ export default function HealthPanel() {
         riesgo de baja: son a quién llamar primero. Toca una empresa para abrir su 360.
       </ViewGuide>
 
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
+      <AdminStatStrip ariaLabel="Cuentas por nivel y señal" columns="grid-cols-2 sm:grid-cols-3 lg:grid-cols-5">
         {HEALTH_LEVELS.map((item) => (
           <AdminStatTile
             key={item.slug}
+            bare
+            icon={CELL_STYLE[item.value].icon}
+            iconTone={CELL_STYLE[item.value].tone}
+            selected={level?.slug === item.slug}
             label={item.label}
             value={count(item.value)}
             tone={
@@ -174,6 +198,10 @@ export default function HealthPanel() {
         {HEALTH_SIGNALS.map((item) => (
           <AdminStatTile
             key={item.slug}
+            bare
+            icon={CELL_STYLE[item.value].icon}
+            iconTone={CELL_STYLE[item.value].tone}
+            selected={signal?.slug === item.slug}
             label={item.label}
             value={count(item.value)}
             hint={item.value === "churn_risk" ? "Pueden irse" : "Pueden comprar más"}
@@ -182,7 +210,7 @@ export default function HealthPanel() {
             onClick={() => toggle("senal", item.slug, signal?.slug === item.slug)}
           />
         ))}
-      </div>
+      </AdminStatStrip>
 
       <div className="flex flex-col gap-3">
         <AdminSearchInput
@@ -235,14 +263,20 @@ export default function HealthPanel() {
                 <button
                   type="button"
                   onClick={() => openCompany(health.companyId)}
-                  className={cn(surfaceClass, "w-full p-4 text-left cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400")}
+                  className={cn(
+                    surfaceClass,
+                    "w-full cursor-pointer p-4 text-left transition-colors hover:border-dash-line-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#a8561f] dark:focus-visible:outline-[#ffa366]",
+                  )}
                 >
                   <div className="flex items-start justify-between gap-3">
-                    <div className="min-w-0">
-                      <p className="font-semibold text-dash-ink">{health.companyName}</p>
-                      <p className="mt-0.5 text-xs text-dash-muted">
-                        {health.planName ?? "Sin plan"}
-                      </p>
+                    <div className="flex min-w-0 items-center gap-2.5">
+                      <DashAvatar name={health.companyName} tone="person" toneKey={health.companyId} />
+                      <div className="min-w-0">
+                        <p className="truncate font-semibold text-dash-ink">{health.companyName}</p>
+                        <p className="mt-0.5 text-xs text-dash-muted">
+                          {health.planName ?? "Sin plan"}
+                        </p>
+                      </div>
                     </div>
                     <HealthBadge score={health.score} label={health.label} showLabel />
                   </div>
@@ -266,20 +300,20 @@ export default function HealthPanel() {
 
           <div className={cn(surfaceClass, "relative hidden overflow-x-auto lg:block")}>
             <table className="w-full min-w-[1040px] text-left text-sm">
-              <thead className="border-b border-dash-line text-dash-muted text-[12px] font-semibold uppercase tracking-[0.04em] bg-dash-surface-2/60">
+              <thead>
                 <tr>
-                  <th className="px-4 py-3">Empresa</th>
-                  <th className="px-4 py-3">
+                  <th className={cn(TH_BASE_CLASS, "py-3 px-4")}>Empresa</th>
+                  <th className={cn(TH_BASE_CLASS, "py-3 px-4")}>
                     <span className="inline-flex items-center gap-1">
                       Salud <InfoTip label="Salud">{HELP.healthScore}</InfoTip>
                     </span>
                   </th>
-                  <th className="px-4 py-3">
+                  <th className={cn(TH_BASE_CLASS, "py-3 px-4")}>
                     <span className="inline-flex items-center gap-1">
                       Señales <InfoTip label="Señales">{HELP.healthSignals}</InfoTip>
                     </span>
                   </th>
-                  <th className="w-80 px-4 py-3">
+                  <th className={cn(TH_BASE_CLASS, "py-3 w-80 px-4")}>
                     <span className="sr-only">Partes de la salud</span>
                     <span className="mb-1 inline-flex items-center gap-1">
                       Partes <InfoTip label="Partes de la salud">{HELP.healthParts}</InfoTip>
@@ -292,31 +326,34 @@ export default function HealthPanel() {
                       ))}
                     </span>
                   </th>
-                  <th className="px-4 py-3">
+                  <th className={cn(TH_BASE_CLASS, "py-3 px-4")}>
                     <span className="inline-flex items-center gap-1">
                       Equipo <InfoTip label="Equipo">{HELP.healthTeam}</InfoTip>
                     </span>
                   </th>
-                  <th className="w-10 px-2 py-3">
+                  <th className={cn(TH_BASE_CLASS, "py-3 w-10 px-2")}>
                     <span className="sr-only">Abrir</span>
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-dash-line">
+              <tbody>
                 {rows.map((health) => (
                   <tr
                     key={health.companyId}
                     onClick={() => openCompany(health.companyId)}
-                    className="cursor-pointer hover:bg-black/[0.03] dark:hover:bg-white/5"
+                    className={CLICK_ROW_CLASS}
                   >
-                    <td className="px-4 py-3 align-top">
+                    <td className={cn(TD_BASE_CLASS, "px-4 py-3 align-top")}>
+                      <div className="flex items-start gap-2.5">
+                      <DashAvatar name={health.companyName} tone="person" toneKey={health.companyId} />
+                      <div className="min-w-0">
                       <button
                         type="button"
                         onClick={(e) => {
                           e.stopPropagation();
                           openCompany(health.companyId);
                         }}
-                        className="rounded text-left font-semibold text-dash-ink hover:text-orange-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400 dark:hover:text-orange-400 cursor-pointer"
+                        className={COMPANY_LINK_CLASS}
                       >
                         {health.companyName}
                       </button>
@@ -331,24 +368,26 @@ export default function HealthPanel() {
                           Cuenta de {formatPersonName(health.accountManager.name, health.accountManager.lastName)}
                         </p>
                       ) : null}
+                      </div>
+                      </div>
                     </td>
-                    <td className="px-4 py-3 align-top">
+                    <td className={cn(TD_BASE_CLASS, "px-4 py-3 align-top")}>
                       <HealthBadge score={health.score} label={health.label} showLabel />
                       <div className="mt-1">
                         <HealthTrend trend={health.trend} changePct={health.changePct} />
                       </div>
                     </td>
-                    <td className="max-w-xs px-4 py-3 align-top">
+                    <td className={cn(TD_BASE_CLASS, "max-w-xs px-4 py-3 align-top")}>
                       {health.flags.length ? (
                         <HealthSignals flags={health.flags} />
                       ) : (
                         <span className="text-xs text-dash-faint">—</span>
                       )}
                     </td>
-                    <td className="px-4 py-3 align-top">
+                    <td className={cn(TD_BASE_CLASS, "px-4 py-3 align-top")}>
                       <ComponentBars health={health} showLabels={false} />
                     </td>
-                    <td className="px-4 py-3 align-top text-xs text-dash-muted">
+                    <td className={cn(TD_BASE_CLASS, "px-4 py-3 align-top text-xs text-dash-muted")}>
                       <p className="tabular-nums">
                         {health.activeUsers} de {health.teamSize} entraron
                       </p>
@@ -356,7 +395,7 @@ export default function HealthPanel() {
                         {health.lastSeenAt ? formatDate(health.lastSeenAt) : "Nadie ha entrado"}
                       </p>
                     </td>
-                    <td className="px-2 py-3 align-top text-dash-faint">
+                    <td className={cn(TD_BASE_CLASS, "px-2 py-3 align-top text-dash-faint")}>
                       <HugeiconsIcon icon={ArrowRight01Icon} size={18} />
                     </td>
                   </tr>

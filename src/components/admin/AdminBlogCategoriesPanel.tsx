@@ -3,6 +3,10 @@
 import { useState, type FormEvent } from "react";
 import { useMutation, useQuery } from "@apollo/client";
 import { sileo } from "sileo";
+import { HugeiconsIcon } from "@hugeicons/react";
+import { FolderAddIcon, Image01Icon, PencilEdit02Icon, Upload04Icon } from "@hugeicons/core-free-icons";
+import { ToneIcon } from "kadesh/components/app-shell";
+import { cn } from "kadesh/utils/cn";
 import { getCategoryLabel } from "kadesh/components/blog/constants";
 import { imageFileError } from "./blog-image";
 import { adminErrorText } from "./errors";
@@ -18,21 +22,19 @@ import {
   POST_PRODUCT,
   POST_PRODUCT_BADGE,
   POST_PRODUCT_LABELS,
-  POST_PRODUCT_OPTIONS,
 } from "./constants";
+import BlogProductPicker from "./BlogProductPicker";
 import {
+  AdminButton,
   AdminEmptyState,
   AdminErrorState,
   AdminLoadingRows,
   AdminStatusBadge,
+  adminButtonClass,
+  adminInputClass,
+  adminLabelClass,
   surfaceClass,
 } from "./ui";
-
-const fieldClass =
-  "h-11 w-full rounded-xl border border-dash-line bg-dash-surface px-3 text-sm text-dash-ink placeholder:text-dash-faint focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400";
-
-const labelClass =
-  "block text-xs font-medium text-dash-muted mb-1";
 
 export default function AdminBlogCategoriesPanel() {
   const [editing, setEditing] = useState<AdminBlogCategoryRow | null>(null);
@@ -119,67 +121,61 @@ export default function AdminBlogCategoriesPanel() {
   }
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,380px)_minmax(0,1fr)] lg:items-start">
       <form
         onSubmit={handleSubmit}
-        className={`${surfaceClass} p-4 sm:p-5 flex flex-col gap-4`}
+        className={cn(
+          surfaceClass,
+          "flex flex-col gap-4 p-5 sm:p-6 lg:sticky lg:top-24",
+          editing ? "border-dash-ink" : null,
+        )}
       >
         <div>
-          <h2 className="text-lg font-bold text-dash-ink">
+          <h2 className="flex items-center gap-2 font-k-display text-lg font-bold tracking-[-0.02em] text-dash-ink">
+            <ToneIcon icon={editing ? PencilEdit02Icon : FolderAddIcon} tone="orange" size="card" />
             {editing ? "Editar categoría" : "Nueva categoría"}
           </h2>
-          <p className="text-sm text-dash-muted mt-1">
+          <p className="mt-1.5 text-sm text-dash-muted">
             El nombre es el que ve la gente. La dirección se arma sola. Si ya
             tiene artículos, el nombre se queda para no cambiar esa dirección.
           </p>
         </div>
 
         <label className="block">
-          <span className={labelClass}>Nombre</span>
+          <span className={adminLabelClass}>Nombre</span>
           <input
             value={name}
             onChange={(event) => setName(event.target.value)}
             disabled={nameLocked || saving}
-            className={`${fieldClass} disabled:opacity-60`}
+            className={adminInputClass}
             placeholder="Prospección B2B"
           />
         </label>
 
         <fieldset>
-          <legend className={labelClass}>Blog</legend>
-          <div className="grid grid-cols-3 gap-2">
-            {POST_PRODUCT_OPTIONS.map((option) => {
-              const selected = product === option.value;
-              return (
-                <button
-                  key={option.value}
-                  type="button"
-                  aria-pressed={selected}
-                  onClick={() => setProduct(option.value)}
-                  className={`h-11 rounded-xl border text-sm font-semibold cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400 ${
-                    selected
-                      ? "border-orange-500 bg-orange-500/10 text-orange-700 dark:text-orange-300"
-                      : "border-dash-line text-dash-ink"
-                  }`}
-                >
-                  {option.label}
-                </button>
-              );
-            })}
-          </div>
+          <legend className={adminLabelClass}>Blog</legend>
+          <BlogProductPicker value={product} onChange={setProduct} />
         </fieldset>
 
         <div>
-          <span className={labelClass}>Imagen</span>
+          <span className={adminLabelClass}>Imagen</span>
           {editing?.image?.url && !imageFile ? (
             <img
               src={editing.image.url}
               alt=""
-              className="mb-3 h-24 w-24 rounded-xl object-cover"
+              className="mb-3 h-24 w-24 rounded-[14px] border border-dash-line object-cover"
             />
           ) : null}
-          <label className="inline-flex h-11 max-w-full cursor-pointer items-center truncate rounded-full border border-dash-line px-4 text-sm font-semibold text-dash-ink">
-            {imageFile ? imageFile.name : "Elegir imagen"}
+          <label
+            className={adminButtonClass({
+              variant: "outline",
+              size: "sm",
+              className:
+                "max-w-full focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[#a8561f] dark:focus-within:outline-[#ffa366]",
+            })}
+          >
+            <HugeiconsIcon icon={Upload04Icon} size={16} className="shrink-0" />
+            <span className="truncate">{imageFile ? imageFile.name : "Elegir imagen"}</span>
             <input
               type="file"
               accept="image/jpeg,image/png,image/webp,image/gif"
@@ -189,28 +185,20 @@ export default function AdminBlogCategoriesPanel() {
           </label>
         </div>
 
-        <div className="flex flex-col gap-2 sm:flex-row">
+        <div className="flex flex-col-reverse gap-2 sm:flex-row">
           {editing ? (
-            <button
-              type="button"
-              onClick={resetForm}
-              disabled={saving}
-              className="h-11 rounded-full px-5 text-sm font-semibold text-dash-muted cursor-pointer"
-            >
+            <AdminButton variant="ghost" onClick={resetForm} disabled={saving}>
               Cancelar
-            </button>
+            </AdminButton>
           ) : null}
-          <button
-            type="submit"
-            disabled={saving}
-            className="h-11 rounded-full dash-grad-accent hover:shadow-dash-accent-lift text-white px-5 text-sm font-semibold disabled:opacity-60 cursor-pointer disabled:cursor-not-allowed shadow-dash-accent"
-          >
+          {/* Ink, not orange: the top bar «Nuevo» is the screen's one orange action. */}
+          <AdminButton type="submit" variant="dark" disabled={saving}>
             {saving
               ? "Guardando..."
               : editing
                 ? "Guardar categoría"
                 : "Agregar categoría"}
-          </button>
+          </AdminButton>
         </div>
       </form>
 
@@ -224,21 +212,30 @@ export default function AdminBlogCategoriesPanel() {
           description="Agrega la primera para poder asignarla a un artículo."
         />
       ) : (
-        <ul className="flex flex-col gap-2">
-          {categories.map((category) => (
-            <li key={category.id} className={`${surfaceClass} p-3 sm:p-4`}>
-              <div className="flex items-center gap-3">
+        <ul className={cn(surfaceClass, "min-w-0 divide-y divide-dash-line overflow-hidden")}>
+          {categories.map((category) => {
+            const isEditing = editing?.id === category.id;
+            return (
+              <li
+                key={category.id}
+                className={cn(
+                  "flex items-center gap-3 px-4 py-3",
+                  isEditing ? "bg-dash-surface-2 shadow-[inset_3px_0_0_var(--dash-ink)]" : null,
+                )}
+              >
                 {category.image?.url ? (
                   <img
                     src={category.image.url}
                     alt=""
-                    className="h-14 w-14 shrink-0 rounded-xl object-cover"
+                    className="size-11 shrink-0 rounded-[12px] border border-dash-line object-cover"
                   />
                 ) : (
-                  <div className="h-14 w-14 shrink-0 rounded-xl bg-dash-surface-2" />
+                  <span className="flex size-11 shrink-0 items-center justify-center rounded-[12px] border border-dash-line bg-dash-surface-2 text-dash-faint">
+                    <HugeiconsIcon icon={Image01Icon} size={16} />
+                  </span>
                 )}
                 <div className="min-w-0 flex-1">
-                  <p className="font-semibold text-dash-ink truncate">
+                  <p className="truncate font-k-display font-semibold tracking-[-0.01em] text-dash-ink">
                     {getCategoryLabel(category.name)}
                   </p>
                   <div className="mt-1 flex flex-wrap items-center gap-2">
@@ -253,21 +250,17 @@ export default function AdminBlogCategoriesPanel() {
                         POST_PRODUCT_BADGE.all
                       }
                     />
-                    <span className="text-xs text-dash-muted">
+                    <span className="font-k-mono text-[0.72rem] text-dash-muted">
                       {category.postsCount ?? 0} artículos
                     </span>
                   </div>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => startEdit(category)}
-                  className="h-11 shrink-0 rounded-xl px-3 text-sm font-semibold text-orange-600 dark:text-orange-400 cursor-pointer"
-                >
+                <AdminButton variant="outline" size="sm" onClick={() => startEdit(category)} className="shrink-0">
                   Editar
-                </button>
-              </div>
-            </li>
-          ))}
+                </AdminButton>
+              </li>
+            );
+          })}
         </ul>
       )}
     </div>

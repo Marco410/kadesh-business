@@ -3,6 +3,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery } from "@apollo/client";
 import { sileo } from "sileo";
+import { DashAvatar } from "kadesh/components/app-shell";
+import { cn } from "kadesh/utils/cn";
 import { formatDateShort } from "kadesh/utils/format-date";
 import { useApplyOnKeyChange } from "kadesh/utils/useApplyOnKeyChange";
 import {
@@ -33,9 +35,18 @@ import {
   AdminPagination,
   AdminSearchInput,
   AdminStatusBadge,
+  adminButtonClass,
+  adminTheadClass,
   formatPersonName,
   surfaceClass,
 } from "./ui";
+import { MONO_META_CLASS, NAME_CLASS, SERVICE_STATUS_TONE, toneDot } from "./pet/petStyles";
+
+/** Status filter with the tone dot of each status; «Todos» has none. */
+const STATUS_FILTER_OPTIONS = PET_PLACE_SERVICE_STATUS_OPTIONS.map((option) => ({
+  ...option,
+  dot: option.value === "all" ? undefined : toneDot(SERVICE_STATUS_TONE[option.value] ?? "gray"),
+}));
 import { SUBSCRIPTION_STATUS } from "kadesh/constants/constans";
 import { adminErrorText } from "./errors";
 import { useConfirm } from "kadesh/components/shared";
@@ -221,7 +232,7 @@ export default function AdminPetPlaceServicesPanel({
         />
         <AdminFilterChips
           label="Estado"
-          options={PET_PLACE_SERVICE_STATUS_OPTIONS}
+          options={STATUS_FILTER_OPTIONS}
           value={status}
           onChange={(value) => {
             setStatus(value);
@@ -246,7 +257,7 @@ export default function AdminPetPlaceServicesPanel({
               <article key={service.id} className={`${surfaceClass} p-4`}>
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <p className="font-semibold text-dash-ink">
+                    <p className={cn(NAME_CLASS, "text-[15px]")}>
                       {service.name ?? "Servicio"}
                     </p>
                     <p className="text-xs text-dash-muted mt-0.5">
@@ -272,7 +283,7 @@ export default function AdminPetPlaceServicesPanel({
                 <button
                   type="button"
                   onClick={() => setSelectedId(service.id)}
-                  className="mt-4 h-11 w-full rounded-xl bg-orange-500 text-white text-sm font-semibold cursor-pointer"
+                  className={adminButtonClass({ variant: "dark", className: "mt-4 w-full" })}
                 >
                   Revisar
                 </button>
@@ -280,46 +291,55 @@ export default function AdminPetPlaceServicesPanel({
             ))}
           </div>
 
-          <div className={`${surfaceClass} hidden md:block overflow-x-auto`}>
-            <table className="min-w-[920px] w-full text-sm">
-              <thead>
-                <tr className="text-left text-dash-muted border-b border-dash-line text-[12px] font-semibold uppercase tracking-[0.04em] bg-dash-surface-2/60">
-                  <th className="px-4 py-3">Servicio</th>
-                  <th className="px-4 py-3">Clínica</th>
-                  <th className="px-4 py-3">Quién lo pidió</th>
-                  <th className="px-4 py-3">Estado</th>
-                  <th className="px-4 py-3 text-right">Acción</th>
+          <div className={`${surfaceClass} relative hidden md:block overflow-x-auto`}>
+            <table className="min-w-[860px] w-full text-sm">
+              <thead className={adminTheadClass}>
+                <tr className="text-left">
+                  <th className="px-4 py-3 font-medium">Servicio</th>
+                  <th className="px-4 py-3 font-medium">Clínica</th>
+                  <th className="px-4 py-3 font-medium">Quién lo pidió</th>
+                  <th className="px-4 py-3 font-medium">Estado</th>
+                  <th className="px-4 py-3 text-right font-medium">Acción</th>
                 </tr>
               </thead>
               <tbody>
                 {services.map((service) => (
                   <tr
                     key={service.id}
-                    className="border-b border-dash-line last:border-0"
+                    className="border-b border-dash-line transition-colors last:border-0 hover:bg-dash-hover"
                   >
                     <td className="px-4 py-3 align-top">
-                      <div className="font-semibold text-dash-ink">
+                      <div className={NAME_CLASS}>
                         {service.name ?? "Servicio"}
                       </div>
-                      <div className="text-xs text-dash-muted mt-0.5">
+                      <div className={cn(MONO_META_CLASS, "mt-0.5")}>
                         {formatDateShort(service.createdAt, false)}
                       </div>
                     </td>
                     <td className="px-4 py-3 align-top">
                       {service.requestedFor ? (
-                        <>
-                          <div className="text-dash-ink">
-                            {service.requestedFor.name}
+                        <div className="flex min-w-0 items-start gap-3">
+                          <DashAvatar
+                            name={service.requestedFor.name ?? "Clínica"}
+                            tone="person"
+                            toneKey={service.requestedFor.id}
+                            size="sm"
+                            className="rounded-[10px]"
+                          />
+                          <div className="min-w-0">
+                            <div className="text-dash-ink">
+                              {service.requestedFor.name}
+                            </div>
+                            <div className="text-xs text-dash-muted mt-0.5">
+                              {[
+                                service.requestedFor.municipality,
+                                service.requestedFor.state,
+                              ]
+                                .filter(Boolean)
+                                .join(", ") || "—"}
+                            </div>
                           </div>
-                          <div className="text-xs text-dash-muted mt-0.5">
-                            {[
-                              service.requestedFor.municipality,
-                              service.requestedFor.state,
-                            ]
-                              .filter(Boolean)
-                              .join(", ") || "—"}
-                          </div>
-                        </>
+                        </div>
                       ) : (
                         <span className="text-dash-faint">Sin clínica</span>
                       )}
@@ -331,7 +351,7 @@ export default function AdminPetPlaceServicesPanel({
                           service.requestedBy?.lastName,
                         )}
                       </div>
-                      <div className="text-xs text-dash-muted mt-0.5">
+                      <div className={cn(MONO_META_CLASS, "mt-0.5 break-all")}>
                         {service.requestedBy?.email ?? "—"}
                       </div>
                     </td>
@@ -350,7 +370,10 @@ export default function AdminPetPlaceServicesPanel({
                       <button
                         type="button"
                         onClick={() => setSelectedId(service.id)}
-                        className="h-11 rounded-full border border-dash-line px-4 text-xs font-semibold hover:border-orange-300 cursor-pointer"
+                        className={adminButtonClass({
+                          variant: service.status === PET_PLACE_SERVICE_STATUS.PENDING ? "dark" : "outline",
+                          size: "sm",
+                        })}
                       >
                         Revisar
                       </button>

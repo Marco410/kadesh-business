@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, type ButtonHTMLAttributes, type ReactNode } from "react";
+import { Children, useEffect, useId, type ButtonHTMLAttributes, type ReactNode } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react";
 import {
@@ -14,7 +14,19 @@ import {
   Search01Icon,
 } from "@hugeicons/core-free-icons";
 import { InfoTip, ModalPortal } from "kadesh/components/shared";
-import { AnimatedNumber, DASH_EASE, Reveal, Sparkline, indicatorTransition } from "kadesh/components/app-shell";
+import {
+  AnimatedNumber,
+  DASH_EASE,
+  Reveal,
+  Sparkline,
+  TONE_TEXT_CLASS,
+  TONE_TILE_CLASS,
+  ToneIcon,
+  indicatorTransition,
+  personTone,
+  type AppTone,
+} from "kadesh/components/app-shell";
+import { FOCUS_RING_CLASS, META_CLASS } from "kadesh/components/profile/sales/clientesStyles";
 
 // El ícono ⓘ vive en shared (también lo usa la Analítica del cliente); se reexporta para Operaciones.
 export { InfoTip };
@@ -22,12 +34,13 @@ import { getVisiblePageItems } from "kadesh/components/profile/sales/leadsPagina
 import { cn } from "kadesh/utils/cn";
 
 /*
- * Kit de Operaciones sobre los tokens `dash-*` (globals.css). Mismo lenguaje que el admin de
- * ICARM con los colores de Kadesh: tarjetas de 24 px con sombra suave, píldoras, chips activos en
- * tinta y naranja solo en la acción principal. Ver README → Diseño.
+ * Kit de Operaciones sobre los tokens `dash-*` (globals.css). Brand v2 con capa de color
+ * (2026-12-22): tarjetas de 20 px con borde fino y sin sombra, títulos mono, cifras en Inter Tight,
+ * tintes `tint-*` que significan algo, selección en tinta y el naranja fuerte solo en la acción
+ * principal. Sin degradados. Ver README → «Rediseño v2: Inicio y Analítica».
  */
 
-export const surfaceClass = "rounded-3xl border border-dash-line bg-dash-surface shadow-dash";
+export const surfaceClass = "rounded-[20px] border border-dash-line bg-dash-surface";
 
 /** Píldora con tono. `className` (colores propios de un estatus) gana sobre `tone`. */
 export function AdminStatusBadge({
@@ -40,11 +53,11 @@ export function AdminStatusBadge({
   tone?: "neutral" | "ok" | "warning" | "danger" | "accent";
 }) {
   const toneClass = {
-    neutral: "bg-dash-surface-2 text-dash-soft",
-    ok: "bg-green-50 text-green-700 dark:bg-green-500/15 dark:text-green-300",
-    warning: "bg-amber-100 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300",
-    danger: "bg-red-100 text-red-700 dark:bg-red-500/15 dark:text-red-300",
-    accent: "bg-orange-50 text-orange-800 dark:bg-orange-500/15 dark:text-orange-300",
+    neutral: TONE_TILE_CLASS.gray,
+    ok: TONE_TILE_CLASS.green,
+    warning: TONE_TILE_CLASS.amber,
+    danger: TONE_TILE_CLASS.red,
+    accent: TONE_TILE_CLASS.orange,
   }[tone];
   return (
     <span
@@ -80,7 +93,7 @@ export function AdminSearchInput({
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
-        className="h-11 w-full rounded-full border border-dash-line bg-dash-surface pl-11 pr-4 text-[15px] text-dash-ink shadow-[0_1px_2px_rgba(20,20,20,0.03)] transition-[border-color,box-shadow] placeholder:text-dash-faint focus:border-orange-400 focus:outline-none focus:ring-[3px] focus:ring-orange-500/15"
+        className="h-11 w-full rounded-full border border-dash-line bg-dash-surface pl-11 pr-4 text-[15px] text-dash-ink shadow-[0_1px_2px_rgba(20,20,20,0.03)] transition-[border-color,box-shadow] placeholder:text-dash-faint focus:border-dash-ink focus:outline-none focus:ring-[3px] focus:ring-dash-ink/10"
       />
     </label>
   );
@@ -118,7 +131,7 @@ export function AdminTabBar<T extends string>({
             aria-current={selected ? "page" : undefined}
             onClick={() => onChange(item.id)}
             className={cn(
-              "relative shrink-0 cursor-pointer whitespace-nowrap font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-orange-400",
+              "relative shrink-0 cursor-pointer whitespace-nowrap font-semibold transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#a8561f] dark:focus-visible:outline-[#ffa366]",
               size === "compact" ? "h-11 px-3 text-sm" : "h-12 px-4 text-[15px]",
               selected ? "text-dash-ink" : "text-dash-muted hover:text-dash-ink",
             )}
@@ -131,7 +144,7 @@ export function AdminTabBar<T extends string>({
               <motion.span
                 layoutId={`tabbar-${layoutId}`}
                 transition={indicatorTransition}
-                className="absolute inset-x-2 -bottom-px h-[3px] rounded-full bg-orange-500"
+                className="absolute inset-x-2 -bottom-px h-[3px] rounded-full bg-dash-ink"
                 aria-hidden
               />
             ) : null}
@@ -142,7 +155,7 @@ export function AdminTabBar<T extends string>({
   );
 }
 
-/** Cambio de vista dentro de una sección: pista cálida con la opción activa en píldora que se desliza. */
+/** Cambio de vista dentro de una sección: pista con borde y la opción activa en píldora de tinta que se desliza. */
 export function AdminSegmented<T extends string>({
   items,
   value,
@@ -159,7 +172,7 @@ export function AdminSegmented<T extends string>({
     <div
       role="group"
       aria-label={ariaLabel}
-      className="inline-flex max-w-full gap-0.5 self-start overflow-x-auto rounded-full bg-dash-surface-2 p-[3px] [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      className="inline-flex max-w-full gap-0.5 self-start overflow-x-auto rounded-full border border-dash-line bg-dash-surface p-[3px] [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
     >
       {items.map((item) => {
         const selected = item.id === value;
@@ -170,15 +183,16 @@ export function AdminSegmented<T extends string>({
             aria-pressed={selected}
             onClick={() => onChange(item.id)}
             className={cn(
-              "relative h-10 shrink-0 cursor-pointer whitespace-nowrap rounded-full px-4 text-sm transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400",
-              selected ? "font-semibold text-dash-ink" : "font-medium text-dash-soft hover:text-dash-ink",
+              "relative h-10 shrink-0 cursor-pointer whitespace-nowrap rounded-full px-4 text-sm transition-colors",
+              FOCUS_RING_CLASS,
+              selected ? "font-semibold text-dash-on-ink" : "font-medium text-dash-soft hover:text-dash-ink",
             )}
           >
             {selected ? (
               <motion.span
                 layoutId={`segmented-${layoutId}`}
                 transition={indicatorTransition}
-                className="absolute inset-0 rounded-full bg-dash-surface shadow-[0_1px_3px_rgba(20,20,20,0.12)] dark:bg-dash-surface-3"
+                className="absolute inset-0 rounded-full bg-dash-ink"
                 aria-hidden
               />
             ) : null}
@@ -218,7 +232,8 @@ export function AdminFilterChips<T extends string>({
               aria-pressed={selected}
               onClick={() => onChange(option.value)}
               className={cn(
-                "inline-flex h-11 shrink-0 cursor-pointer snap-start items-center gap-2 rounded-full border px-4 text-sm font-medium transition-[background-color,border-color,color] duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400 xl:h-[38px]",
+                "inline-flex h-11 shrink-0 cursor-pointer snap-start items-center gap-2 rounded-full border px-4 text-sm font-medium transition-[background-color,border-color,color] duration-200 xl:h-[38px]",
+                FOCUS_RING_CLASS,
                 selected
                   ? "border-dash-ink bg-dash-ink text-dash-on-ink"
                   : "border-dash-line bg-dash-surface text-dash-soft hover:border-dash-line-strong hover:text-dash-ink",
@@ -247,7 +262,7 @@ export function AdminFilterChips<T extends string>({
 export function AdminLoadingRows({ rows = 8 }: { rows?: number }) {
   return (
     <div className={cn(surfaceClass, "overflow-hidden")} aria-busy="true" aria-label="Cargando">
-      <div className="h-11 bg-dash-surface-2/70" />
+      <div className="h-11 border-b border-dash-line bg-dash-surface-2" />
       <div className="divide-y divide-dash-line">
         {Array.from({ length: rows }).map((_, i) => (
           <div key={i} className="flex h-16 items-center gap-3 px-4">
@@ -273,10 +288,10 @@ export function AdminEmptyState({
 }) {
   return (
     <div className={cn(surfaceClass, "px-6 py-12 text-center")}>
-      <span className="mx-auto mb-3 flex size-12 items-center justify-center rounded-2xl bg-dash-surface-2 text-dash-muted">
+      <span className={cn("mx-auto mb-3 flex size-12 items-center justify-center rounded-[15px]", TONE_TILE_CLASS.gray)}>
         <HugeiconsIcon icon={icon} size={22} />
       </span>
-      <p className="text-base font-semibold tracking-[-0.01em] text-dash-ink">{title}</p>
+      <p className="font-k-display text-base font-semibold tracking-[-0.01em] text-dash-ink">{title}</p>
       <p className="mx-auto mt-1 max-w-md text-sm text-dash-muted">{description}</p>
       {action ? <div className="mt-4 flex justify-center">{action}</div> : null}
     </div>
@@ -287,7 +302,7 @@ export function AdminErrorState({ message }: { message: string }) {
   return (
     <div
       role="alert"
-      className="flex items-start gap-3 rounded-3xl border border-red-200 bg-red-50 p-5 text-sm text-red-700 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-300"
+      className={cn("flex items-start gap-3 rounded-[20px] p-5 text-sm font-medium", TONE_TILE_CLASS.red)}
     >
       <HugeiconsIcon icon={AlertCircleIcon} size={20} className="mt-0.5 shrink-0" />
       <span>{message}</span>
@@ -295,8 +310,7 @@ export function AdminErrorState({ message }: { message: string }) {
   );
 }
 
-const pageButton =
-  "inline-flex h-10 min-w-10 cursor-pointer items-center justify-center rounded-full px-3 text-sm font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400 disabled:cursor-not-allowed disabled:opacity-40";
+const pageButton = `inline-flex h-10 min-w-10 cursor-pointer items-center justify-center rounded-full px-3 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${FOCUS_RING_CLASS}`;
 
 export function AdminPagination({
   totalCount,
@@ -403,7 +417,10 @@ export function formatPlanFrequency(frequency: string | null | undefined) {
   return frequency || "";
 }
 
-/** Tarjeta con título (y ⓘ, descripción y acción opcionales). Entra con fade-up al montar. */
+/**
+ * Tarjeta con título (y ⓘ, descripción y acción opcionales). Entra con fade-up al montar.
+ * Brand v2: título mono en mayúsculas; `icon` + `tone` (opcionales) ponen el cuadro teñido de 22 px.
+ */
 export function AdminSectionCard({
   title,
   description,
@@ -412,6 +429,8 @@ export function AdminSectionCard({
   children,
   className,
   index = 0,
+  icon,
+  tone = "gray",
 }: {
   title: string;
   description?: string;
@@ -422,16 +441,25 @@ export function AdminSectionCard({
   className?: string;
   /** Posición para escalonar la entrada (50 ms cada una). */
   index?: number;
+  /** Capa de color (opcional): ícono del cuadro teñido junto al título. */
+  icon?: IconSvgElement;
+  /** Tono del cuadro del ícono (por el tema de la tarjeta). */
+  tone?: AppTone;
 }) {
   return (
     <Reveal as="section" index={index} className={cn(surfaceClass, "min-w-0 p-5 md:p-6", className)}>
       <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <h3 className="flex items-center gap-1 text-[17px] font-semibold tracking-[-0.02em] text-dash-ink">
-            {title}
-            {help ? <InfoTip label={title}>{help}</InfoTip> : null}
+          <h3 className={cn(META_CLASS, "flex min-h-[22px] items-center gap-2")}>
+            {icon ? <ToneIcon icon={icon} tone={tone} size="card" /> : null}
+            <span className="min-w-0">{title}</span>
+            {help ? (
+              <span className="-ml-1 normal-case tracking-normal">
+                <InfoTip label={title}>{help}</InfoTip>
+              </span>
+            ) : null}
           </h3>
-          {description ? <p className="mt-0.5 text-[13px] text-dash-muted">{description}</p> : null}
+          {description ? <p className="mt-1.5 text-[13px] leading-snug text-dash-muted">{description}</p> : null}
         </div>
         {action ? <div className="min-w-0 max-w-full">{action}</div> : null}
       </div>
@@ -447,11 +475,12 @@ export type AdminStatDelta = {
 };
 
 /**
- * Indicador (KPI). Variantes:
- * - `default`: tarjeta blanca.
- * - `dark`: tarjeta oscura con brillo naranja, para el número más importante de la vista.
- * - `tint`: tarjeta durazno, para el segundo.
- * `tone` (warning, danger, success) pinta un punto junto a la etiqueta y la cifra; ya no el borde.
+ * Indicador (KPI), brand v2: celda con borde fino, etiqueta mono, cuadro teñido de 26 px si trae
+ * `icon` (tono en `iconTone`, gris si falta) y la cifra en Inter Tight. Sin degradados ni sombra.
+ * - `variant="dark"`: la cifra que manda en la vista. Ya no es una tarjeta oscura: la cifra va más grande.
+ * - `variant="tint"`: igual que `default` (antes tarjeta durazno).
+ * `tone` (warning, danger, success) pinta la cifra en ámbar, rojo o verde (y un punto si no hay ícono).
+ * `bare`: sin borde ni radio, para ir dentro de `AdminStatStrip`. `selected`: filtro activo.
  * Si `value` es número, cuenta hacia arriba al aparecer (`formatValue` le da formato).
  */
 export function AdminStatTile({
@@ -466,6 +495,9 @@ export function AdminStatTile({
   delta,
   sparkline,
   formatValue,
+  iconTone,
+  bare = false,
+  selected = false,
 }: {
   label: string;
   value: ReactNode;
@@ -479,85 +511,84 @@ export function AdminStatTile({
   delta?: AdminStatDelta | null;
   sparkline?: number[] | null;
   formatValue?: (value: number) => string;
+  /** Capa de color (opcional): tono del cuadro del ícono, por el significado de la cifra. */
+  iconTone?: AppTone;
+  /** Celda de `AdminStatStrip` (sin borde propio). */
+  bare?: boolean;
+  /** Filtro activo (las celdas que filtran una lista). */
+  selected?: boolean;
 }) {
-  const dark = variant === "dark";
+  const lead = variant === "dark";
+  // Money and long strings ("$412,800.00") step down a size on phones so they fit a 2-up cell.
+  const longValue = typeof value === "string" && value.length > 8;
   const toneDot = {
     default: null,
-    warning: "bg-amber-500",
-    danger: "bg-red-500",
-    success: "bg-green-500",
+    warning: "bg-tint-amber-fg",
+    danger: "bg-tint-red-fg",
+    success: "bg-tint-green-fg",
   }[tone];
-  const toneValue = dark
-    ? "text-white"
-    : {
-        default: "text-dash-ink",
-        warning: "text-amber-700 dark:text-amber-400",
-        danger: "text-red-700 dark:text-red-400",
-        success: "text-green-700 dark:text-green-400",
-      }[tone];
+  const toneValue = {
+    default: "text-dash-ink",
+    warning: TONE_TEXT_CLASS.amber,
+    danger: TONE_TEXT_CLASS.red,
+    success: TONE_TEXT_CLASS.green,
+  }[tone];
 
   const content = (
     <>
-      <span className="flex items-center gap-2.5">
-        {icon ? (
-          <span
-            className={cn(
-              "flex size-9 shrink-0 items-center justify-center rounded-xl",
-              dark && "bg-white/12 text-white",
-              variant === "tint" && "bg-white/70 text-orange-700 dark:bg-white/10 dark:text-orange-300",
-              variant === "default" && "bg-dash-surface-2 text-dash-soft",
-            )}
-          >
-            <HugeiconsIcon icon={icon} size={18} />
-          </span>
-        ) : null}
-        <span
-          className={cn(
-            "flex min-w-0 items-center gap-1.5 text-[13px] font-medium leading-tight",
-            dark ? "text-white/70" : "text-dash-muted",
-          )}
-        >
-          {toneDot ? <span className={cn("size-2 shrink-0 rounded-full", toneDot)} aria-hidden /> : null}
-          <span className="min-w-0">{label}</span>
-        </span>
-      </span>
+      {/* Only the label row leaves room for the ⓘ (top right); the numeral keeps the full width. */}
       <span
         className={cn(
-          "block text-[1.75rem] font-bold leading-none tracking-[-0.045em] tabular-nums sm:text-[2rem]",
+          META_CLASS,
+          "flex min-h-[26px] min-w-0 items-center gap-2 text-[0.64rem] leading-tight",
+          help ? "pr-6" : null,
+        )}
+      >
+        {icon ? <ToneIcon icon={icon} tone={iconTone ?? "gray"} /> : null}
+        {!icon && toneDot ? <span className={cn("size-2 shrink-0 rounded-full", toneDot)} aria-hidden /> : null}
+        <span className="min-w-0">{label}</span>
+      </span>
+      <span
+        title={typeof value === "string" ? value : undefined}
+        className={cn(
+          "block max-w-full truncate font-k-display font-bold leading-none tracking-[-0.04em] tabular-nums",
+          lead
+            ? "text-[2.1rem] sm:text-[2.6rem]"
+            : longValue
+              ? "text-[1.2rem] sm:text-[1.9rem]"
+              : "text-[1.65rem] sm:text-[1.9rem]",
           toneValue,
         )}
       >
         {typeof value === "number" ? <AnimatedNumber value={value} format={formatValue} /> : value}
       </span>
       {hint || delta ? (
-        <span className="flex min-h-6 flex-wrap items-center gap-x-2 gap-y-1">
-          {delta ? <DeltaPill delta={delta} onDark={dark} /> : null}
-          {hint ? (
-            <span className={cn("text-[13px] leading-snug", dark ? "text-white/70" : "text-dash-muted")}>{hint}</span>
-          ) : null}
+        <span className="flex min-h-5 flex-wrap items-center gap-x-2 gap-y-1">
+          {delta ? <DeltaPill delta={delta} /> : null}
+          {hint ? <span className="text-xs leading-snug text-dash-muted">{hint}</span> : null}
         </span>
       ) : null}
-      {sparkline && sparkline.length > 1 ? (
-        <Sparkline series={sparkline} tone={dark ? "onDark" : "accent"} className="-mb-1 mt-auto" />
-      ) : null}
+      {sparkline && sparkline.length > 1 ? <Sparkline series={sparkline} className="-mb-1 mt-auto" /> : null}
     </>
   );
 
   const className = cn(
-    "relative flex h-full w-full flex-col gap-2.5 overflow-hidden rounded-3xl border p-4 text-left sm:p-5",
-    help ? "pr-10" : null,
-    variant === "default" && "border-dash-line bg-dash-surface shadow-dash",
-    dark && "dash-grad-dark border-transparent text-white shadow-dash dark:border-white/10",
-    variant === "tint" && "dash-grad-tint border-[color:var(--dash-tint-line)] shadow-dash",
+    "relative flex h-full w-full min-w-0 flex-col gap-2 text-left",
+    bare ? "px-4 py-4 sm:px-[18px]" : "rounded-[20px] border p-4 sm:p-[18px]",
+    !bare && (selected ? "border-dash-ink" : "border-dash-line"),
+    selected ? "bg-dash-surface-2" : bare ? null : "bg-dash-surface",
+    selected && bare && "shadow-[inset_0_-3px_0_var(--dash-ink)]",
   );
 
   const tile = onClick ? (
     <button
       type="button"
       onClick={onClick}
+      aria-pressed={selected || undefined}
       className={cn(
         className,
-        "cursor-pointer transition-[transform,box-shadow] duration-[250ms] ease-[cubic-bezier(0.16,0.84,0.44,1)] hover:-translate-y-0.5 hover:shadow-dash-lift focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400",
+        "cursor-pointer transition-[background-color,border-color] duration-150 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#a8561f] dark:focus-visible:outline-[#ffa366]",
+        bare ? !selected && "hover:bg-dash-hover" : !selected && "hover:border-dash-line-strong",
       )}
     >
       {content}
@@ -567,29 +598,63 @@ export function AdminStatTile({
   );
   if (!help) return tile;
   return (
-    <div className={cn("relative h-full", dark && "[&>span_button]:text-white/60")}>
+    <div className="relative h-full min-w-0">
       {tile}
-      <span className="absolute right-3 top-3">
+      <span className="absolute right-3 top-3.5">
         <InfoTip label={label}>{help}</InfoTip>
       </span>
     </div>
   );
 }
 
-function DeltaPill({ delta, onDark }: { delta: AdminStatDelta; onDark: boolean }) {
+/**
+ * Tira de indicadores (brand v2): una tarjeta con borde y celdas separadas por líneas finas, no
+ * tarjetas sueltas. Pon `AdminStatTile bare` adentro. `columns`: clases de grid (móvil primero).
+ * Funciona con cualquier número de celdas: cada una dibuja su línea derecha e inferior y el borde
+ * de la tarjeta recorta las de la orilla.
+ */
+export function AdminStatStrip({
+  children,
+  columns = "grid-cols-2 lg:grid-cols-4",
+  className,
+  ariaLabel,
+  inset = false,
+}: {
+  children: ReactNode;
+  columns?: string;
+  className?: string;
+  ariaLabel?: string;
+  /** Inside a section card: 14px radius instead of 20px. */
+  inset?: boolean;
+}) {
+  return (
+    <section
+      aria-label={ariaLabel}
+      className={cn(
+        "min-w-0 overflow-hidden border border-dash-line bg-dash-surface",
+        inset ? "rounded-[14px]" : "rounded-[20px]",
+        className,
+      )}
+    >
+      <div className={cn("-mb-px -mr-px grid", columns)}>
+        {Children.toArray(children).map((child, index) => (
+          <div key={index} className="min-w-0 border-b border-r border-dash-line">
+            {child}
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function DeltaPill({ delta }: { delta: AdminStatDelta }) {
   const up = delta.value != null && delta.value > 0;
   const down = delta.value != null && delta.value < 0;
   return (
     <span
       className={cn(
         "inline-flex items-center gap-0.5 whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-semibold tabular-nums",
-        onDark
-          ? "bg-white/14 text-white"
-          : up
-            ? "bg-green-50 text-green-700 dark:bg-green-500/15 dark:text-green-300"
-            : down
-              ? "bg-red-50 text-red-700 dark:bg-red-500/15 dark:text-red-300"
-              : "bg-dash-surface-2 text-dash-muted",
+        up ? TONE_TILE_CLASS.green : down ? TONE_TILE_CLASS.red : TONE_TILE_CLASS.gray,
       )}
       title={delta.label}
     >
@@ -611,7 +676,8 @@ export function AdminProgressBar({
   label: string;
 }) {
   const ratio = max > 0 ? Math.min(1, value / max) : 0;
-  const tone = ratio >= 1 ? "bg-red-500" : ratio >= 0.8 ? "bg-amber-500" : "dash-grad-accent";
+  // Solid fills (no gradient): red at the limit, amber close to it, orange tint (credits) otherwise.
+  const tone = ratio >= 1 ? "bg-tint-red-fg" : ratio >= 0.8 ? "bg-tint-amber-fg" : "bg-tint-orange-fg";
   return (
     <div
       role="progressbar"
@@ -629,7 +695,7 @@ export function AdminProgressBar({
   );
 }
 
-/** Iniciales de una persona sobre el degradado naranja. */
+/** Iniciales de una persona en su tono estable (`personTone`), sin degradado. */
 export function AdminAvatar({
   name,
   lastName,
@@ -643,7 +709,10 @@ export function AdminAvatar({
   return (
     <span
       aria-hidden
-      className="dash-grad-accent flex shrink-0 items-center justify-center rounded-full font-bold tracking-[-0.02em] text-white"
+      className={cn(
+        "flex shrink-0 items-center justify-center rounded-full font-k-display font-bold tracking-[-0.02em]",
+        TONE_TILE_CLASS[personTone(`${name ?? ""} ${lastName ?? ""}`.trim() || null)],
+      )}
       style={{ width: size, height: size, fontSize: Math.max(11, Math.round(size * 0.36)) }}
     >
       {initials}
@@ -684,7 +753,14 @@ export function AdminLoadMore({ onClick, loading }: { onClick: () => void; loadi
 
 // ─── Botones ────────────────────────────────────────────────────────────────────────────────
 
-export type AdminButtonVariant = "primary" | "dark" | "outline" | "ghost" | "danger" | "danger-ghost";
+export type AdminButtonVariant =
+  | "primary"
+  | "dark"
+  | "outline"
+  | "ghost"
+  | "danger"
+  | "danger-ghost"
+  | "danger-outline";
 export type AdminButtonSize = "md" | "sm" | "icon" | "icon-sm";
 
 /** Clases de botón para `<a>`/`<Link>` que deben verse como botón. */
@@ -698,9 +774,9 @@ export function adminButtonClass({
   className?: string;
 } = {}) {
   return cn(
-    "inline-flex cursor-pointer select-none items-center justify-center gap-2 whitespace-nowrap rounded-full font-semibold tracking-[-0.01em]",
-    "transition-[background-color,border-color,box-shadow,transform,color,opacity] duration-200 ease-[cubic-bezier(0.16,0.84,0.44,1)]",
-    "focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400 focus-visible:ring-offset-2 focus-visible:ring-offset-dash-surface",
+    "inline-flex cursor-pointer select-none items-center justify-center gap-2 whitespace-nowrap rounded-full font-k-display font-semibold tracking-[-0.01em]",
+    "transition-[background-color,border-color,box-shadow,transform,color,opacity] duration-200 ease-[cubic-bezier(0.16,0.84,0.44,1)] active:scale-[0.98] motion-reduce:transition-none",
+    FOCUS_RING_CLASS,
     "disabled:pointer-events-none disabled:opacity-50",
     {
       md: "h-11 px-5 text-[15px]",
@@ -709,12 +785,16 @@ export function adminButtonClass({
       "icon-sm": "size-10",
     }[size],
     {
-      primary: "dash-grad-accent text-white shadow-dash-accent hover:-translate-y-px hover:shadow-dash-accent-lift",
+      // Brand v2: solid accent with ink text (no gradient, white on #f7945e fails AA).
+      primary: "bg-[#f7945e] text-[#141414] hover:bg-[color-mix(in_srgb,#f7945e_88%,#fff)]",
       dark: "bg-dash-ink text-dash-on-ink hover:opacity-90",
-      outline: "border border-dash-line-strong bg-dash-surface text-dash-ink hover:border-orange-400",
+      outline: "border-[1.5px] border-dash-line-strong bg-dash-surface text-dash-ink hover:border-dash-ink",
       ghost: "text-dash-soft hover:bg-dash-hover hover:text-dash-ink",
       danger: "bg-red-600 text-white hover:bg-red-700",
       "danger-ghost": "text-red-700 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-500/10",
+      // Brand v2 (Zona de control): bordered pill with red text, for risky but reversible actions.
+      "danger-outline":
+        "border-[1.5px] border-dash-line-strong bg-dash-surface text-tint-red-fg hover:border-tint-red-fg",
     }[variant],
     className,
   );
@@ -744,7 +824,7 @@ export function AdminButton({
 // ─── Campos y tablas ────────────────────────────────────────────────────────────────────────
 
 export const adminInputClass =
-  "h-11 w-full rounded-[14px] border border-dash-line bg-dash-surface px-3.5 text-[15px] text-dash-ink placeholder:text-dash-faint transition-[border-color,box-shadow] focus:border-orange-400 focus:outline-none focus:ring-[3px] focus:ring-orange-500/15 disabled:cursor-not-allowed disabled:opacity-60";
+  "h-11 w-full rounded-[14px] border border-dash-line bg-dash-surface px-3.5 text-[15px] text-dash-ink placeholder:text-dash-faint transition-[border-color,box-shadow] focus:border-dash-ink focus:outline-none focus:ring-[3px] focus:ring-dash-ink/10 disabled:cursor-not-allowed disabled:opacity-60";
 
 export const adminSelectClass = cn(adminInputClass, "cursor-pointer");
 
@@ -755,11 +835,12 @@ export const adminLabelClass = "mb-1.5 block text-[13px] font-semibold text-dash
 /** Contenedor de tabla (tarjeta con scroll horizontal). */
 export const adminTableWrapClass = cn(surfaceClass, "overflow-x-auto");
 export const adminTableClass = "w-full text-left text-sm";
+/** Encabezado mono en surface-2 (mismo estilo que las tablas de Clientes y Cotizaciones). */
 export const adminTheadClass =
-  "bg-dash-surface-2/60 text-[12px] font-semibold uppercase tracking-[0.04em] text-dash-muted";
-export const adminThClass = "px-4 py-3 font-semibold";
+  "border-b border-dash-line bg-dash-surface-2 font-k-mono text-[0.64rem] font-medium uppercase tracking-[0.07em] text-dash-muted";
+export const adminThClass = "px-4 py-3 font-medium";
 export const adminTdClass = "px-4 py-3 align-middle";
-export const adminRowClass = "border-t border-dash-line transition-colors duration-150 hover:bg-orange-500/[0.04]";
+export const adminRowClass = "border-t border-dash-line transition-colors duration-150 hover:bg-dash-hover";
 
 // ─── Paneles que se abren ───────────────────────────────────────────────────────────────────
 
@@ -779,7 +860,7 @@ function isDesktopViewport() {
 }
 
 const closeButtonClass =
-  "inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full text-dash-muted transition-colors hover:bg-dash-hover hover:text-dash-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400";
+  "inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full text-dash-muted transition-colors hover:bg-dash-hover hover:text-dash-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#a8561f] dark:focus-visible:outline-[#ffa366]";
 
 /**
  * Panel lateral (abajo en móvil). Para editar o ver a fondo sin perder el contexto

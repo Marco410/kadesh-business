@@ -5,7 +5,25 @@ import { useMutation, useQuery } from "@apollo/client";
 import { sileo } from "sileo";
 import { beginImpersonation } from "kadesh/components/impersonation";
 import { formatDateShort } from "kadesh/utils/format-date";
-import { AdminErrorState, AdminLoadingRows, formatPersonName } from "../../ui";
+import type { IconSvgElement } from "@hugeicons/react";
+import {
+  Delete02Icon,
+  Download01Icon,
+  Logout03Icon,
+  Shield01Icon,
+  ViewIcon,
+} from "@hugeicons/core-free-icons";
+import { ToneIcon, type AppTone } from "kadesh/components/app-shell";
+import { cn } from "kadesh/utils/cn";
+import {
+  AdminButton,
+  AdminErrorState,
+  AdminLoadingRows,
+  adminInputClass,
+  formatPersonName,
+  surfaceClass,
+} from "../../ui";
+import { LABEL_CLASS } from "../clientsStyles";
 import {
   ADMIN_ANONYMIZE_USER_MUTATION,
   ADMIN_EXPORT_PERSON_DATA_MUTATION,
@@ -21,36 +39,48 @@ import { adminErrorText } from "../../errors";
 import { useConfirm } from "kadesh/components/shared";
 
 const MIN_REASON = 5;
-const fieldClass =
-  "w-full rounded-xl border border-dash-line bg-dash-surface px-3 py-2.5 text-sm text-dash-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400";
-const buttonClass =
-  "h-11 rounded-xl px-4 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-60 cursor-pointer";
-
+/**
+ * One action of the control tab (brand v2): 20px card, title in Inter Tight with a 22px tone tile.
+ * `danger` (irreversible: anonymize) gets a red border so it reads apart from the rest.
+ */
 function Block({
   title,
   description,
   danger = false,
+  icon,
+  tone,
   children,
 }: {
   title: string;
   description: string;
   danger?: boolean;
+  icon: IconSvgElement;
+  tone: AppTone;
   children: ReactNode;
 }) {
   return (
     <section
-      className={`rounded-2xl border p-4 ${
-        danger ? "border-red-300 dark:border-red-500/40" : "border-dash-line"
-      }`}
+      className={cn(
+        "min-w-0 rounded-[20px] border-[1.5px] bg-dash-surface p-4 sm:p-5",
+        danger ? "border-tint-red-fg/45" : "border-dash-line",
+      )}
     >
-      <h4 className={`text-sm font-semibold ${danger ? "text-red-700 dark:text-red-400" : "text-dash-ink"}`}>
+      <h4
+        className={cn(
+          "flex items-center gap-2 font-k-display text-[0.95rem] font-semibold tracking-[-0.01em]",
+          danger ? "text-tint-red-fg" : "text-dash-ink",
+        )}
+      >
+        <ToneIcon icon={icon} tone={tone} size="card" />
         {title}
       </h4>
-      <p className="mt-1 text-xs text-dash-muted">{description}</p>
-      <div className="mt-3">{children}</div>
+      <p className="mt-1.5 text-[13px] leading-snug text-dash-muted">{description}</p>
+      <div className="mt-3.5">{children}</div>
     </section>
   );
 }
+
+const fieldClass = adminInputClass;
 
 function slug(text: string) {
   return text
@@ -203,7 +233,7 @@ export default function PersonControl({ userId }: { userId: string }) {
 
   if (person.anonymizedAt) {
     return (
-      <p className="rounded-xl bg-dash-surface-2 px-4 py-3 text-sm text-dash-muted">
+      <p className={cn(surfaceClass, "px-5 py-4 text-sm text-dash-muted")}>
         Cuenta anonimizada el {formatDateShort(person.anonymizedAt, false)}: sus datos personales se
         borraron y ya no puede entrar.
       </p>
@@ -212,7 +242,7 @@ export default function PersonControl({ userId }: { userId: string }) {
 
   if (isKadesh) {
     return (
-      <p className="rounded-xl bg-dash-surface-2 px-4 py-3 text-sm text-dash-muted">
+      <p className={cn(surfaceClass, "px-5 py-4 text-sm text-dash-muted")}>
         {name} es del equipo de Kadesh: no se puede suspender, ver como ni anonimizar desde aquí.
       </p>
     );
@@ -224,7 +254,7 @@ export default function PersonControl({ userId }: { userId: string }) {
     <>
     <div className="flex flex-col gap-4">
       {person.suspendedAt || companySuspended ? (
-        <div className="rounded-xl bg-red-500/10 px-4 py-3 text-sm text-red-800 dark:text-red-300">
+        <div className="rounded-[14px] bg-tint-red px-4 py-3 text-sm text-tint-red-fg">
           <p className="font-semibold">
             {person.suspendedAt
               ? `Acceso suspendido desde el ${formatDateShort(person.suspendedAt, false)}`
@@ -235,6 +265,8 @@ export default function PersonControl({ userId }: { userId: string }) {
       ) : null}
 
       <Block
+        icon={ViewIcon}
+        tone="violet"
         title="Ver el panel como esta persona"
         description="Ves exactamente lo que ve, sin poder cambiar nada, durante una hora. Queda registrado con el motivo."
       >
@@ -244,21 +276,28 @@ export default function PersonControl({ userId }: { userId: string }) {
             onChange={(e) => setViewReason(e.target.value)}
             maxLength={500}
             placeholder="Motivo: p. ej. dice que no ve sus leads de ayer"
-            className={`${fieldClass} h-11`}
+            className={fieldClass}
             aria-label="Motivo para ver el panel como esta persona"
           />
-          <button
-            type="button"
+          <AdminButton
+            variant="dark"
             onClick={viewAs}
             disabled={starting || viewReason.trim().length < MIN_REASON || Boolean(person.suspendedAt) || companySuspended}
-            className={`${buttonClass} dash-grad-accent text-white hover:shadow-dash-accent-lift sm:self-start shadow-dash-accent`}
+            className="sm:self-start"
           >
             Ver como {person.name || "esta persona"}
-          </button>
+          </AdminButton>
         </div>
       </Block>
 
+      <div className="flex items-center gap-2 pt-2">
+        <ToneIcon icon={Shield01Icon} tone="red" size="card" />
+        <h3 className={LABEL_CLASS}>Zona de control</h3>
+      </div>
+
       <Block
+        icon={Shield01Icon}
+        tone={person.suspendedAt ? "green" : "red"}
         title={person.suspendedAt ? "Reactivar acceso" : "Suspender acceso"}
         description={
           person.suspendedAt
@@ -273,55 +312,47 @@ export default function PersonControl({ userId }: { userId: string }) {
               onChange={(e) => setSuspendReason(e.target.value)}
               maxLength={500}
               placeholder={`Motivo interno (mínimo ${MIN_REASON} letras)`}
-              className={`${fieldClass} h-11`}
+              className={fieldClass}
               aria-label="Motivo de la suspensión"
             />
           ) : null}
-          <button
-            type="button"
+          <AdminButton
+            variant={person.suspendedAt ? "outline" : "danger-outline"}
             onClick={toggleSuspension}
             disabled={suspending || (!person.suspendedAt && suspendReason.trim().length < MIN_REASON)}
-            className={`${buttonClass} sm:self-start ${
-              person.suspendedAt
-                ? "border border-dash-line text-dash-ink"
-                : "bg-red-600 text-white hover:bg-red-700"
-            }`}
+            className="sm:self-start"
           >
             {person.suspendedAt ? "Reactivar acceso" : "Suspender acceso"}
-          </button>
+          </AdminButton>
         </div>
       </Block>
 
       <Block
+        icon={Logout03Icon}
+        tone="amber"
         title="Cerrar sus sesiones"
         description="Tendrá que volver a iniciar sesión en todos sus dispositivos (útil si compartió su cuenta o perdió un equipo)."
       >
-        <button
-          type="button"
-          onClick={revokeSessions}
-          disabled={revoking}
-          className={`${buttonClass} border border-dash-line text-dash-ink`}
-        >
+        <AdminButton variant="danger-outline" onClick={revokeSessions} disabled={revoking}>
           Cerrar sesiones
-        </button>
+        </AdminButton>
       </Block>
 
       <Block
+        icon={Download01Icon}
+        tone="teal"
         title="Exportar sus datos (ARCO)"
         description="Descarga un archivo con todo lo que Kadesh guarda de esta persona, para entregárselo si lo pide. Los datos bancarios salen enmascarados."
       >
-        <button
-          type="button"
-          onClick={exportPersonData}
-          disabled={exporting}
-          className={`${buttonClass} border border-dash-line text-dash-ink`}
-        >
+        <AdminButton variant="outline" icon={Download01Icon} onClick={exportPersonData} disabled={exporting}>
           {exporting ? "Preparando…" : "Descargar sus datos"}
-        </button>
+        </AdminButton>
       </Block>
 
       <Block
         danger
+        icon={Delete02Icon}
+        tone="red"
         title="Anonimizar la cuenta (ARCO)"
         description="Borra su nombre, correo, teléfono, foto y datos bancarios, y la deja sin acceso. Lo que hizo en el CRM de su empresa se conserva como «Usuario eliminado». No se puede deshacer."
       >
@@ -330,7 +361,7 @@ export default function PersonControl({ userId }: { userId: string }) {
             value={confirmEmail}
             onChange={(e) => setConfirmEmail(e.target.value)}
             placeholder={`Escribe su correo para confirmar: ${person.email ?? ""}`}
-            className={`${fieldClass} h-11`}
+            className={fieldClass}
             aria-label="Correo de la cuenta para confirmar"
             autoComplete="off"
           />
@@ -339,21 +370,21 @@ export default function PersonControl({ userId }: { userId: string }) {
             onChange={(e) => setAnonymizeReason(e.target.value)}
             maxLength={500}
             placeholder="Motivo (sin datos personales): p. ej. lo pidió por correo el 11 oct"
-            className={`${fieldClass} h-11`}
+            className={fieldClass}
             aria-label="Motivo de la anonimización"
           />
-          <button
-            type="button"
+          <AdminButton
+            variant="danger"
             onClick={anonymizeAccount}
             disabled={
               anonymizing ||
               anonymizeReason.trim().length < MIN_REASON ||
               confirmEmail.trim().toLowerCase() !== (person.email ?? "").trim().toLowerCase()
             }
-            className={`${buttonClass} bg-red-600 text-white hover:bg-red-700 sm:self-start`}
+            className="sm:self-start"
           >
             Anonimizar cuenta
-          </button>
+          </AdminButton>
         </div>
       </Block>
     </div>

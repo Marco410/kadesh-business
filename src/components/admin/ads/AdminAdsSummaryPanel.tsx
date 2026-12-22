@@ -3,6 +3,18 @@
 import { useQuery } from "@apollo/client";
 import { ColumnBars, HBarList } from "kadesh/components/app-shell";
 import { formatDateShort } from "kadesh/utils/format-date";
+import { cn } from "kadesh/utils/cn";
+import {
+  ChartBarLineIcon,
+  CheckmarkCircle02Icon,
+  EyeIcon,
+  Location01Icon,
+  Megaphone01Icon,
+  Mouse01Icon,
+  PercentCircleIcon,
+} from "@hugeicons/core-free-icons";
+import { LIST_BUTTON_CLASS } from "../store/storeStyles";
+import { METRIC_CLASS } from "./adsStyles";
 import ViewGuide from "../analytics/ViewGuide";
 import { adminErrorText } from "../errors";
 import { useAdminNavigation } from "../hooks/useAdminNavigation";
@@ -13,6 +25,7 @@ import {
   AdminFilterChips,
   AdminLoadingRows,
   AdminSectionCard,
+  AdminStatStrip,
   AdminStatTile,
 } from "../ui";
 import { AD_PLACEMENT_LABELS, AD_STATS_DAY_OPTIONS, AD_STATS_DEFAULT_DAYS, formatCtr } from "./constants";
@@ -62,29 +75,44 @@ export default function AdminAdsSummaryPanel() {
         />
       </div>
 
-      <div className="grid grid-cols-2 gap-2 xl:grid-cols-4">
+      <AdminStatStrip ariaLabel="Números del periodo" columns="grid-cols-2 xl:grid-cols-4">
         <AdminStatTile
+          bare
           variant="dark"
+          icon={EyeIcon}
+          iconTone="orange"
           label="Impresiones"
           value={count(stats.impressions)}
           help={HELP.impressions}
           delta={storeSummaryDelta(stats.impressions, stats.previousImpressions, count)}
         />
         <AdminStatTile
-          variant="tint"
+          bare
+          icon={Mouse01Icon}
+          iconTone="violet"
           label="Clics"
           value={count(stats.clicks)}
           help={HELP.clicks}
           delta={storeSummaryDelta(stats.clicks, stats.previousClicks, count)}
         />
-        <AdminStatTile label="Tasa de clic" value={formatCtr(stats.clicks, stats.impressions)} help={HELP.ctr} />
         <AdminStatTile
+          bare
+          icon={PercentCircleIcon}
+          iconTone="teal"
+          label="Tasa de clic"
+          value={formatCtr(stats.clicks, stats.impressions)}
+          help={HELP.ctr}
+        />
+        <AdminStatTile
+          bare
+          icon={CheckmarkCircle02Icon}
+          iconTone="green"
           label="Anuncios activos"
           value={count(stats.activeAds)}
           help={HELP.active}
           onClick={() => setParams({ seccion: null, estado: "active", dias: null })}
         />
-      </div>
+      </AdminStatStrip>
 
       {stats.impressions === 0 && stats.clicks === 0 ? (
         <AdminEmptyState
@@ -97,7 +125,7 @@ export default function AdminAdsSummaryPanel() {
         />
       ) : (
         <>
-          <AdminSectionCard title="Impresiones por día">
+          <AdminSectionCard title="Impresiones por día" icon={ChartBarLineIcon} tone="orange">
             <ColumnBars
               points={stats.series.map((point) => ({
                 key: point.key,
@@ -110,22 +138,33 @@ export default function AdminAdsSummaryPanel() {
               unitLabel="impresiones"
               heightClass="h-44"
               formatValue={count}
+              flat
+              barClass="bg-tint-orange"
+              peakClass="bg-tint-orange-fg"
             />
           </AdminSectionCard>
 
           <div className="grid grid-cols-1 gap-4 xl:grid-cols-2 xl:items-start">
-            <AdminSectionCard title="Por lugar" description="Dónde se vieron y la tasa de clic de cada lugar." index={1}>
+            <AdminSectionCard
+              title="Por lugar"
+              description="Dónde se vieron y la tasa de clic de cada lugar."
+              index={1}
+              icon={Location01Icon}
+              tone="blue"
+            >
               <HBarList
                 items={stats.byPlacement.map((row) => ({
                   key: row.key,
                   label: `${AD_PLACEMENT_LABELS[row.key] ?? row.key} · ${count(row.clicks)} clics · ${formatCtr(row.clicks, row.impressions)}`,
                   count: row.impressions,
+                  barClass: "bg-tint-orange-fg",
                 }))}
                 emptyLabel="Sin impresiones en este periodo."
                 formatValue={count}
+                flat
               />
             </AdminSectionCard>
-            <AdminSectionCard title="Anuncios con más impresiones" index={2}>
+            <AdminSectionCard title="Anuncios con más impresiones" index={2} icon={Megaphone01Icon} tone="orange">
               {stats.topAds.length === 0 ? (
                 <p className="text-sm text-dash-muted">Sin impresiones en este periodo.</p>
               ) : (
@@ -135,11 +174,12 @@ export default function AdminAdsSummaryPanel() {
                       <button
                         type="button"
                         onClick={() => setParams({ seccion: null, anuncio: ad.adId }, "push")}
-                        className="flex min-h-11 w-full items-center justify-between gap-3 rounded-lg px-1.5 py-2 text-left text-sm transition-colors hover:bg-dash-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400"
+                        className={cn(LIST_BUTTON_CLASS, "min-h-11 justify-between text-sm")}
                       >
-                        <span className="min-w-0 truncate font-semibold text-dash-ink">{ad.title}</span>
+                        <span className="min-w-0 truncate font-k-display font-semibold tracking-[-0.01em] text-dash-ink">{ad.title}</span>
                         <span className="shrink-0 tabular-nums text-dash-muted">
-                          {count(ad.impressions)} · {count(ad.clicks)} clics · {formatCtr(ad.clicks, ad.impressions)}
+                          <span className={METRIC_CLASS}>{count(ad.impressions)}</span> · {count(ad.clicks)} clics ·{" "}
+                          {formatCtr(ad.clicks, ad.impressions)}
                         </span>
                       </button>
                     </li>
