@@ -1,16 +1,9 @@
 "use client";
 
-import { motion, useReducedMotion } from "framer-motion";
-import { HugeiconsIcon } from "@hugeicons/react";
-import { AI_ACTION_KINDS, classifyAiAction, type AiActionKind } from "./actionKinds";
+import { classifyAiAction, type AiActionKind } from "./actionKinds";
 import type { AiActionLink } from "./useAiActionLinks";
 import { ExpandableCopy } from "./ExpandableCopy";
-import { AiActionLinkButton, AiKindChip } from "./AiVisuals";
-import {
-  aiFadeUpVariants,
-  aiMotionTransition,
-  aiStaggerContainer,
-} from "./motion";
+import { AiActionLinkButton, AiKindLabel, AiKindTile } from "./AiVisuals";
 
 export type AiActionItem = {
   title: string;
@@ -19,8 +12,13 @@ export type AiActionItem = {
 
 type LinkFor = (kind: AiActionKind) => AiActionLink | null;
 
+const ACTION_TITLE_CLASS =
+  "mt-1 font-k-display text-[1.02rem] font-semibold leading-snug tracking-[-0.01em] text-dash-ink";
+
 /**
- * Pasos en orden (resumen del día): número, tipo, qué hacer y a dónde ir.
+ * Pasos en orden (resumen del día), en renglones con divisores: cuadro teñido del tipo,
+ * número y tipo en mono, qué hacer, detalle desplegable y a dónde ir. Lo usan la tab de IA
+ * (`AiTodayCard`) e Inicio (`DailyDigestCard`).
  */
 export function AiStepTimeline({
   items,
@@ -29,56 +27,36 @@ export function AiStepTimeline({
   items: AiActionItem[];
   linkFor?: LinkFor;
 }) {
-  const reduce = useReducedMotion();
-
   return (
-    <motion.ol
-      variants={aiStaggerContainer(reduce, 0.03)}
-      initial="hidden"
-      animate="show"
-    >
+    <ol className="divide-y divide-dash-line border-t border-dash-line">
       {items.map((item, index) => {
         const kind = classifyAiAction(item.title, item.detail);
         const link = linkFor?.(kind) ?? null;
-        const isLast = index === items.length - 1;
 
         return (
-          <motion.li
+          <li
             key={`${item.title}-${index}`}
-            className="relative flex gap-3 pb-3 last:pb-0"
-            variants={aiFadeUpVariants(reduce)}
-            transition={aiMotionTransition(reduce)}
+            className="grid grid-cols-[2rem_minmax(0,1fr)] gap-x-3 py-4 last:pb-0"
           >
-            {!isLast ? (
-              <span
-                aria-hidden
-                className="absolute bottom-0 left-[15px] top-9 w-px bg-dash-surface-3"
-              />
-            ) : null}
-            <span className="ai-urim-fill relative flex size-8 shrink-0 items-center justify-center rounded-full text-sm font-semibold shadow-sm">
-              {index + 1}
-            </span>
-            <div className="min-w-0 flex-1 rounded-xl border border-dash-line bg-dash-surface-2 p-3 dark:border-[#2e2e2e]">
-              <AiKindChip kind={kind} />
-              <p className="mt-1.5 font-semibold leading-snug text-dash-ink">
-                {item.title}
-              </p>
+            <AiKindTile kind={kind} />
+            <div className="min-w-0">
+              <AiKindLabel kind={kind} prefix={String(index + 1).padStart(2, "0")} />
+              <p className={ACTION_TITLE_CLASS}>{item.title}</p>
               <div className="mt-1">
                 <ExpandableCopy text={item.detail} />
               </div>
-              {link ? (
-                <AiActionLinkButton link={link} className="mt-2" />
-              ) : null}
+              {link ? <AiActionLinkButton link={link} className="mt-2" /> : null}
             </div>
-          </motion.li>
+          </li>
         );
       })}
-    </motion.ol>
+    </ol>
   );
 }
 
 /**
- * Consejos sin orden (recomendaciones): tarjetas en rejilla, cada una con su tipo.
+ * Consejos sin orden (recomendaciones): renglones con divisores en dos columnas desde `sm`,
+ * cada uno con su tipo. Sin número: no son pasos en orden.
  */
 export function AiTipGrid({
   items,
@@ -87,49 +65,29 @@ export function AiTipGrid({
   items: AiActionItem[];
   linkFor?: LinkFor;
 }) {
-  const reduce = useReducedMotion();
-
   return (
-    <motion.ul
-      className="grid grid-cols-1 gap-3 sm:grid-cols-2"
-      variants={aiStaggerContainer(reduce, 0.03)}
-      initial="hidden"
-      animate="show"
-    >
+    <ul className="grid grid-cols-1 gap-x-6 sm:grid-cols-2">
       {items.map((item, index) => {
         const kind = classifyAiAction(item.title, item.detail);
-        const meta = AI_ACTION_KINDS[kind];
         const link = linkFor?.(kind) ?? null;
 
         return (
-          <motion.li
+          <li
             key={`${item.title}-${index}`}
-            className="flex h-full flex-col rounded-xl border border-dash-line bg-dash-surface-2 p-3.5 dark:border-[#2e2e2e]"
-            variants={aiFadeUpVariants(reduce)}
-            transition={aiMotionTransition(reduce)}
+            className="grid grid-cols-[2rem_minmax(0,1fr)] gap-x-3 border-t border-dash-line py-4"
           >
-            <div className="flex items-center gap-2">
-              <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-violet-50 text-violet-600 dark:bg-violet-500/15 dark:text-violet-300">
-                <HugeiconsIcon icon={meta.icon} size={16} />
-              </span>
-              <span className="text-xs font-medium text-violet-700 dark:text-violet-300">
-                {meta.label}
-              </span>
-            </div>
-            <p className="mt-2 font-semibold leading-snug text-dash-ink">
-              {item.title}
-            </p>
-            <div className="mt-1">
-              <ExpandableCopy text={item.detail} lines={3} />
-            </div>
-            {link ? (
-              <div className="mt-auto pt-2">
-                <AiActionLinkButton link={link} />
+            <AiKindTile kind={kind} />
+            <div className="flex min-w-0 flex-col">
+              <AiKindLabel kind={kind} />
+              <p className={ACTION_TITLE_CLASS}>{item.title}</p>
+              <div className="mt-1">
+                <ExpandableCopy text={item.detail} lines={3} />
               </div>
-            ) : null}
-          </motion.li>
+              {link ? <AiActionLinkButton link={link} className="mt-2 self-start" /> : null}
+            </div>
+          </li>
         );
       })}
-    </motion.ul>
+    </ul>
   );
 }

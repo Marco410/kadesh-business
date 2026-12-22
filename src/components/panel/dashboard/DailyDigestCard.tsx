@@ -14,17 +14,12 @@ import { KADESH_URIM_AI_NAME } from "kadesh/components/profile/ai/constants";
 import { useDailyDigest } from "kadesh/components/profile/ai/useDailyDigest";
 import { useAiActionLinks } from "kadesh/components/profile/ai/useAiActionLinks";
 import { AiThinking } from "kadesh/components/profile/ai/AiVisuals";
-import { ExpandableCopy } from "kadesh/components/profile/ai/ExpandableCopy";
-import {
-  AI_ACTION_KINDS,
-  classifyAiAction,
-} from "kadesh/components/profile/ai/actionKinds";
+import { AiStepTimeline } from "kadesh/components/profile/ai/AiActionList";
 import { cn } from "kadesh/utils/cn";
 import {
   AI_LINK_CLASS,
   FOCUS_RING_CLASS,
   GHOST_BUTTON_CLASS,
-  INK_LINK_CLASS,
   META_CLASS,
 } from "./dashboardStyles";
 
@@ -92,66 +87,6 @@ function DigestDescription({ isCompanyWide }: { isCompanyWide: boolean }) {
         ))}
       </ul>
     </div>
-  );
-}
-
-type LinkFor = ReturnType<typeof useAiActionLinks>;
-
-/** The 3 steps as rows with dividers: number, kind, what to do and where to go. */
-function DigestSteps({
-  items,
-  linkFor,
-}: {
-  items: Array<{ title: string; detail: string }>;
-  linkFor: LinkFor;
-}) {
-  return (
-    <ol className="divide-y divide-dash-line border-t border-dash-line">
-      {items.map((item, index) => {
-        const kind = classifyAiAction(item.title, item.detail);
-        const meta = AI_ACTION_KINDS[kind];
-        const link = linkFor(kind);
-        return (
-          <li
-            key={`${item.title}-${index}`}
-            className="grid grid-cols-[1.75rem_minmax(0,1fr)] gap-x-3 py-4 last:pb-0"
-          >
-            <span className="pt-0.5 font-k-mono text-[0.72rem] font-medium tabular-nums text-violet-700 dark:text-violet-300">
-              {String(index + 1).padStart(2, "0")}
-            </span>
-            <div className="min-w-0">
-              <p className={cn(META_CLASS, "flex items-center gap-1.5")}>
-                <HugeiconsIcon icon={meta.icon} size={12} />
-                {meta.label}
-              </p>
-              <p className="mt-1.5 font-k-display text-[1.02rem] font-semibold leading-snug tracking-[-0.01em] text-dash-ink">
-                {item.title}
-              </p>
-              <div className="mt-1">
-                <ExpandableCopy text={item.detail} />
-              </div>
-              {link ? (
-                link.href ? (
-                  <Link href={link.href} className={cn(INK_LINK_CLASS, "mt-2 inline-flex items-center gap-1 text-sm font-medium")}>
-                    {link.label}
-                    <HugeiconsIcon icon={ArrowRight01Icon} size={14} />
-                  </Link>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={link.onClick}
-                    className={cn(INK_LINK_CLASS, "mt-2 inline-flex items-center gap-1 text-sm font-medium")}
-                  >
-                    {link.label}
-                    <HugeiconsIcon icon={ArrowRight01Icon} size={14} />
-                  </button>
-                )
-              ) : null}
-            </div>
-          </li>
-        );
-      })}
-    </ol>
   );
 }
 
@@ -281,7 +216,7 @@ export function DailyDigestCard({
       ) : digest.loading ? (
         <div className="h-24 rounded-xl dash-shimmer" />
       ) : actions.length > 0 ? (
-        <DigestSteps items={actions} linkFor={linkFor} />
+        <AiStepTimeline items={actions} linkFor={linkFor} />
       ) : (
         <div>
           <DigestDescription isCompanyWide={isCompanyWide} />

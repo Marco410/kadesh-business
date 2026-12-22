@@ -73,23 +73,3 @@ export function initials(name: string): string {
     .join("");
   return letters.toUpperCase() || "?";
 }
-
-/**
- * Stable avatar tint per conversation, from a small palette that holds contrast in light and dark
- * (text is a deep step of the same hue, never gray on color).
- */
-const AVATAR_TINTS = [
-  "bg-orange-100 text-orange-800 dark:bg-orange-500/20 dark:text-orange-200",
-  "bg-sky-100 text-sky-800 dark:bg-sky-500/20 dark:text-sky-200",
-  "bg-emerald-100 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-200",
-  "bg-violet-100 text-violet-800 dark:bg-violet-500/20 dark:text-violet-200",
-  "bg-rose-100 text-rose-800 dark:bg-rose-500/20 dark:text-rose-200",
-  "bg-amber-100 text-amber-900 dark:bg-amber-500/20 dark:text-amber-200",
-  "bg-teal-100 text-teal-800 dark:bg-teal-500/20 dark:text-teal-200",
-];
-
-export function avatarTint(key: string): string {
-  let hash = 0;
-  for (let i = 0; i < key.length; i += 1) hash = (hash * 31 + key.charCodeAt(i)) | 0;
-  return AVATAR_TINTS[Math.abs(hash) % AVATAR_TINTS.length];
-}

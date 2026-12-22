@@ -1,11 +1,10 @@
 "use client";
 
-import { motion, useReducedMotion } from "framer-motion";
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
   ArrowUpRight01Icon,
-  CheckmarkCircle02Icon,
   Key01Icon,
+  Tick02Icon,
 } from "@hugeicons/core-free-icons";
 import { cn } from "kadesh/utils/cn";
 import {
@@ -13,11 +12,12 @@ import {
   AI_PROVIDER_KEY_GUIDES,
   type AiProviderKey,
 } from "./constants";
+import { AiCardHeader } from "./AiVisuals";
 import {
-  aiFadeUpVariants,
-  aiMotionTransition,
-  aiStaggerContainer,
-} from "./motion";
+  AI_TONE,
+  INSET_CLASS,
+  QUIET_LINK_CLASS,
+} from "./aiStyles";
 
 const PROVIDER_ORDER: AiProviderKey[] = [
   AI_PROVIDER.ANTHROPIC,
@@ -41,50 +41,31 @@ export function ByokApiKeyGuide({
   disabled = false,
   className,
 }: ByokApiKeyGuideProps) {
-  const reduce = useReducedMotion();
-  const fadeUp = aiFadeUpVariants(reduce);
-
   return (
-    <div
-      className={cn(
-        "h-fit w-full rounded-xl border border-dash-line bg-dash-surface-2 p-5 sm:p-6",
-        className,
-      )}
-    >
-      <div className="flex items-start gap-2.5">
-        <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg bg-dash-surface text-[#8b5cf6] shadow-sm">
-          <HugeiconsIcon icon={Key01Icon} size={16} />
-        </span>
-        <div>
-          <h3 className="text-sm font-semibold text-dash-ink">
-            Cómo conseguir tu API key
-          </h3>
-          <p className="mt-1 text-sm leading-relaxed text-dash-muted">
-            Crea una key en la consola del proveedor, elige ese proveedor a la
-            izquierda y pégala. En esta modalidad Kadesh no descuenta créditos.
-          </p>
-        </div>
-      </div>
+    <div className={cn(INSET_CLASS, "h-fit w-full p-4 sm:p-5", className)}>
+      <AiCardHeader
+        icon={Key01Icon}
+        tone={AI_TONE}
+        title="Cómo conseguir tu API key"
+      />
+      <p className="mt-2 text-sm leading-relaxed text-dash-muted">
+        Crea una key en la consola del proveedor, elige ese proveedor a la
+        izquierda y pégala. En esta modalidad Kadesh no descuenta créditos.
+      </p>
 
-      <motion.ul
-        className="mt-4 grid grid-cols-1 gap-3"
-        variants={aiStaggerContainer(reduce, 0.04)}
-        initial="hidden"
-        animate="show"
-      >
+      <ul className="mt-4 grid grid-cols-1 gap-2.5">
         {PROVIDER_ORDER.map((key) => {
           const guide = AI_PROVIDER_KEY_GUIDES[key];
           const selected = provider === key;
           return (
-            <motion.li
+            <li
               key={key}
-              variants={fadeUp}
-              transition={aiMotionTransition(reduce)}
               className={cn(
-                "relative rounded-xl border bg-dash-surface p-4",
+                "relative p-4 has-[button:focus-visible]:outline-2 has-[button:focus-visible]:outline-offset-2 has-[button:focus-visible]:outline-[#a8561f] dark:has-[button:focus-visible]:outline-[#ffa366]",
+                "rounded-2xl border bg-dash-surface transition-colors",
                 selected
-                  ? "border-[var(--ai-urim-purple)] shadow-[0_6px_14px_rgba(139,92,246,0.18)]"
-                  : "border-dash-line hover:border-orange-300 dark:border-[#3a3a3a] dark:hover:border-orange-500/50",
+                  ? "border-dash-ink"
+                  : "border-dash-line hover:border-dash-ink",
               )}
             >
               <button
@@ -95,27 +76,38 @@ export function ByokApiKeyGuide({
                   selected ? `${guide.name}, elegido` : `Elegir ${guide.name}`
                 }
                 onClick={() => onSelectProvider(key)}
-                className="absolute inset-0 cursor-pointer rounded-xl disabled:cursor-not-allowed"
+                className="absolute inset-0 cursor-pointer rounded-2xl outline-none disabled:cursor-not-allowed"
               />
               <div className="pointer-events-none relative z-[1]">
                 <div className="flex items-center justify-between gap-3">
-                  <p className="text-sm font-semibold text-dash-ink">
+                  <p className="font-k-display text-[0.98rem] font-semibold tracking-[-0.01em] text-dash-ink">
                     {guide.name}
                   </p>
                   {selected ? (
-                    <span className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--ai-urim-purple)]">
-                      <HugeiconsIcon icon={CheckmarkCircle02Icon} size={14} />
+                    <span className="inline-flex h-[24px] items-center gap-1 rounded-full bg-dash-ink px-2.5 text-xs font-semibold text-dash-on-ink">
+                      <HugeiconsIcon icon={Tick02Icon} size={12} />
                       Elegido
                     </span>
                   ) : (
-                    <span className="text-xs font-semibold text-orange-600 dark:text-orange-400">
+                    <span className="inline-flex h-[24px] items-center rounded-full border border-dash-line-strong px-2.5 text-xs font-semibold text-dash-soft">
                       Elegir
                     </span>
                   )}
                 </div>
-                <ol className="mt-3 list-decimal space-y-1.5 pl-5 text-sm leading-relaxed text-dash-muted">
-                  {guide.steps.map((step) => (
-                    <li key={step}>{step}</li>
+                <ol className="mt-3 space-y-2">
+                  {guide.steps.map((step, index) => (
+                    <li
+                      key={step}
+                      className="flex gap-2.5 text-sm leading-relaxed text-dash-muted"
+                    >
+                      <span
+                        aria-hidden="true"
+                        className="mt-0.5 grid size-5 shrink-0 place-items-center rounded-full bg-dash-ink font-k-mono text-[0.65rem] font-medium text-dash-on-ink"
+                      >
+                        {index + 1}
+                      </span>
+                      <span className="min-w-0">{step}</span>
+                    </li>
                   ))}
                 </ol>
               </div>
@@ -123,15 +115,15 @@ export function ByokApiKeyGuide({
                 href={guide.href}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="relative z-[2] mt-3 inline-flex items-center gap-1.5 text-sm font-semibold text-orange-600 hover:text-orange-700 dark:text-orange-400 dark:hover:text-orange-300"
+                className={cn(QUIET_LINK_CLASS, "relative z-[2] mt-3")}
               >
                 {guide.consoleLabel}
                 <HugeiconsIcon icon={ArrowUpRight01Icon} size={14} />
               </a>
-            </motion.li>
+            </li>
           );
         })}
-      </motion.ul>
+      </ul>
     </div>
   );
 }

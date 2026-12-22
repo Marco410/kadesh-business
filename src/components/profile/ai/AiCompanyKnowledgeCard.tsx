@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
   ArrowDown01Icon,
@@ -21,15 +20,21 @@ import { useCompanyKnowledge } from "./useCompanyKnowledge";
 import type { PillarCoverage } from "./companyKnowledge";
 import { ExpandableCopy } from "./ExpandableCopy";
 import {
+  AiCardHeader,
+  AiMeter,
   AiSegmentMeter,
   PILLAR_STATE_META,
   PillarStateIcon,
 } from "./AiVisuals";
 import {
-  aiFadeUpVariants,
-  aiMotionTransition,
-  aiStaggerContainer,
-} from "./motion";
+  AI_TONE,
+  CARD_CLASS,
+  FOCUS_RING_CLASS,
+  INSET_CLASS,
+  QUIET_LINK_CLASS,
+  toneChipClass,
+} from "./aiStyles";
+import { TONE_TILE_CLASS } from "kadesh/components/app-shell/tones";
 
 type AiCompanyKnowledgeCardProps = {
   companyId: string;
@@ -56,7 +61,6 @@ export function AiCompanyKnowledgeCard({
   const knowledge = useCompanyKnowledge(companyId);
   const { insight, isStale, hasProfile, briefLoading, loading } = knowledge;
   const autoRequested = useRef(false);
-  const reduce = useReducedMotion();
 
   // Pide el brief la primera vez, o si el perfil cambió desde el último.
   // Una sola vez por montaje: si falla, no reintenta en bucle.
@@ -84,87 +88,77 @@ export function AiCompanyKnowledgeCard({
       : "Según tu perfil";
 
   return (
-    <section className="rounded-3xl border border-dash-line bg-dash-surface shadow-sm lg:sticky lg:top-4 lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto">
-      <div className="sticky top-0 z-10 border-b border-dash-line bg-dash-surface px-4 py-3">
-        <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            <div className="flex items-center gap-2">
-              <span className="ai-urim-icon">
-                <HugeiconsIcon icon={SparklesIcon} size={18} />
-              </span>
-              <h3 className="text-base font-semibold text-dash-ink">
-                Lo que {KADESH_URIM_AI_NAME} sabe
-              </h3>
-            </div>
-            <p className="mt-0.5 text-xs text-dash-faint dark:text-[#7a7a7a]">
-              {updatedLabel}
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={() => onOpenCompanyInfo()}
-            className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-orange-600 hover:underline dark:text-orange-400"
-          >
-            Editar
-            <HugeiconsIcon icon={ArrowRight01Icon} size={12} />
-          </button>
-        </div>
+    <section
+      className={cn(
+        CARD_CLASS,
+        "lg:sticky lg:top-4 lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto",
+      )}
+    >
+      <div className="sticky top-0 z-10 rounded-t-[20px] border-b border-dash-line bg-dash-surface px-4 py-4 sm:px-5">
+        <AiCardHeader
+          icon={SparklesIcon}
+          title={`Lo que ${KADESH_URIM_AI_NAME} sabe`}
+          meta={updatedLabel}
+          action={
+            <button
+              type="button"
+              onClick={() => onOpenCompanyInfo()}
+              className={cn(QUIET_LINK_CLASS, "shrink-0 text-xs")}
+            >
+              Editar
+              <HugeiconsIcon icon={ArrowRight01Icon} size={12} />
+            </button>
+          }
+        />
         {!loading ? (
-          <p className="mt-2 text-sm text-dash-muted">
-            <span className="font-semibold text-dash-ink">
-              {knowledge.answered} de {ONBOARDING_CONTEXT_FIELDS.length}
-            </span>{" "}
-            preguntas respondidas · conoce tu negocio al{" "}
-            <span className="font-semibold text-dash-ink">
-              {knowledge.percent}%
-            </span>
+          <div className="mt-3">
+            <p className="text-sm text-dash-muted">
+              <span className="font-semibold text-dash-ink">
+                {knowledge.answered} de {ONBOARDING_CONTEXT_FIELDS.length}
+              </span>{" "}
+              preguntas respondidas · conoce tu negocio al{" "}
+              <span className="font-k-display font-bold tabular-nums text-dash-ink">
+                {knowledge.percent}%
+              </span>
+            </p>
+            <AiMeter
+              value={knowledge.percent}
+              label="Qué tanto conoce tu negocio"
+              className="mt-2"
+            />
+          </div>
+        ) : null}
+        {generating ? (
+          <p
+            role="status"
+            className={cn(
+              "mt-3 flex items-center gap-2 rounded-xl px-2.5 py-1.5 text-xs font-semibold",
+              TONE_TILE_CLASS[AI_TONE],
+            )}
+          >
+            <span className="size-3 shrink-0 animate-spin rounded-full border-2 border-current border-t-transparent motion-reduce:animate-none" />
+            {KADESH_URIM_AI_NAME} está leyendo tu perfil…
           </p>
         ) : null}
-        <AnimatePresence>
-          {generating ? (
-            <motion.p
-              role="status"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              className="mt-2 flex items-center gap-2 rounded-lg bg-violet-50 px-2.5 py-1.5 text-xs font-medium text-violet-700 dark:bg-violet-500/15 dark:text-violet-300"
-            >
-              <span className="size-3 shrink-0 animate-spin rounded-full border-2 border-current border-t-transparent" />
-              {KADESH_URIM_AI_NAME} está leyendo tu perfil…
-            </motion.p>
-          ) : null}
-        </AnimatePresence>
       </div>
 
       {loading ? (
         <div className="space-y-3 p-4">
           {[0, 1, 2, 3].map((item) => (
-            <div
-              key={item}
-              className="h-14 dash-shimmer rounded-lg"
-            />
+            <div key={item} className="dash-shimmer h-14 rounded-xl" />
           ))}
         </div>
       ) : (
-        <motion.ul
-          className="divide-y divide-[#ececec] dark:divide-[#2a2a2a]"
-          variants={aiStaggerContainer(reduce, 0.03)}
-          initial="hidden"
-          animate="show"
-        >
+        <ul className="divide-y divide-dash-line">
           {knowledge.coverage.map((pillar) => (
-            <motion.li
-              key={pillar.key}
-              variants={aiFadeUpVariants(reduce)}
-              transition={aiMotionTransition(reduce)}
-            >
+            <li key={pillar.key}>
               <PillarRow
                 pillar={pillar}
                 onAnswer={() => onOpenCompanyInfo(pillar.key)}
               />
-            </motion.li>
+            </li>
           ))}
-        </motion.ul>
+        </ul>
       )}
     </section>
   );
@@ -182,10 +176,8 @@ function PillarRow({
   const stateMeta = PILLAR_STATE_META[pillar.state];
 
   return (
-    <div className="flex items-start gap-3 px-4 py-3">
-      <span className="mt-0.5">
-        <PillarStateIcon state={pillar.state} />
-      </span>
+    <div className="flex items-start gap-3 px-4 py-4 sm:px-5">
+      <PillarStateIcon state={pillar.state} />
       <div className="min-w-0 flex-1">
         <div className="flex items-center justify-between gap-2">
           <p className="min-w-0 truncate text-sm font-semibold text-dash-ink">
@@ -197,51 +189,52 @@ function PillarRow({
           </p>
           <AiSegmentMeter covered={pillar.covered} />
         </div>
-        <p className={cn("text-xs font-medium", stateMeta.className)}>
+        <span className={cn(toneChipClass(stateMeta.tone), "mt-1.5")}>
           {stateMeta.label}
-        </p>
+        </span>
 
         {pillar.state === "empty" ? (
-          <div className="mt-1.5">
-            <p className="text-sm text-dash-muted">
-              {field.question}
-            </p>
+          <div className="mt-2">
+            <p className="text-sm text-dash-muted">{field.question}</p>
             <button
               type="button"
               onClick={onAnswer}
-              className="mt-0.5 inline-flex items-center gap-1 text-sm font-medium text-orange-600 hover:underline dark:text-orange-400"
+              className={cn(QUIET_LINK_CLASS, "mt-1")}
             >
               Responder
               <HugeiconsIcon icon={ArrowRight01Icon} size={14} />
             </button>
           </div>
         ) : (
-          <div className="mt-1.5">
+          <div className="mt-2">
             <ExpandableCopy text={pillar.summary} />
           </div>
         )}
 
         {pillar.gaps.length > 0 ? (
-          <div className="mt-2">
+          <div className="mt-2.5">
             <button
               type="button"
               onClick={() => setShowGaps((current) => !current)}
               aria-expanded={showGaps}
-              className="inline-flex items-center gap-1 text-xs font-medium text-dash-muted hover:text-dash-ink"
+              className={cn(
+                "inline-flex items-center gap-1 rounded-sm text-xs font-semibold text-dash-muted hover:text-dash-ink",
+                FOCUS_RING_CLASS,
+              )}
             >
               Para afinar ({pillar.gaps.length})
               <HugeiconsIcon
                 icon={ArrowDown01Icon}
                 size={12}
                 className={cn(
-                  "transition-transform",
+                  "transition-transform motion-reduce:transition-none",
                   showGaps && "rotate-180",
                 )}
               />
             </button>
             {showGaps ? (
-              <div className="mt-1.5 rounded-lg bg-dash-surface-2 p-2.5">
-                <ul className="space-y-1">
+              <div className={cn(INSET_CLASS, "mt-2 p-3")}>
+                <ul className="space-y-1.5">
                   {pillar.gaps.map((gap) => (
                     <li
                       key={gap}
@@ -249,7 +242,7 @@ function PillarRow({
                     >
                       <span
                         aria-hidden
-                        className="mt-1.5 size-1 shrink-0 rounded-full bg-violet-400"
+                        className="mt-1.5 size-1 shrink-0 rounded-full bg-tint-violet-fg"
                       />
                       {gap}
                     </li>
@@ -258,7 +251,7 @@ function PillarRow({
                 <button
                   type="button"
                   onClick={onAnswer}
-                  className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-orange-600 hover:underline dark:text-orange-400"
+                  className={cn(QUIET_LINK_CLASS, "mt-2 text-xs")}
                 >
                   Agregarlo
                   <HugeiconsIcon icon={ArrowRight01Icon} size={12} />

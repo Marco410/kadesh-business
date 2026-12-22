@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useApolloClient, useMutation } from "@apollo/client";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { CheckmarkCircle02Icon, Upload02Icon } from "@hugeicons/core-free-icons";
+import { CheckmarkCircle02Icon, FileImportIcon, Upload02Icon } from "@hugeicons/core-free-icons";
 import { sileo } from "sileo";
 import { useUser } from "kadesh/utils/UserContext";
 import ClientLeadAutocomplete from "kadesh/components/shared/ClientLeadAutocomplete";
@@ -16,6 +16,15 @@ import {
   type PreviewWhatsAppChatExportVariables,
 } from "./queries";
 import { friendlyErrorText } from "kadesh/utils/errorText";
+import { ToneIcon } from "kadesh/components/app-shell";
+import {
+  CARD_TITLE_CLASS,
+  CONFIG_CARD_CLASS,
+  FORM_LABEL_CLASS,
+  INPUT_CLASS,
+  inkPillClass,
+  toneChipClass,
+} from "./whatsappStyles";
 
 type ImportRow = {
   rowId: string;
@@ -131,18 +140,21 @@ export function WhatsAppChatImportSection() {
   };
 
   return (
-    <div className="mt-8 rounded-xl border border-dash-line bg-dash-surface p-5">
-      <h3 className="text-sm font-semibold text-dash-ink">
-        Importar historial de chats
-      </h3>
-      <p className="mt-1 text-sm leading-relaxed text-dash-muted">
+    <section className={CONFIG_CARD_CLASS}>
+      <div className="flex items-center gap-2">
+        <ToneIcon icon={FileImportIcon} tone="gray" size="card" />
+        <h3 className={CARD_TITLE_CLASS}>
+          Importar historial de chats
+        </h3>
+      </div>
+      <p className="mt-3 max-w-3xl text-sm leading-relaxed text-dash-muted">
         Sube el .txt que exporta WhatsApp por conversación (en el chat, menú → Más → Exportar
         chat). Elige a qué lead pertenece cada archivo antes de importar. Si todavía no
         conectaste tu número arriba, exporta tus chats ahora — después de conectarlo a la Cloud
         API ya no vas a poder sacarlos desde la app de WhatsApp.
       </p>
 
-      <label className="mt-4 flex w-fit cursor-pointer items-center gap-2 rounded-lg border border-dashed border-dash-line px-4 py-2.5 text-sm font-medium text-dash-muted transition-colors hover:border-orange-400 hover:text-orange-600 dark:hover:text-orange-400">
+      <label className={`mt-4 flex min-h-11 w-fit cursor-pointer items-center gap-2 rounded-full border border-dashed border-dash-line-strong bg-dash-surface px-4 text-sm font-medium text-dash-ink transition-colors hover:border-dash-ink has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-offset-2 has-[input:focus-visible]:outline-[#a8561f] dark:has-[input:focus-visible]:outline-[#ffa366]`}>
         <HugeiconsIcon icon={Upload02Icon} size={18} />
         Elegir archivos .txt
         <input
@@ -162,15 +174,15 @@ export function WhatsAppChatImportSection() {
           {rows.map((row) => (
             <div
               key={row.rowId}
-              className="rounded-lg border border-dash-line p-4"
+              className="rounded-2xl border border-dash-line bg-dash-surface-2 p-4"
             >
               <div className="flex items-center justify-between gap-2">
-                <span className="truncate text-sm font-medium text-dash-ink">
+                <span className="truncate font-k-mono text-[0.8rem] font-medium text-dash-ink">
                   {row.file.name}
                 </span>
                 {row.status === "done" && (
-                  <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-600 dark:text-emerald-400">
-                    <HugeiconsIcon icon={CheckmarkCircle02Icon} size={14} />
+                  <span className={toneChipClass("green")}>
+                    <HugeiconsIcon icon={CheckmarkCircle02Icon} size={12} />
                     Importado
                   </span>
                 )}
@@ -179,9 +191,9 @@ export function WhatsAppChatImportSection() {
               {row.previewLoading ? (
                 <p className="mt-1 text-xs text-dash-muted">Leyendo...</p>
               ) : row.previewError ? (
-                <p className="mt-1 text-xs text-red-600 dark:text-red-400">{row.previewError}</p>
+                <p className="mt-1 text-xs font-medium text-tint-red-fg">{row.previewError}</p>
               ) : (
-                <p className="mt-1 text-xs text-dash-muted">
+                <p className="mt-1 font-k-mono text-[0.7rem] tabular-nums text-dash-muted">
                   {row.messageCount} mensajes detectados
                 </p>
               )}
@@ -197,13 +209,13 @@ export function WhatsAppChatImportSection() {
                   />
                   {row.senderNames.length > 0 && (
                     <div>
-                      <label className="mb-2 block text-sm font-semibold text-dash-muted">
+                      <label className={FORM_LABEL_CLASS}>
                         ¿Cuál de estos eres tú? (opcional)
                       </label>
                       <select
                         value={row.selectedSender}
                         onChange={(e) => updateRow(row.rowId, { selectedSender: e.target.value })}
-                        className="w-full rounded-lg border border-dash-line bg-dash-surface px-3 py-2.5 text-sm text-dash-ink"
+                        className={INPUT_CLASS}
                       >
                         <option value="">Sin identificar</option>
                         {row.senderNames.map((name) => (
@@ -220,9 +232,7 @@ export function WhatsAppChatImportSection() {
               {row.resultMessage && (
                 <p
                   className={`mt-2 text-xs ${
-                    row.status === "error"
-                      ? "text-red-600 dark:text-red-400"
-                      : "text-emerald-600 dark:text-emerald-400"
+                    row.status === "error" ? "font-medium text-tint-red-fg" : "font-medium text-tint-green-fg"
                   }`}
                 >
                   {row.resultMessage}
@@ -235,11 +245,12 @@ export function WhatsAppChatImportSection() {
             type="button"
             onClick={() => void handleImportAll()}
             disabled={importing || readyRows.length === 0}
-            className="inline-flex items-center justify-center gap-2 rounded-full dash-grad-accent px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:shadow-dash-accent-lift disabled:cursor-not-allowed disabled:opacity-60 shadow-dash-accent"
+            // Ink: the screen's one orange is «Conectar» in the guide.
+            className={inkPillClass("lg")}
           >
             {importing ? (
               <>
-                <span className="size-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
+                <span className="size-4 animate-spin rounded-full border-2 border-current border-t-transparent motion-reduce:animate-none" />
                 Importando...
               </>
             ) : (
@@ -248,6 +259,6 @@ export function WhatsAppChatImportSection() {
           </button>
         </div>
       )}
-    </div>
+    </section>
   );
 }

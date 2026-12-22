@@ -16,6 +16,19 @@ import {
   type LinkWhatsAppContactToLeadVariables,
 } from "./queries";
 import { friendlyErrorText } from "kadesh/utils/errorText";
+import {
+  FORM_LABEL_CLASS,
+  INPUT_CLASS,
+  MODAL_BACKDROP_CLASS,
+  MODAL_DESCRIPTION_CLASS,
+  MODAL_FOOTER_CLASS,
+  MODAL_HEADER_CLASS,
+  MODAL_PANEL_CLASS,
+  MODAL_POSITION_CLASS,
+  MODAL_PRIMARY_CLASS,
+  MODAL_SECONDARY_CLASS,
+  MODAL_TITLE_CLASS,
+} from "./whatsappStyles";
 
 export interface WhatsAppSaveContactModalProps {
   isOpen: boolean;
@@ -98,28 +111,34 @@ export default function WhatsAppSaveContactModal({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-[80] bg-black/50"
+            className={`${MODAL_BACKDROP_CLASS} z-[80]`}
             onClick={() => !busy && onClose()}
           />
           <motion.div
-            initial={{ opacity: 0, scale: 0.95 }}
-            animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0, scale: 0.95 }}
-            className="pointer-events-none fixed inset-0 z-[90] flex items-center justify-center p-4"
+            initial={{ opacity: 0, y: 24 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 24 }}
+            className={`${MODAL_POSITION_CLASS} z-[90]`}
           >
             <div
-              className="pointer-events-auto w-full max-w-sm rounded-3xl border border-dash-line bg-dash-surface p-5 shadow-2xl"
+              className={`${MODAL_PANEL_CLASS} sm:max-w-md`}
               onClick={(e) => e.stopPropagation()}
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="whatsapp-save-contact-title"
             >
-              <h3 className="text-lg font-bold text-dash-ink">
+              <div className={MODAL_HEADER_CLASS}>
+              <h3 id="whatsapp-save-contact-title" className={MODAL_TITLE_CLASS}>
                 Guardar como cliente
               </h3>
-              <p className="mt-1 text-sm text-dash-muted">
+              <p className={MODAL_DESCRIPTION_CLASS}>
                 Esta conversación pasa a ser la de tu cliente y queda en Clientes.
               </p>
+              </div>
 
-              <label className="mt-4 block">
-                <span className="mb-1.5 block text-xs font-medium text-dash-muted">
+              <div className="px-5 py-5 sm:px-6">
+              <label className="block">
+                <span className={FORM_LABEL_CLASS}>
                   Nombre
                 </span>
                 <input
@@ -129,19 +148,19 @@ export default function WhatsAppSaveContactModal({
                   disabled={busy}
                   autoFocus
                   placeholder="Ej. Juan Pérez"
-                  className="w-full rounded-lg border border-dash-line bg-dash-surface px-3 py-2.5 text-sm text-dash-ink placeholder:text-dash-faint focus:outline-none focus:ring-2 focus:ring-orange-500 disabled:opacity-60"
+                  className={INPUT_CLASS}
                 />
               </label>
               <p className="mt-2 text-xs text-dash-muted">
-                Teléfono: <span className="font-medium">{phone}</span>
+                Teléfono: <span className="font-k-mono tabular-nums text-dash-ink">{phone}</span>
               </p>
 
-              <div className="mt-5 flex justify-end gap-2">
+              <div className={`${MODAL_FOOTER_CLASS} mt-5`}>
                 <button
                   type="button"
                   onClick={onClose}
                   disabled={busy}
-                  className="h-10 rounded-lg px-4 text-sm font-semibold text-dash-muted hover:bg-dash-hover disabled:opacity-60"
+                  className={MODAL_SECONDARY_CLASS}
                 >
                   Cancelar
                 </button>
@@ -149,10 +168,11 @@ export default function WhatsAppSaveContactModal({
                   type="button"
                   onClick={() => void handleSave()}
                   disabled={!canSave}
-                  className="h-10 rounded-full dash-grad-accent px-4 text-sm font-semibold text-white hover:shadow-dash-accent-lift disabled:cursor-not-allowed disabled:opacity-60 shadow-dash-accent"
+                  className={MODAL_PRIMARY_CLASS}
                 >
                   {busy ? "Guardando..." : "Guardar cliente"}
                 </button>
+              </div>
               </div>
             </div>
           </motion.div>

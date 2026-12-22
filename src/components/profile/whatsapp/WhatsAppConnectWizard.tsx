@@ -8,6 +8,8 @@ import {
   CheckmarkCircle01Icon,
   Copy01Icon,
   EyeIcon,
+  PlugSocketIcon,
+  Tick02Icon,
   ViewOffIcon,
 } from "@hugeicons/core-free-icons";
 import { sileo } from "sileo";
@@ -19,9 +21,23 @@ import {
   type DiscoverWhatsappAccountVariables,
 } from "./queries";
 import { friendlyErrorText } from "kadesh/utils/errorText";
-
-const INPUT_CLASS =
-  "w-full px-4 py-3 rounded-lg border border-dash-line bg-dash-surface text-dash-ink placeholder:text-[#616161] dark:placeholder:text-[#b0b0b0] focus:outline-none focus:ring-2 focus:ring-orange-500 dark:focus:ring-orange-400 focus:border-transparent transition-all disabled:opacity-60 disabled:cursor-not-allowed";
+import { ToneIcon } from "kadesh/components/app-shell";
+import {
+  ACCENT_BLOCK_PILL_CLASS,
+  CARD_TITLE_CLASS,
+  CODE_CLASS,
+  CONFIG_CARD_CLASS,
+  FORM_LABEL_CLASS,
+  INK_LINK_CLASS,
+  INPUT_CLASS,
+  OPTION_ROW_CLASS,
+  SECRET_TOGGLE_CLASS,
+  SMALL_GHOST_PILL_CLASS,
+  STEP_DONE_CLASS,
+  STEP_NUMBER_CLASS,
+  STEP_TITLE_CLASS,
+  noticeClass,
+} from "./whatsappStyles";
 
 const META_APPS_URL = "https://developers.facebook.com/apps";
 
@@ -38,23 +54,31 @@ const TECH_CONTACT_INSTRUCTIONS = `Necesito conectar WhatsApp Business a Kadesh.
 4. Publica la App (arriba en el panel de la App, cambia de "Desarrollo" a "Publicada / Live"). Meta pedirá la URL de una política de privacidad. Sin este paso no llegan los mensajes reales.
 5. Agrega un método de pago en la cuenta de WhatsApp Business (Meta lo pide para las plantillas de inicio de conversación).`;
 
+/** Numbered step: ink circle; once the step is done (from the saved connection), a green check. */
 function Step({
   n,
   title,
+  done = false,
   children,
 }: {
   n: number;
   title: string;
+  done?: boolean;
   children: ReactNode;
 }) {
   return (
     <li className="flex gap-3">
-      <span className="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full bg-orange-500 text-xs font-bold text-white">
-        {n}
-      </span>
+      {done ? (
+        <span className={STEP_DONE_CLASS} title="Listo">
+          <HugeiconsIcon icon={Tick02Icon} size={15} strokeWidth={2.2} />
+          <span className="sr-only">Paso {n} listo</span>
+        </span>
+      ) : (
+        <span className={STEP_NUMBER_CLASS}>{n}</span>
+      )}
       <div className="min-w-0 flex-1">
-        <p className="text-sm font-semibold text-dash-ink">{title}</p>
-        <div className="mt-1.5 space-y-3 text-sm leading-relaxed text-dash-muted">
+        <p className={`${STEP_TITLE_CLASS} pt-1`}>{title}</p>
+        <div className="mt-2 space-y-3 text-sm leading-relaxed text-dash-muted">
           {children}
         </div>
       </div>
@@ -148,26 +172,32 @@ export function WhatsAppConnectWizard({
     }
   };
 
-  const label = "mb-2 block text-sm font-semibold text-dash-muted";
+  const label = FORM_LABEL_CLASS;
+  // Steps 1–4 end in a connected number; step 5 (App in Live) shows once a real message arrived.
+  const setupDone = isConnected;
+  const liveDone = Boolean(saved?.whatsappLastWebhookAt);
 
   return (
-    <div className="mt-6">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-sm font-semibold text-dash-ink">
-          {isConnected ? "Reconectar o cambiar de número" : "Conecta tu WhatsApp en 5 pasos"}
-        </p>
+    <section className={CONFIG_CARD_CLASS}>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex min-w-0 items-center gap-2">
+          <ToneIcon icon={PlugSocketIcon} tone="green" size="card" />
+          <h3 className={CARD_TITLE_CLASS}>
+            {isConnected ? "Reconectar o cambiar de número" : "Conecta tu WhatsApp en 5 pasos"}
+          </h3>
+        </div>
         <button
           type="button"
           onClick={() => void copyInstructions()}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-dash-line px-3 py-1.5 text-xs font-semibold text-dash-ink transition-colors hover:bg-dash-hover dark:text-[#e0e0e0]"
+          className={`${SMALL_GHOST_PILL_CLASS} max-w-full`}
         >
           <HugeiconsIcon icon={copied ? CheckmarkCircle01Icon : Copy01Icon} className="size-3.5" />
           {copied ? "Copiado" : "Copiar instrucciones para mi contacto técnico"}
         </button>
       </div>
 
-      <ol className="mt-4 space-y-6">
-        <Step n={1} title="Prepara tu número">
+      <ol className="mt-5 space-y-6">
+        <Step n={1} title="Prepara tu número" done={setupDone}>
           <p>
             El número no puede seguir activo en la app normal de WhatsApp. Antes, exporta los
             chats que quieras conservar (en el chat: menú → Más → Exportar chat) y súbelos en
@@ -175,14 +205,14 @@ export function WhatsAppConnectWizard({
           </p>
         </Step>
 
-        <Step n={2} title="Crea tu App de Meta">
+        <Step n={2} title="Crea tu App de Meta" done={setupDone}>
           <p>
             Entra a{" "}
             <a
               href={META_APPS_URL}
               target="_blank"
               rel="noreferrer"
-              className="font-medium text-orange-600 underline dark:text-orange-400"
+              className={`${INK_LINK_CLASS} font-k-mono text-[0.86em] font-medium underline`}
             >
               developers.facebook.com/apps
             </a>
@@ -191,7 +221,7 @@ export function WhatsAppConnectWizard({
           </p>
         </Step>
 
-        <Step n={3} title="Copia el App ID y el App Secret">
+        <Step n={3} title="Copia el App ID y el App Secret" done={setupDone}>
           <p>
             En tu App: <strong>Configuración de la app → Básica</strong>. El App Secret aparece
             al darle &quot;Mostrar&quot;.
@@ -208,7 +238,7 @@ export function WhatsAppConnectWizard({
                 onChange={(e) => setAppId(e.target.value)}
                 disabled={loading}
                 placeholder={saved?.whatsappAppId ? `Actual: ${saved.whatsappAppId}` : "Ej. 1234567890"}
-                className={INPUT_CLASS}
+                className={`${INPUT_CLASS} font-k-mono`}
               />
             </div>
             <div>
@@ -230,13 +260,13 @@ export function WhatsAppConnectWizard({
           </div>
         </Step>
 
-        <Step n={4} title="Genera un token permanente y conecta">
+        <Step n={4} title="Genera un token permanente y conecta" done={setupDone}>
           <p>
             En <strong>Configuración de la empresa → Usuarios del sistema</strong>: crea un
             usuario Admin, asígnale esta App y tu cuenta de WhatsApp Business, y genera un token{" "}
             <strong>sin fecha de expiración</strong> con{" "}
-            <strong>los dos permisos</strong>: <code>whatsapp_business_messaging</code> y{" "}
-            <code>whatsapp_business_management</code>.
+            <strong>los dos permisos</strong>: <code className={CODE_CLASS}>whatsapp_business_messaging</code> y{" "}
+            <code className={CODE_CLASS}>whatsapp_business_management</code>.
           </p>
           <div>
             <label htmlFor="wa-wiz-token" className={label}>
@@ -261,7 +291,7 @@ export function WhatsAppConnectWizard({
               <button
                 type="button"
                 onClick={() => setShowSecrets((p) => !p)}
-                className="absolute right-3 top-1/2 -translate-y-1/2 rounded-md p-1 text-dash-muted transition-colors hover:bg-[#f0f0f0] hover:text-dash-ink dark:hover:bg-[#2a2a2a]"
+                className={SECRET_TOGGLE_CLASS}
                 aria-label={showSecrets ? "Ocultar" : "Mostrar"}
               >
                 <HugeiconsIcon icon={showSecrets ? ViewOffIcon : EyeIcon} className="size-5" />
@@ -273,11 +303,12 @@ export function WhatsAppConnectWizard({
             type="button"
             onClick={() => void run()}
             disabled={loading || !canSubmit}
-            className="inline-flex items-center justify-center gap-2 rounded-full dash-grad-accent px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:shadow-dash-accent-lift disabled:cursor-not-allowed disabled:opacity-60 shadow-dash-accent"
+            // The screen's one strong orange (Configuración).
+            className={`${ACCENT_BLOCK_PILL_CLASS} sm:w-auto`}
           >
             {loading ? (
               <>
-                <span className="size-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
+                <span className="size-4 animate-spin rounded-full border-2 border-[#141414] border-t-transparent motion-reduce:animate-none" />
                 Conectando...
               </>
             ) : (
@@ -286,7 +317,7 @@ export function WhatsAppConnectWizard({
           </button>
 
           {result && !result.success && (
-            <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700 dark:border-red-800 dark:bg-red-900/30 dark:text-red-300">
+            <div className={noticeClass("red", "block")}>
               <p className="font-medium">{result.message}</p>
               {result.detail && result.detail !== result.message && (
                 <p className="mt-1 text-xs opacity-80">Meta respondió: {result.detail}</p>
@@ -295,7 +326,7 @@ export function WhatsAppConnectWizard({
           )}
 
           {result?.needsSelection && (
-            <div className="rounded-xl border border-dash-line p-4">
+            <div className="rounded-2xl border border-dash-line bg-dash-surface-2 p-4">
               <p className="font-medium text-dash-ink">{result.message}</p>
               <ul className="mt-3 space-y-2">
                 {result.phoneOptions.map((o) => (
@@ -304,12 +335,14 @@ export function WhatsAppConnectWizard({
                       type="button"
                       onClick={() => void run(o.id)}
                       disabled={loading}
-                      className="w-full rounded-lg border border-dash-line px-4 py-2.5 text-left text-sm transition-colors hover:bg-dash-hover disabled:opacity-60"
+                      className={OPTION_ROW_CLASS}
                     >
-                      <span className="font-semibold text-dash-ink">
-                        {o.displayPhoneNumber}
+                      <span className="min-w-0">
+                        <span className="font-k-mono font-semibold tabular-nums text-dash-ink">
+                          {o.displayPhoneNumber}
+                        </span>
+                        {o.verifiedName ? ` — ${o.verifiedName}` : ""}
                       </span>
-                      {o.verifiedName ? ` — ${o.verifiedName}` : ""}
                     </button>
                   </li>
                 ))}
@@ -318,17 +351,17 @@ export function WhatsAppConnectWizard({
           )}
 
           {result?.success && !result.needsSelection && (
-            <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300">
+            <div className={noticeClass("green", "block")}>
               Encontramos <strong>{result.displayPhoneNumber}</strong>
               {result.verifiedName ? ` (${result.verifiedName})` : ""} y quedó conectado.
               {result.webhookError && (
-                <p className="mt-2 text-amber-800 dark:text-amber-300">
+                <p className="mt-2 text-tint-amber-fg">
                   No pudimos configurar el webhook solos: {result.webhookError} Usa la
                   &quot;Configuración manual (avanzado)&quot; más abajo.
                 </p>
               )}
               {result.templateError && (
-                <p className="mt-2 text-amber-800 dark:text-amber-300">
+                <p className="mt-2 text-tint-amber-fg">
                   La plantilla de inicio no se creó: {result.templateError}
                 </p>
               )}
@@ -336,8 +369,8 @@ export function WhatsAppConnectWizard({
           )}
         </Step>
 
-        <Step n={5} title="Publica tu App (modo Live)">
-          <div className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-amber-800 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-300">
+        <Step n={5} title="Publica tu App (modo Live)" done={liveDone}>
+          <div className={noticeClass("amber")}>
             <HugeiconsIcon icon={Alert02Icon} size={18} className="mt-0.5 shrink-0" />
             <p>
               Arriba en el panel de tu App cambia el modo de <em>Desarrollo</em> a{" "}
@@ -349,6 +382,6 @@ export function WhatsAppConnectWizard({
           </div>
         </Step>
       </ol>
-    </div>
+    </section>
   );
 }

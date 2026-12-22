@@ -5,12 +5,13 @@ import { useQuery, useMutation } from "@apollo/client";
 import { useStableQuery } from "kadesh/providers/useStableQuery";
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
-  FileAttachmentIcon,
   Add01Icon,
+  ArrowUpRight01Icon,
   Delete02Icon,
-  ArrowRight01Icon,
+  FileIcon,
   Upload01Icon,
 } from "@hugeicons/core-free-icons";
+import { TONE_TILE_CLASS, ToneIcon } from "kadesh/components/app-shell";
 import { formatDate } from "kadesh/utils/format-date";
 import { USER_COMPANY_CATEGORIES_QUERY } from "kadesh/components/profile/sales/queries";
 import type {
@@ -36,6 +37,50 @@ import { can } from "kadesh/components/profile/usuarios/can";
 import { PERMISSION_KEYS } from "kadesh/components/profile/usuarios/permissions";
 import { sileo } from "sileo";
 import { friendlyErrorText } from "kadesh/utils/errorText";
+import { cn } from "kadesh/utils/cn";
+import {
+  ACCENT_PILL_CLASS,
+  ACCENT_PILL_DOT_CLASS,
+  CARD_HEADING_CLASS,
+  CATEGORY_CHIP_CLASS,
+  FILE_KIND,
+  FILE_NAME_CLASS,
+  FILE_NAME_WRAP_CLASS,
+  FILE_TILE_CLASS,
+  FORM_LABEL_CLASS,
+  INPUT_CLASS,
+  META_CLASS,
+  PADDED_CARD_CLASS,
+  PAGE_TITLE_CLASS,
+  REQUIRED_MARK_CLASS,
+  ROW_DANGER_BUTTON_CLASS,
+  ROW_ICON_BUTTON_CLASS,
+  ROW_META_CLASS,
+  SECTION_TONE,
+  SELECT_CLASS,
+  TABLE_WRAP_CLASS,
+  TD_CLASS,
+  TH_CLASS,
+  dropzoneClass,
+  fileKindOf,
+  type FileKind,
+} from "kadesh/components/profile/sales/archivos/archivosStyles";
+
+/** Mono meta under the title, from the list already loaded (no extra request). */
+function headerMeta(kinds: FileKind[]): string {
+  const total = kinds.length;
+  const count = (kind: FileKind) => kinds.filter((k) => k === kind).length;
+  const parts: Array<[number, string, string]> = [
+    [count("pdf"), "PDF", "PDF"],
+    [count("doc"), "documento", "documentos"],
+    [count("sheet"), "hoja", "hojas"],
+    [count("image"), "imagen", "imágenes"],
+  ];
+  return [
+    `${total} ${total === 1 ? "archivo" : "archivos"}`,
+    ...parts.filter(([n]) => n > 0).map(([n, one, many]) => `${n} ${n === 1 ? one : many}`),
+  ].join(" · ");
+}
 
 interface ArchivosSectionProps {
   userId: string;
@@ -174,14 +219,12 @@ export default function ArchivosSection({ userId }: ArchivosSectionProps) {
 
   if (!companyId) {
     return (
-      <div className="rounded-2xl border border-[#e5e5e5] dark:border-[#333] bg-dash-surface p-8 shadow-sm">
+      <div className={PADDED_CARD_CLASS}>
         <div className="flex items-start gap-4">
-          <span className="flex-shrink-0 w-12 h-12 rounded-xl bg-amber-500/10 dark:bg-amber-500/20 flex items-center justify-center">
-            <HugeiconsIcon icon={FileAttachmentIcon} size={24} className="text-amber-500 dark:text-amber-400" />
-          </span>
-          <div>
-            <h3 className="text-lg font-semibold text-[#1a1a1a] dark:text-white mb-1">Sin empresa asociada</h3>
-            <p className="text-dash-muted text-sm leading-relaxed">
+          <ToneIcon icon={FileIcon} tone={SECTION_TONE} size="page" />
+          <div className="min-w-0">
+            <h3 className={CARD_HEADING_CLASS}>Sin empresa asociada</h3>
+            <p className="mt-1 text-sm leading-relaxed text-dash-muted">
               Asocia una empresa a tu cuenta para poder subir y gestionar archivos (PDF, DOC, etc.).
             </p>
           </div>
@@ -190,211 +233,302 @@ export default function ArchivosSection({ userId }: ArchivosSectionProps) {
     );
   }
 
+  const rows = files.map((file) => {
+    const kind = fileKindOf(file.file?.url);
+    return {
+      file,
+      kind,
+      categoryLabel:
+        TECH_FILE_CATEGORIES.find((opt) => opt.value === file.category)?.label ?? file.category,
+    };
+  });
+  type RowView = (typeof rows)[number];
+  const showMeta = !loadingFiles && files.length > 0;
+
+  const fileTile = (view: RowView) => {
+    const meta = FILE_KIND[view.kind];
+    return (
+      <span aria-hidden="true" className={cn(FILE_TILE_CLASS, TONE_TILE_CLASS[meta.tone])}>
+        <HugeiconsIcon icon={meta.icon} size={17} strokeWidth={1.8} />
+      </span>
+    );
+  };
+
+  const rowActions = (view: RowView) => (
+    <span className="flex shrink-0 items-center gap-2">
+      {view.file.file?.url && (
+        <a
+          href={view.file.file.url}
+          target="_blank"
+          rel="noopener noreferrer"
+          className={ROW_ICON_BUTTON_CLASS}
+          aria-label={`Ver ${view.file.title}`}
+          title="Ver"
+        >
+          <HugeiconsIcon icon={ArrowUpRight01Icon} size={17} strokeWidth={1.8} />
+        </a>
+      )}
+      {canDelete && (
+        <button
+          type="button"
+          onClick={() => handleDelete(view.file.id)}
+          disabled={deletingId === view.file.id}
+          className={ROW_DANGER_BUTTON_CLASS}
+          aria-label="Eliminar archivo"
+          title="Eliminar"
+        >
+          {deletingId === view.file.id ? (
+            <span className="size-4 animate-spin rounded-full border-2 border-current border-t-transparent motion-reduce:animate-none" />
+          ) : (
+            <HugeiconsIcon icon={Delete02Icon} size={17} strokeWidth={1.8} />
+          )}
+        </button>
+      )}
+    </span>
+  );
+
   return (
-    <div className="space-y-8">
-      {canUpload && (
-        <div className="rounded-2xl border border-[#e5e5e5] dark:border-[#333] bg-dash-surface shadow-sm overflow-hidden">
-          <div className="border-l-4 border-orange-500 bg-dash-surface-2 px-6 py-4">
-            <h2 className="text-lg font-semibold text-[#1a1a1a] dark:text-white">Subir archivo</h2>
-            <p className="text-sm text-dash-muted mt-0.5">
+    <div className="min-w-0 space-y-6">
+      <div className="min-w-0">
+        <div className="flex items-center gap-3 sm:gap-3.5">
+          {/* Color layer: section tone and icon = the sidebar's (Archivos = amber). */}
+          <ToneIcon icon={FileIcon} tone={SECTION_TONE} size="page" />
+          <h2 className={PAGE_TITLE_CLASS}>Archivos</h2>
+        </div>
+        {showMeta ? (
+          <p className={cn(META_CLASS, "mt-2.5 text-[0.7rem]")}>{headerMeta(rows.map((r) => r.kind))}</p>
+        ) : null}
+      </div>
+
+      <div className="min-w-0 space-y-6">
+        {canUpload && (
+          <section className={PADDED_CARD_CLASS}>
+            <h3 className={CARD_HEADING_CLASS}>Subir archivo</h3>
+            <p className="mt-1 text-sm text-dash-muted">
               PDF, DOC, DOCX, XLS, XLSX o imágenes. Completa los datos y selecciona el archivo.
             </p>
-          </div>
-          <form onSubmit={handleSubmit} className="p-6 sm:p-8">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 mb-6">
-              <div className="sm:col-span-2 sm:col-start-1">
-                <label htmlFor="archivo-title" className="block text-sm font-medium text-[#374151] dark:text-[#e5e5e5] mb-2">
-                  Nombre del archivo <span className="text-red-500">*</span>
-                </label>
-                <input
-                  id="archivo-title"
-                  type="text"
-                  placeholder={`Ej. Proceso de cierre ${new Date().getFullYear()}`}
-                  value={title}
-                  onChange={(e) => setTitle(e.target.value)}
-                  disabled={uploading}
-                  className="w-full px-4 py-3 rounded-xl border border-[#e5e5e5] dark:border-[#404040] bg-white dark:bg-[#0f0f0f] text-[#1a1a1a] dark:text-white placeholder:text-[#9ca3af] focus:outline-none focus:ring-2 focus:ring-orange-500/50 focus:border-orange-500 transition-all disabled:opacity-60"
-                />
+            <form onSubmit={handleSubmit} className="mt-5 grid grid-cols-1 gap-4 lg:grid-cols-2 lg:gap-x-6">
+              <div className="min-w-0 space-y-4">
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <div>
+                    <label htmlFor="archivo-title" className={FORM_LABEL_CLASS}>
+                      Nombre del archivo <span className={REQUIRED_MARK_CLASS}>*</span>
+                    </label>
+                    <input
+                      id="archivo-title"
+                      type="text"
+                      placeholder={`Ej. Proceso de cierre ${new Date().getFullYear()}`}
+                      value={title}
+                      onChange={(e) => setTitle(e.target.value)}
+                      disabled={uploading}
+                      className={INPUT_CLASS}
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="archivo-category" className={FORM_LABEL_CLASS}>
+                      Categoría
+                    </label>
+                    <select
+                      id="archivo-category"
+                      value={category}
+                      onChange={(e) => setCategory(e.target.value)}
+                      disabled={uploading}
+                      className={SELECT_CLASS}
+                    >
+                      {TECH_FILE_CATEGORIES.map((opt) => (
+                        <option key={opt.value} value={opt.value}>
+                          {opt.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+                <div>
+                  <label htmlFor="archivo-description" className={FORM_LABEL_CLASS}>
+                    Descripción <span className={REQUIRED_MARK_CLASS}>*</span>
+                  </label>
+                  <textarea
+                    id="archivo-description"
+                    rows={2}
+                    placeholder="Breve descripción del contenido"
+                    value={description}
+                    onChange={(e) => setDescription(e.target.value)}
+                    disabled={uploading}
+                    required
+                    className={cn(INPUT_CLASS, "resize-none")}
+                  />
+                </div>
               </div>
-              <div>
-                <label htmlFor="archivo-category" className="block text-sm font-medium text-[#374151] dark:text-[#e5e5e5] mb-2">
-                  Categoría
-                </label>
-                <select
-                  id="archivo-category"
-                  value={category}
-                  onChange={(e) => setCategory(e.target.value)}
-                  disabled={uploading}
-                  className="w-full px-4 py-3 rounded-xl border border-[#e5e5e5] dark:border-[#404040] bg-white dark:bg-[#0f0f0f] text-[#1a1a1a] dark:text-white focus:outline-none focus:ring-2 focus:ring-orange-500/50 focus:border-orange-500 transition-all disabled:opacity-60"
+
+              <div className="flex min-w-0 flex-col gap-4">
+                <div>
+                  <span className={FORM_LABEL_CLASS}>
+                    Archivo <span className={REQUIRED_MARK_CLASS}>*</span>
+                  </span>
+                  <label className={dropzoneClass(Boolean(selectedFile), uploading)}>
+                    <input
+                      ref={fileInputRef}
+                      type="file"
+                      accept=".pdf,.doc,.docx,.xls,.xlsx,image/*"
+                      onChange={(e) => setSelectedFile(e.target.files?.[0] ?? null)}
+                      className="sr-only"
+                    />
+                    {selectedFile ? (
+                      <>
+                        {(() => {
+                          const meta = FILE_KIND[fileKindOf(selectedFile.name)];
+                          return (
+                            <span aria-hidden="true" className={cn(FILE_TILE_CLASS, "mb-2", TONE_TILE_CLASS[meta.tone])}>
+                              <HugeiconsIcon icon={meta.icon} size={17} strokeWidth={1.8} />
+                            </span>
+                          );
+                        })()}
+                        <span className="max-w-full truncate px-2 font-k-display text-sm font-semibold text-dash-ink">
+                          {selectedFile.name}
+                        </span>
+                        <span className="mt-1 text-xs text-dash-muted">Haz clic para cambiar</span>
+                      </>
+                    ) : (
+                      <>
+                        <span aria-hidden="true" className="mb-2 inline-grid size-10 place-items-center rounded-full border border-dash-line-strong bg-dash-surface-2 text-dash-soft">
+                          <HugeiconsIcon icon={Upload01Icon} size={19} strokeWidth={1.8} />
+                        </span>
+                        <span className="text-sm font-semibold text-dash-ink">Elige un archivo</span>
+                        <span className="mt-1 font-k-mono text-[0.7rem] text-dash-muted">PDF, DOC, XLS o imágenes</span>
+                      </>
+                    )}
+                  </label>
+                </div>
+
+                {/* The screen's one primary action: strong orange split pill. */}
+                <button
+                  type="submit"
+                  disabled={uploading || !selectedFile}
+                  className={cn(ACCENT_PILL_CLASS, "h-11 w-full justify-between pr-1 pl-[18px] text-[0.95rem] sm:w-auto sm:self-end")}
                 >
-                  {TECH_FILE_CATEGORIES.map((opt) => (
-                    <option key={opt.value} value={opt.value}>
-                      {opt.label}
-                    </option>
-                  ))}
-                </select>
+                  {uploading ? "Subiendo..." : "Subir archivo"}
+                  <span aria-hidden="true" className={ACCENT_PILL_DOT_CLASS}>
+                    {uploading ? (
+                      <span className="size-4 animate-spin rounded-full border-2 border-white border-t-transparent motion-reduce:animate-none" />
+                    ) : (
+                      <HugeiconsIcon icon={Add01Icon} size={17} strokeWidth={2} />
+                    )}
+                  </span>
+                </button>
               </div>
-              <div className="sm:col-span-2">
-                <label htmlFor="archivo-description" className="block text-sm font-medium text-[#374151] dark:text-[#e5e5e5] mb-2">
-                  Descripción <span className="text-red-500">*</span>
-                </label>
-                <textarea
-                  id="archivo-description"
-                  rows={2}
-                  placeholder="Breve descripción del contenido"
-                  value={description}
-                  onChange={(e) => setDescription(e.target.value)}
-                  disabled={uploading}
-                  required
-                  className="w-full px-4 py-3 rounded-xl border border-[#e5e5e5] dark:border-[#404040] bg-white dark:bg-[#0f0f0f] text-[#1a1a1a] dark:text-white placeholder:text-[#9ca3af] focus:outline-none focus:ring-2 focus:ring-orange-500/50 focus:border-orange-500 transition-all disabled:opacity-60 resize-none"
-                />
-              </div>
-            </div>
+            </form>
+          </section>
+        )}
 
-            <div className="mb-6">
-              <span className="block text-sm font-medium text-[#374151] dark:text-[#e5e5e5] mb-2">
-                Archivo <span className="text-red-500">*</span>
+        <section className="min-w-0">
+          <div className="mb-3 flex items-baseline justify-between gap-3">
+            <h3 className={CARD_HEADING_CLASS}>Tus archivos</h3>
+            {!loadingFiles && files.length > 0 && (
+              <span className={ROW_META_CLASS}>
+                {files.length} {files.length === 1 ? "archivo" : "archivos"}
               </span>
-              <label
-                className={`flex flex-col items-center justify-center w-full min-h-[140px] rounded-xl border-2 border-dashed cursor-pointer transition-colors ${
-                  selectedFile
-                    ? "border-orange-500 bg-orange-500/5 dark:bg-orange-500/10"
-                    : "border-[#d1d5db] dark:border-[#404040] hover:border-orange-400 dark:hover:border-orange-500/60 hover:bg-dash-hover"
-                } ${uploading ? "opacity-60 pointer-events-none" : ""}`}
-              >
-                <input
-                  ref={fileInputRef}
-                  type="file"
-                  accept=".pdf,.doc,.docx,.xls,.xlsx,image/*"
-                  onChange={(e) => setSelectedFile(e.target.files?.[0] ?? null)}
-                  className="hidden"
-                />
-                {selectedFile ? (
-                  <>
-                    <HugeiconsIcon icon={FileAttachmentIcon} size={32} className="text-orange-500 dark:text-orange-400 mb-2" />
-                    <span className="text-sm font-medium text-[#1a1a1a] dark:text-white truncate max-w-[280px] px-2 text-center">
-                      {selectedFile.name}
-                    </span>
-                    <span className="text-xs text-dash-muted mt-1">Haz clic para cambiar</span>
-                  </>
-                ) : (
-                  <>
-                    <HugeiconsIcon icon={Upload01Icon} size={36} className="text-[#9ca3af] dark:text-[#6b7280] mb-2" />
-                    <span className="text-sm font-medium text-[#374151] dark:text-[#d1d5db]">Elige un archivo</span>
-                    <span className="text-xs text-[#6b7280] dark:text-[#6b7280] mt-1">PDF, DOC, XLS o imágenes</span>
-                  </>
-                )}
-              </label>
-            </div>
+            )}
+          </div>
 
-            <button
-              type="submit"
-              disabled={uploading || !selectedFile}
-              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-full dash-grad-accent hover:shadow-dash-accent-lift text-white font-semibold shadow-sm hover:shadow transition-all disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:shadow-sm shadow-dash-accent"
-            >
-              {uploading ? (
-                <>
-                  <span className="size-5 animate-spin rounded-full border-2 border-white border-t-transparent" />
-                  Subiendo...
-                </>
-              ) : (
-                <>
-                  <HugeiconsIcon icon={Add01Icon} size={20} />
-                  Subir archivo
-                </>
-              )}
-            </button>
-          </form>
-        </div>
-      )}
-
-      <div className="rounded-2xl border border-[#e5e5e5] dark:border-[#333] bg-dash-surface shadow-sm overflow-hidden">
-        <div className="px-6 py-4 border-b border-[#e5e5e5] dark:border-[#333] flex items-center justify-between flex-wrap gap-2">
-          <h2 className="text-lg font-semibold text-[#1a1a1a] dark:text-white">Tus archivos</h2>
-          {!loadingFiles && files.length > 0 && (
-            <span className="text-sm text-dash-muted bg-[#f3f4f6] dark:bg-[#2a2a2a] px-3 py-1 rounded-full font-medium">
-              {files.length} {files.length === 1 ? "archivo" : "archivos"}
-            </span>
-          )}
-        </div>
-        <div className="p-6 sm:p-8">
           {loadingFiles ? (
-            <div className="flex items-center justify-center gap-3 py-12 text-dash-muted">
-              <span className="size-6 animate-spin rounded-full border-2 border-orange-500 border-t-transparent" />
-              <span>Cargando archivos...</span>
+            <div className={cn(TABLE_WRAP_CLASS, "divide-y divide-dash-line")} aria-label="Cargando archivos...">
+              {Array.from({ length: 4 }).map((_, i) => (
+                <div key={i} className="flex items-center gap-3 px-3.5 py-3.5">
+                  <span className="dash-shimmer size-8 shrink-0 rounded-[10px]" />
+                  <span className="min-w-0 flex-1 space-y-2">
+                    <span className="dash-shimmer block h-3 w-40 max-w-full rounded-full" />
+                    <span className="dash-shimmer block h-2.5 w-24 rounded-full" />
+                  </span>
+                </div>
+              ))}
             </div>
           ) : files.length === 0 ? (
-            <div className="flex flex-col items-center justify-center py-16 text-center">
-              <span className="flex-shrink-0 w-16 h-16 rounded-2xl bg-[#f3f4f6] dark:bg-[#2a2a2a] flex items-center justify-center mb-4">
-                <HugeiconsIcon icon={FileAttachmentIcon} size={28} className="text-[#9ca3af] dark:text-[#6b7280]" />
-              </span>
-              <p className="text-[#374151] dark:text-[#d1d5db] font-medium">Aún no hay archivos</p>
-              <p className="text-sm text-[#6b7280] dark:text-[#6b7280] mt-1 max-w-xs">
+            <div className="rounded-[20px] border border-dashed border-dash-line-strong bg-dash-surface px-6 py-12 text-center">
+              <ToneIcon icon={FileIcon} tone={SECTION_TONE} size="page" className="mx-auto mb-4" />
+              <p className="font-k-display text-lg font-bold tracking-[-0.015em] text-dash-ink">Aún no hay archivos</p>
+              <p className="mx-auto mt-1 max-w-xs text-sm text-dash-muted">
                 {canUpload ? "Sube el primero usando el formulario de arriba." : "Los archivos que suba tu empresa aparecerán aquí."}
               </p>
             </div>
           ) : (
-            <ul className="grid grid-cols-[repeat(auto-fit,minmax(260px,320px))] gap-4">
-              {files.map((file) => (
-                <li
-                  key={file.id}
-                  className="w-full rounded-xl border border-[#e5e5e5] dark:border-[#333] bg-dash-surface-2 p-4 hover:border-[#d1d5db] dark:hover:border-[#404040] transition-colors"
-                >
-                  <div className="flex flex-col h-full">
-                    <span className="flex-shrink-0 w-14 h-14 rounded-xl bg-orange-500/10 dark:bg-orange-500/20 flex items-center justify-center mb-4">
-                      <HugeiconsIcon icon={FileAttachmentIcon} size={30} className="text-orange-500 dark:text-orange-400" />
-                    </span>
+            <div className={TABLE_WRAP_CLASS}>
+              {/* <md: one compact row per file. */}
+              <ul className="divide-y divide-dash-line md:hidden">
+                {rows.map((view) => (
+                  <li key={view.file.id} className="flex items-start gap-3 px-3.5 py-3.5">
+                    {fileTile(view)}
                     <div className="min-w-0 flex-1">
-                      <p className="font-semibold text-[#1a1a1a] dark:text-white truncate">{file.title}</p>
-                      <div className="flex items-center gap-2 mt-2">
-                        <span className="inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-medium bg-[#e5e7eb] dark:bg-[#333] text-[#4b5563] dark:text-[#a0a0a0] capitalize">
-                          {TECH_FILE_CATEGORIES.find((opt) => opt.value === file.category)?.label ?? file.category}
-                        </span>
+                      <p className={FILE_NAME_WRAP_CLASS}>{view.file.title}</p>
+                      <p className={cn(ROW_META_CLASS, "mt-1")}>
+                        {FILE_KIND[view.kind].label} · {formatDate(view.file.createdAt)}
+                      </p>
+                      <div className="mt-2">
+                        <span className={CATEGORY_CHIP_CLASS}>{view.categoryLabel}</span>
                       </div>
-                      {file.description && (
-                        <p title={file.description} className="text-xs text-[#6b7280] dark:text-[#6b7280] mt-2 line-clamp-3">
-                          {file.description}
+                      {view.file.description && (
+                        <p title={view.file.description} className="mt-2 line-clamp-2 text-xs text-dash-muted">
+                          {view.file.description}
                         </p>
                       )}
-                      <p className="text-[11px] text-[#9ca3af] dark:text-[#6b7280] mt-2">
-                        {formatDate(file.createdAt)}
-                      </p>
                     </div>
-                    <div className="mt-4 pt-3 border-t border-[#e5e5e5] dark:border-[#333] flex items-center gap-2">
-                      {file.file?.url && (
-                        <a
-                          href={file.file.url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-white dark:bg-[#333] border border-[#e5e5e5] dark:border-[#404040] text-sm font-medium text-[#1a1a1a] dark:text-white hover:bg-[#f9fafb] dark:hover:bg-[#404040] transition-colors"
-                        >
-                          Ver
-                          <HugeiconsIcon icon={ArrowRight01Icon} size={14} />
-                        </a>
-                      )}
-                      {canDelete && (
-                        <button
-                          type="button"
-                          onClick={() => handleDelete(file.id)}
-                          disabled={deletingId === file.id}
-                          className="inline-flex items-center gap-2 px-3 py-2 rounded-lg border border-red-200 dark:border-red-900/50 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors disabled:opacity-50"
-                          aria-label="Eliminar archivo"
-                        >
-                          {deletingId === file.id ? (
-                            <span className="size-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
-                          ) : (
-                            <HugeiconsIcon icon={Delete02Icon} size={16} />
-                          )}
-                          Eliminar
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                </li>
-              ))}
-            </ul>
+                    {rowActions(view)}
+                  </li>
+                ))}
+              </ul>
+
+              <div className="hidden overflow-x-auto md:block">
+                <table className="w-full min-w-[620px] border-collapse text-sm">
+                  <thead>
+                    <tr>
+                      <th className={TH_CLASS}>Archivo</th>
+                      <th className={TH_CLASS}>Categoría</th>
+                      <th className={TH_CLASS}>Subido</th>
+                      <th className={cn(TH_CLASS, "w-28")}>
+                        <span className="sr-only">Acciones</span>
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {rows.map((view) => (
+                      <tr
+                        key={view.file.id}
+                        className="text-dash-soft transition-colors hover:bg-dash-hover [&:last-child>td]:border-b-0"
+                      >
+                        <td className={cn(TD_CLASS, "max-w-[26rem]")}>
+                          <span className="flex min-w-0 items-center gap-3">
+                            {fileTile(view)}
+                            <span className="min-w-0">
+                              <span className={cn(FILE_NAME_CLASS, "block")} title={view.file.title}>
+                                {view.file.title}
+                              </span>
+                              <span className="mt-0.5 flex min-w-0 items-baseline gap-1.5">
+                                <span className={cn(ROW_META_CLASS, "shrink-0")}>{FILE_KIND[view.kind].label}</span>
+                                {view.file.description && (
+                                  <span title={view.file.description} className="truncate text-xs text-dash-muted">
+                                    · {view.file.description}
+                                  </span>
+                                )}
+                              </span>
+                            </span>
+                          </span>
+                        </td>
+                        <td className={TD_CLASS}>
+                          <span className={CATEGORY_CHIP_CLASS}>{view.categoryLabel}</span>
+                        </td>
+                        <td className={cn(TD_CLASS, ROW_META_CLASS, "whitespace-nowrap")}>
+                          {formatDate(view.file.createdAt)}
+                        </td>
+                        <td className={TD_CLASS}>
+                          <span className="flex justify-end">{rowActions(view)}</span>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
           )}
-        </div>
+        </section>
       </div>
     </div>
   );
