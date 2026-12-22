@@ -12,19 +12,18 @@ import {
   AdminLoadingRows,
   AdminPagination,
   AdminSearchInput,
-  surfaceClass,
 } from "../ui";
 import AdminPosBusinessDrawer from "./AdminPosBusinessDrawer";
 import PosBusinessRow from "./PosBusinessRow";
 import {
   POS_BUSINESS_PARAM,
   POS_PAGE_SIZE,
-  POS_STATUS_FILTERS,
   parsePosStatusFilter,
   posAppWhere,
   roundedNow,
   type PosStatusFilter,
 } from "./constants";
+import { LIST_CLASS, POS_STATUS_FILTER_OPTIONS } from "./posStyles";
 import { ADMIN_POS_BUSINESSES_QUERY, type AdminPosBusinessesResponse } from "./queries";
 
 /** Kadesh POS → Negocios: quién lo tiene, en qué estado y con qué plan. Lo más nuevo primero. */
@@ -79,7 +78,7 @@ export default function AdminPosBusinessesPanel() {
         />
         <AdminFilterChips
           label="Estado"
-          options={POS_STATUS_FILTERS.map((option) => ({ ...option, count: data?.[option.value] ?? null }))}
+          options={POS_STATUS_FILTER_OPTIONS.map((option) => ({ ...option, count: data?.[option.value] ?? null }))}
           value={filter}
           onChange={(value) => {
             setPage(1);
@@ -101,7 +100,7 @@ export default function AdminPosBusinessesPanel() {
           }
         />
       ) : (
-        <ul className={`${surfaceClass} divide-y divide-dash-line overflow-hidden`}>
+        <ul className={LIST_CLASS}>
           {rows.map((app) => (
             <PosBusinessRow
               key={app.id}

@@ -38,14 +38,6 @@ export const POS_APP_STATUS_LABELS: Record<string, string> = {
   cancelled: "Cancelado",
 };
 
-export const POS_APP_STATUS_TONE: Record<string, "neutral" | "ok" | "warning" | "danger" | "accent"> = {
-  trial: "accent",
-  active: "ok",
-  grace: "warning",
-  read_only: "danger",
-  cancelled: "neutral",
-};
-
 type PosAppState = {
   status?: string | null;
   trialEndsAt?: string | null;

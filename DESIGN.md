@@ -233,6 +233,8 @@ También migraron las piezas compartidas: **`ConfirmModal` / `useConfirm`** (hoj
 
 También migró la **cotización pública** `/cotizacion/[slug]` (documento de 24 px sobre el lienzo con el logo y nombre de la empresa al frente, estado con los tonos del panel, total grande en Inter Tight, sin naranja porque no hay acción principal, «Hecha con Kadesh» discreto e impresión siempre clara): ver `profile/sales/quotations/README.md` → «Cotización pública — Rediseño v2 (2026-12-22)».
 
+También migraron las vistas de **Kadesh POS** en Operaciones (Resumen, Negocios, Planes, Actividad y el panel del negocio; sin acento de producto, con los tonos del menú). Estado: activo verde, en prueba azul, pago pendiente ámbar, solo lectura rojo, cancelado gris; familias de la bitácora: accesos verde azulado, efectivo ámbar, ventas verde, catálogo violeta, clientes azul, ajustes gris; guardar en tinta. Ver `admin/README.md` → «Kadesh POS — Rediseño v2 (2026-12-22)» y `admin/pos/posStyles.ts`.
+
 ### Paneles internos (Operaciones y, después, el panel de clientes)
 
 Operaciones usa el shell `kadesh/components/app-shell`, que ya va en la dirección de v2 (lienzo cálido, chips de tinta):

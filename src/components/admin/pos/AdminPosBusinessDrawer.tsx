@@ -1,18 +1,36 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useMutation, useQuery } from "@apollo/client";
 import { sileo } from "sileo";
+import { HugeiconsIcon } from "@hugeicons/react";
+import {
+  Activity01Icon,
+  ArrowRight01Icon,
+  CashierIcon,
+  ChartBarLineIcon,
+  InformationCircleIcon,
+  Invoice01Icon,
+  PackageIcon,
+  Store01Icon,
+  Tablet01Icon,
+  UserGroupIcon,
+  UserMultipleIcon,
+  Wallet01Icon,
+} from "@hugeicons/core-free-icons";
+import { DashAvatar } from "kadesh/components/app-shell";
+import { cn } from "kadesh/utils/cn";
 import { dayKeyMx, formatDateShort } from "kadesh/utils/format-date";
 import { adminErrorText } from "../errors";
 import { useAdminNavigation } from "../hooks/useAdminNavigation";
 import {
   AdminButton,
-  AdminDefinitionList,
   AdminDrawer,
   AdminErrorState,
   AdminLoadingRows,
   AdminSectionCard,
+  AdminStatStrip,
+  AdminStatTile,
   adminInputClass,
   adminLabelClass,
   formatMoney,
@@ -20,7 +38,8 @@ import {
 } from "../ui";
 import PosActivityList from "./PosActivityList";
 import { PosStatusBadge, posDeadline, posPlanText } from "./PosBusinessRow";
-import { DAY_MS, POS_APP_STATUS, centsToPesos, isBilledByStripe, roundedNow } from "./constants";
+import { DAY_MS, POS_APP_STATUS, centsToPesos, effectivePosStatus, isBilledByStripe, roundedNow } from "./constants";
+import { FACTS_CLASS, LABEL_CLASS, MONO_META_CLASS, POS_ACTIVITY_STYLE, hintClass, posStatusTone } from "./posStyles";
 import {
   ADMIN_POS_BUSINESS_QUERY,
   ADMIN_UPDATE_POS_APP_MUTATION,
@@ -51,13 +70,20 @@ export default function AdminPosBusinessDrawer({
   const lastSale = data?.lastSale[0];
   const payer = app?.billingUser;
 
+  const name = app?.company?.name || "Negocio";
+
   return (
     <AdminDrawer
       open={Boolean(companyId)}
       onClose={onClose}
       ariaLabel="Negocio de Kadesh POS"
-      title={app?.company?.name || "Negocio"}
-      subtitle={app ? posPlanText(app) : undefined}
+      title={
+        <span className="flex min-w-0 items-center gap-3">
+          {app ? <DashAvatar name={name} tone="person" toneKey={companyId ?? name} size="md" /> : null}
+          <span className="min-w-0 font-k-display [overflow-wrap:anywhere]">{name}</span>
+        </span>
+      }
+      subtitle={app ? <span className="block pl-[52px]">{posPlanText(app)}</span> : undefined}
     >
       {error && !data ? (
         <AdminErrorState message="No se pudo cargar este negocio." />
@@ -67,60 +93,112 @@ export default function AdminPosBusinessDrawer({
         <AdminErrorState message="Esta empresa no tiene Kadesh POS." />
       ) : (
         <div className="flex flex-col gap-4">
-          <AdminSectionCard title="Estado" action={<PosStatusBadge app={app} now={now} />}>
-            <AdminDefinitionList
-              columns={2}
-              items={[
-                { label: "Vigencia", value: posDeadline(app, now) ?? "No puede vender" },
-                { label: "Activó Kadesh POS", value: formatDateShort(app.activatedAt, false) },
-                {
-                  label: "Quién paga",
-                  value: payer
-                    ? [formatPersonName(payer.name ?? null, payer.lastName ?? null), payer.email].filter(Boolean).join(" · ")
-                    : "—",
-                },
-              ]}
-            />
+          <AdminSectionCard
+            title="Estado"
+            icon={CashierIcon}
+            tone={posStatusTone(effectivePosStatus(app, now))}
+            action={<PosStatusBadge app={app} now={now} />}
+          >
+            <dl className={cn(FACTS_CLASS, "grid-cols-1 sm:grid-cols-2")}>
+              <Fact label="Vigencia" value={posDeadline(app, now) ?? "No puede vender"} />
+              <Fact label="Activó Kadesh POS" value={<span className="font-k-mono text-[13px]">{formatDateShort(app.activatedAt, false)}</span>} />
+              <Fact
+                className="sm:col-span-2"
+                label="Quién paga"
+                value={
+                  payer ? (
+                    <>
+                      {formatPersonName(payer.name ?? null, payer.lastName ?? null)}
+                      {payer.email ? <span className={cn(MONO_META_CLASS, "block [overflow-wrap:anywhere]")}>{payer.email}</span> : null}
+                    </>
+                  ) : (
+                    "—"
+                  )
+                }
+              />
+            </dl>
             <div className="mt-5 border-t border-dash-line pt-5">
               <PosAccessForm key={app.id} app={app} now={now} onChanged={onChanged} />
             </div>
           </AdminSectionCard>
 
-          <AdminSectionCard title="Uso">
-            <AdminDefinitionList
-              columns={2}
-              items={[
-                { label: "Ventas cobradas en 30 días", value: count(data.sales) },
-                {
-                  label: "Última venta",
-                  value: lastSale
-                    ? `${formatMoney(centsToPesos(lastSale.totalCents), "MXN")} · ${formatDateShort(lastSale.createdAt)}`
-                    : "Aún no vende",
-                },
-                { label: "Productos", value: count(data.products) },
-                { label: "Clientes", value: count(data.customers) },
-                { label: "Sucursales", value: count(data.branches) },
-                { label: "Cajas", value: count(data.registers) },
-                { label: "Personal", value: count(data.staff) },
-                { label: "Dispositivos", value: count(data.devices) },
-              ]}
-            />
+          <AdminSectionCard title="Uso" icon={ChartBarLineIcon} tone="green">
+            <AdminStatStrip inset columns="grid-cols-2" ariaLabel="Uso">
+              <AdminStatTile
+                bare
+                icon={Invoice01Icon}
+                iconTone={POS_ACTIVITY_STYLE.sales.tone}
+                label="Ventas cobradas en 30 días"
+                value={count(data.sales)}
+              />
+              <AdminStatTile
+                bare
+                icon={Wallet01Icon}
+                iconTone={POS_ACTIVITY_STYLE.sales.tone}
+                label="Última venta"
+                value={lastSale ? formatMoney(centsToPesos(lastSale.totalCents), "MXN") : "Aún no vende"}
+                hint={lastSale ? <span className="font-k-mono">{formatDateShort(lastSale.createdAt)}</span> : undefined}
+              />
+              <AdminStatTile
+                bare
+                icon={PackageIcon}
+                iconTone={POS_ACTIVITY_STYLE.catalog.tone}
+                label="Productos"
+                value={count(data.products)}
+              />
+              <AdminStatTile
+                bare
+                icon={UserMultipleIcon}
+                iconTone={POS_ACTIVITY_STYLE.customers.tone}
+                label="Clientes"
+                value={count(data.customers)}
+              />
+              <AdminStatTile bare icon={Store01Icon} iconTone="gray" label="Sucursales" value={count(data.branches)} />
+              <AdminStatTile
+                bare
+                icon={CashierIcon}
+                iconTone={POS_ACTIVITY_STYLE.cash.tone}
+                label="Cajas"
+                value={count(data.registers)}
+              />
+              <AdminStatTile
+                bare
+                icon={UserGroupIcon}
+                iconTone={POS_ACTIVITY_STYLE.access.tone}
+                label="Personal"
+                value={count(data.staff)}
+              />
+              <AdminStatTile bare icon={Tablet01Icon} iconTone="teal" label="Dispositivos" value={count(data.devices)} />
+            </AdminStatStrip>
           </AdminSectionCard>
 
-          <AdminSectionCard title="Actividad reciente">
+          <AdminSectionCard title="Actividad reciente" icon={Activity01Icon} tone="blue">
             {data.posActivities.length ? (
-              <PosActivityList rows={data.posActivities} />
+              <div className="-my-3">
+                <PosActivityList rows={data.posActivities} />
+              </div>
             ) : (
               <p className="text-sm text-dash-muted">Sin movimientos todavía.</p>
             )}
           </AdminSectionCard>
 
-          <AdminButton variant="outline" onClick={() => companyId && openCompany(companyId)}>
+          <AdminButton variant="outline" className="self-start" onClick={() => companyId && openCompany(companyId)}>
             Ver la empresa completa
+            <HugeiconsIcon icon={ArrowRight01Icon} size={18} aria-hidden />
           </AdminButton>
         </div>
       )}
     </AdminDrawer>
+  );
+}
+
+/** One label → value cell of the facts grid (mono label, surface background). */
+function Fact({ label, value, className }: { label: string; value: ReactNode; className?: string }) {
+  return (
+    <div className={cn("min-w-0 bg-dash-surface px-4 py-3", className)}>
+      <dt className={LABEL_CLASS}>{label}</dt>
+      <dd className="mt-1 text-[15px] text-dash-ink [overflow-wrap:anywhere]">{value}</dd>
+    </div>
   );
 }
 
@@ -153,9 +231,12 @@ function PosAccessForm({ app, now, onChanged }: { app: AdminPosApp; now: number;
 
   if (isBilledByStripe(app)) {
     return (
-      <p className="text-sm text-dash-muted">
-        Este negocio tiene una suscripción en Stripe y su estado cambia solo con cada cobro. Para pausarla o cancelarla,
-        hazlo en Stripe o pídele al dueño que la cancele desde su panel.
+      <p className={hintClass("info")}>
+        <HugeiconsIcon icon={InformationCircleIcon} size={18} className="mt-0.5 shrink-0" aria-hidden />
+        <span>
+          Este negocio tiene una suscripción en Stripe y su estado cambia solo con cada cobro. Para pausarla o cancelarla,
+          hazlo en Stripe o pídele al dueño que la cancele desde su panel.
+        </span>
       </p>
     );
   }
@@ -189,13 +270,13 @@ function PosAccessForm({ app, now, onChanged }: { app: AdminPosApp; now: number;
   const actions = [
     { status: POS_APP_STATUS.ACTIVE, label: "Activar sin cobro", variant: "outline" },
     { status: POS_APP_STATUS.READ_ONLY, label: "Pausar ventas", variant: "outline" },
-    { status: POS_APP_STATUS.CANCELLED, label: "Cancelar acceso", variant: "danger-ghost" },
+    { status: POS_APP_STATUS.CANCELLED, label: "Cancelar acceso", variant: "danger-outline" },
   ] as const;
 
   return (
     <div className="flex flex-col gap-5">
       <div>
-        <p className={adminLabelClass}>Dar o extender la prueba</p>
+        <p className={cn(LABEL_CLASS, "mb-2.5")}>Dar o extender la prueba</p>
         <div className="flex flex-wrap gap-2">
           {[7, 14, 30].map((days) => (
             <AdminButton key={days} size="sm" variant="outline" disabled={saving} onClick={() => extendTrial(days)}>
@@ -214,7 +295,7 @@ function PosAccessForm({ app, now, onChanged }: { app: AdminPosApp; now: number;
               min={dayKeyMx(new Date(now).toISOString())}
               value={trialDay}
               onChange={(event) => setTrialDay(event.target.value)}
-              className={adminInputClass}
+              className={cn(adminInputClass, "font-k-mono text-sm")}
             />
           </div>
           <AdminButton
@@ -228,10 +309,15 @@ function PosAccessForm({ app, now, onChanged }: { app: AdminPosApp; now: number;
       </div>
 
       <div>
-        <p className={adminLabelClass}>Cambiar acceso</p>
+        <p className={cn(LABEL_CLASS, "mb-2.5")}>Cambiar acceso</p>
         {copy && confirming ? (
-          <div className="rounded-2xl bg-dash-surface-2 p-4">
-            <p className="text-sm text-dash-ink">{copy.question}</p>
+          <div
+            className={cn(
+              "rounded-[14px] border p-4",
+              confirming === POS_APP_STATUS.ACTIVE ? "border-dash-line bg-dash-surface-2" : "border-tint-red-fg/30 bg-tint-red",
+            )}
+          >
+            <p className="text-sm font-medium text-dash-ink">{copy.question}</p>
             <div className="mt-3 flex flex-wrap gap-2">
               <AdminButton
                 size="sm"
@@ -265,7 +351,7 @@ function PosAccessForm({ app, now, onChanged }: { app: AdminPosApp; now: number;
               ))}
           </div>
         )}
-        <p className="mt-2 text-xs text-dash-muted">El negocio puede tardar hasta un minuto en ver el cambio.</p>
+        <p className="mt-2.5 text-xs text-dash-muted">El negocio puede tardar hasta un minuto en ver el cambio.</p>
       </div>
     </div>
   );
