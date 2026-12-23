@@ -225,8 +225,8 @@ function ServicesForm({
               placeholder="0.00"
             />
             <p className="mt-1.5 text-[13px] text-dash-muted">
-              La misma que se pone en el portal al crear el punto de venta. Con 5 %, en una recarga de $100 la tienda gana $5. Solo cuenta para
-              su utilidad en reportes; no cambia lo que se cobra.
+              La misma que se pone en el portal al crear el punto de venta. Se abona en cada depósito: con 5.5 %, en una recarga de $100 la
+              tienda gana $5.21. Solo cuenta para su utilidad en reportes; no cambia lo que se cobra.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-3">

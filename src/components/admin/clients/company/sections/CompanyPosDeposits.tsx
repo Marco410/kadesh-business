@@ -18,16 +18,33 @@ import {
   SAVE_COMPANY_POS_DEPOSITS_MUTATION,
   companyPosPortalVariables,
   type AdminCompanyPosDepositsResponse,
+  type AdminPosDepositAccount,
 } from "../../clients-queries";
 
-type Account = { bank: string; holder: string; clabe: string };
+/** The provider gives at least two accounts per balance. Same limits as kadesh-back `utils/pos/depositAccounts.ts`. */
+const MIN_ACCOUNTS = 2;
+const MAX_ACCOUNTS = 10;
 
-const clean = (account: Account): Account => ({
-  bank: account.bank.trim(),
-  holder: account.holder.trim(),
-  clabe: account.clabe.replace(/\D/g, ""),
-});
-const same = (a: Account, b: Account) => a.bank === b.bank && a.holder === b.holder && a.clabe === b.clabe;
+/** `id` only tells the rows apart on screen while they are added and removed. */
+type Row = AdminPosDepositAccount & { id: number };
+type RowGroup = "recharges" | "services";
+
+let nextRowId = 0;
+const emptyRow = (): Row => ({ id: nextRowId++, bank: "", holder: "", clabe: "" });
+
+/** The saved accounts, with empty rows up to the minimum. */
+function toRows(accounts: AdminPosDepositAccount[]): Row[] {
+  const rows = accounts.map(({ bank, holder, clabe }) => ({ id: nextRowId++, bank, holder, clabe }));
+  while (rows.length < MIN_ACCOUNTS) rows.push(emptyRow());
+  return rows;
+}
+
+/** Empty rows stay, so the server names the same account number the person sees. */
+const toInput = (rows: Row[]): AdminPosDepositAccount[] =>
+  rows.map((row) => ({ bank: row.bank.trim(), holder: row.holder.trim(), clabe: row.clabe.replace(/[\s-]/g, "") }));
+
+const signature = (accounts: AdminPosDepositAccount[]) =>
+  JSON.stringify(accounts.filter((a) => a.bank || a.holder || a.clabe).map((a) => [a.bank, a.holder, a.clabe]));
 
 /** Where the store transfers to top up its two balances. The store sees them in its POS with its bank reference. */
 export default function CompanyPosDeposits({ companyId }: { companyId: string }) {
@@ -38,33 +55,32 @@ export default function CompanyPosDeposits({ companyId }: { companyId: string })
   if (error) return <AdminErrorState message={adminErrorText(error, "No se pudieron cargar las cuentas para depositar.")} />;
   if (loading && !data) return <AdminLoadingRows rows={2} />;
   const row = data?.posServiceAccounts?.[0];
-  const recharges = { bank: row?.depositRechargesBank ?? "", holder: row?.depositRechargesHolder ?? "", clabe: row?.depositRechargesClabe ?? "" };
-  const services = { bank: row?.depositServicesBank ?? "", holder: row?.depositServicesHolder ?? "", clabe: row?.depositServicesClabe ?? "" };
+  const recharges = row?.rechargesDepositAccounts ?? [];
+  const services = row?.servicesDepositAccounts ?? [];
   // The form starts again from what was saved each time it changes.
-  return <DepositsForm key={JSON.stringify([companyId, recharges, services])} companyId={companyId} saved={{ recharges, services }} />;
+  return <DepositsForm key={`${companyId}:${signature(recharges)}:${signature(services)}`} companyId={companyId} saved={{ recharges, services }} />;
 }
 
-function DepositsForm({ companyId, saved }: { companyId: string; saved: { recharges: Account; services: Account } }) {
-  const [recharges, setRecharges] = useState(saved.recharges);
-  const [services, setServices] = useState(saved.services);
+function DepositsForm({ companyId, saved }: { companyId: string; saved: Record<RowGroup, AdminPosDepositAccount[]> }) {
+  const [recharges, setRecharges] = useState(() => toRows(saved.recharges));
+  const [services, setServices] = useState(() => toRows(saved.services));
   const [errorText, setErrorText] = useState<string | null>(null);
   const [save, { loading: saving }] = useMutation(SAVE_COMPANY_POS_DEPOSITS_MUTATION, {
     refetchQueries: ["AdminCompanyPosDeposits"],
     awaitRefetchQueries: true,
   });
-  const dirty = !same(clean(recharges), saved.recharges) || !same(clean(services), saved.services);
-  const count = [saved.recharges, saved.services].filter((account) => account.clabe).length;
-  const badge =
-    count === 2
-      ? { label: "Guardadas", tone: "ok" as const }
-      : count === 1
-        ? { label: "Falta una", tone: "warning" as const }
-        : { label: "Sin capturar", tone: "neutral" as const };
+  const dirty = signature(toInput(recharges)) !== signature(saved.recharges) || signature(toInput(services)) !== signature(saved.services);
+  const isComplete = saved.recharges.length >= MIN_ACCOUNTS && saved.services.length >= MIN_ACCOUNTS;
+  const badge = isComplete
+    ? { label: "Guardadas", tone: "ok" as const }
+    : saved.recharges.length + saved.services.length > 0
+      ? { label: "Faltan cuentas", tone: "warning" as const }
+      : { label: "Sin capturar", tone: "neutral" as const };
 
   async function submit() {
     setErrorText(null);
     try {
-      await save({ variables: { input: { companyId, recharges: clean(recharges), services: clean(services) } } });
+      await save({ variables: { input: { companyId, recharges: toInput(recharges), services: toInput(services) } } });
       sileo.success({ title: "Cuentas guardadas: la tienda ya las ve en su POS" });
     } catch (err) {
       setErrorText(adminErrorText(err, "No se pudo guardar."));
@@ -74,7 +90,7 @@ function DepositsForm({ companyId, saved }: { companyId: string; saved: { rechar
   return (
     <AdminSectionCard
       title="Cuentas para depositar"
-      description="A dónde transfiere la tienda para cargar cada saldo. Las ve en su POS, junto con su concepto o referencia bancaria."
+      description="A dónde transfiere la tienda para cargar cada saldo: al menos dos cuentas por saldo. Las ve en su POS, junto con su concepto o referencia bancaria."
       action={<AdminStatusBadge label={badge.label} tone={badge.tone} />}
     >
       <form
@@ -86,8 +102,8 @@ function DepositsForm({ companyId, saved }: { companyId: string; saved: { rechar
         }}
       >
         <div className="grid gap-6 lg:grid-cols-2">
-          <AccountFields id="recharges" title="Cuenta para recargas" value={recharges} onChange={setRecharges} />
-          <AccountFields id="services" title="Cuenta para pago de servicios" value={services} onChange={setServices} />
+          <AccountList group="recharges" title="Cuentas para recargas" rows={recharges} onChange={setRecharges} />
+          <AccountList group="services" title="Cuentas para pago de servicios" rows={services} onChange={setServices} />
         </div>
         <div className="flex flex-wrap items-center gap-3">
           <AdminButton type="submit" variant="dark" size="sm" disabled={!dirty || saving}>
@@ -104,8 +120,31 @@ function DepositsForm({ companyId, saved }: { companyId: string; saved: { rechar
   );
 }
 
-function AccountFields({ id, title, value, onChange }: { id: string; title: string; value: Account; onChange: (next: Account) => void }) {
-  const field = (key: keyof Account, label: string, placeholder: string, extra?: React.InputHTMLAttributes<HTMLInputElement>) => (
+function AccountList({ group, title, rows, onChange }: { group: RowGroup; title: string; rows: Row[]; onChange: (next: Row[]) => void }) {
+  return (
+    <div className="min-w-0 space-y-3">
+      <h4 className="text-sm font-semibold text-dash-ink">{title}</h4>
+      {rows.map((row, index) => (
+        <AccountFields
+          key={row.id}
+          id={`${group}-${row.id}`}
+          title={`Cuenta ${index + 1}`}
+          value={row}
+          onChange={(next) => onChange(rows.map((r) => (r.id === row.id ? next : r)))}
+          onRemove={rows.length > MIN_ACCOUNTS ? () => onChange(rows.filter((r) => r.id !== row.id)) : undefined}
+        />
+      ))}
+      {rows.length < MAX_ACCOUNTS ? (
+        <AdminButton type="button" variant="outline" size="sm" onClick={() => onChange([...rows, emptyRow()])}>
+          Agregar cuenta
+        </AdminButton>
+      ) : null}
+    </div>
+  );
+}
+
+function AccountFields({ id, title, value, onChange, onRemove }: { id: string; title: string; value: Row; onChange: (next: Row) => void; onRemove?: () => void }) {
+  const field = (key: keyof AdminPosDepositAccount, label: string, placeholder: string, extra?: React.InputHTMLAttributes<HTMLInputElement>) => (
     <div>
       <label htmlFor={`pos-deposit-${id}-${key}`} className={adminLabelClass}>
         {label}
@@ -123,11 +162,18 @@ function AccountFields({ id, title, value, onChange }: { id: string; title: stri
     </div>
   );
   return (
-    <fieldset className="min-w-0 space-y-3">
-      <legend className="mb-3 text-sm font-semibold text-dash-ink">{title}</legend>
+    <div role="group" aria-label={title} className="space-y-3 rounded-2xl border border-dash-line p-4">
+      <div className="flex min-h-6 items-center justify-between gap-3">
+        <p className="text-[13px] font-semibold text-dash-soft">{title}</p>
+        {onRemove ? (
+          <button type="button" onClick={onRemove} aria-label={`Quitar ${title.toLowerCase()}`} className="cursor-pointer text-[13px] font-semibold text-tint-red-fg underline-offset-2 hover:underline">
+            Quitar
+          </button>
+        ) : null}
+      </div>
       {field("bank", "Banco", "Ej. BBVA")}
       {field("holder", "Beneficiario", "A nombre de quién está la cuenta")}
       {field("clabe", "CLABE", "18 dígitos", { inputMode: "numeric", maxLength: 24, spellCheck: false })}
-    </fieldset>
+    </div>
   );
 }
