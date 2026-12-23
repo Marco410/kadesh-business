@@ -9,18 +9,13 @@ import {
   Invoice01Icon,
   Invoice03Icon,
   MortarboardIcon,
-  Note01Icon,
   PackageIcon,
-  PuzzleIcon,
-  RepeatIcon,
   SmartPhone01Icon,
   UserMultipleIcon,
   UserShield01Icon,
   Wallet01Icon,
-  WhatsappIcon,
 } from "@hugeicons/core-free-icons";
-import { buildSupportWhatsAppUrl } from "kadesh/constants/support";
-import { Routes } from "kadesh/core/routes";
+import { buildSupportWhatsAppUrl, KADESH_SUPPORT } from "kadesh/constants/support";
 
 /**
  * Copy of the /servicios page. Every `[PENDIENTE: …]` is a real fact Marco still has to fill in:
@@ -32,6 +27,14 @@ export const SERVICES_WHATSAPP_MESSAGE =
   "Hola Marco, vi tu página de servicios y quiero platicar sobre un sistema para mi negocio";
 
 export const SERVICES_WHATSAPP_URL = buildSupportWhatsAppUrl(SERVICES_WHATSAPP_MESSAGE);
+
+/** No phone number on purpose: Marco only takes WhatsApp messages, not calls. */
+export const SERVICES_CONTACT = {
+  email: KADESH_SUPPORT.email,
+} as const;
+
+export const TOP_ID = "inicio";
+export const HERO_CTA_ID = "contacto-rapido";
 
 /** Id of the form section; the "diagnóstico" buttons scroll to it. */
 export const DIAGNOSIS_SECTION_ID = "diagnostico";
@@ -48,36 +51,59 @@ export const SERVICES_SEO = {
 export const SIGNATURE = {
   initials: "MC",
   name: "Ing. Marco Castañeda",
-  role: "Director de Kadesh · Morelia",
+  role: "Fundador de Kadesh · Morelia",
   linkedinUrl: "https://www.linkedin.com/in/marco-casta%C3%B1eda-pascual/",
 } as const;
 
 export const PROJECTS_SECTION_ID = "proyectos";
 
+/** Same headline and promise as the Facebook ad: change them together. */
 export const HERO = {
   greeting: "Hola, soy Marco.",
-  proofLine: "Sistemas que construí y opero:",
   title: "Convierto el proceso que hoy llevas en libreta, Excel o WhatsApp en un sistema propio.",
   subtitle:
-    "Sistemas a la medida, apps para Android y iOS, y páginas web para negocios en México. Hechos por un ingeniero, con factura, contrato y soporte.",
-  primaryCta: "Quiero un diagnóstico gratis",
-  secondaryCta: "Escribir por WhatsApp",
+    "No necesitas saber de tecnología. En 30 minutos vemos juntos qué te conviene, y esa plática no cuesta.",
+  whatsAppCta: "Escríbeme por WhatsApp",
+  formCta: "O déjame tus datos y yo te escribo",
 } as const;
 
-export const PROBLEMS = [
-  { icon: WhatsappIcon, text: "Pedidos y reportes que llegan por un grupo de WhatsApp y se pierden" },
-  { icon: Note01Icon, text: "Inventario en libreta o en Excel que nunca cuadra" },
-  { icon: ChartLineData01Icon, text: "No saber cuánto vendes ni cuánto ganas de verdad" },
-  { icon: PuzzleIcon, text: "Pagar varias plataformas que no se hablan entre sí" },
-  { icon: RepeatIcon, text: "Tener que hacer a mano lo mismo todos los días" },
-] as const;
+/** The ad's text, told as the letter. */
+export const LETTER = {
+  title: "Funciona, hasta que se pierde un pedido.",
+  paragraphs: [
+    "En casi todos los negocios hay algo que se lleva en una libreta, en un Excel o en un grupo de WhatsApp: las visitas del técnico, los pedidos, las entregas, las citas, el inventario, quién debe.",
+    "Y funciona, hasta que se pierde un pedido, el técnico llega a donde no era o la única persona que le entiende al archivo no fue a trabajar.",
+    "A eso me dedico: veo cómo trabajan hoy y convierto ese proceso en un sistema propio, hecho para tu negocio y que se queda contigo.",
+  ],
+} as const;
+
+/** The tags of the ad. Each one opens WhatsApp with its message already written. */
+export const ONE_PLACE = {
+  title: "Todo eso, en un solo lugar",
+  subtitle: "Armado para lo que hace tu negocio.",
+  prompt: "¿Qué llevas hoy a mano? Tócalo y te abre WhatsApp con el mensaje listo.",
+  needs: [
+    { label: "Soporte técnico", topic: "las visitas de soporte técnico" },
+    { label: "Alimentos", topic: "mi negocio de alimentos" },
+    { label: "Entregas", topic: "las entregas" },
+    { label: "Pedidos", topic: "los pedidos" },
+    { label: "Citas", topic: "las citas" },
+    { label: "Inventario", topic: "el inventario" },
+    { label: "Cobranza", topic: "la cobranza" },
+    { label: "Otra cosa", topic: "algo que hoy llevamos a mano" },
+  ],
+} as const;
+
+export function needWhatsAppUrl(topic: string): string {
+  return buildSupportWhatsAppUrl(`Hola Marco, vi tu página de servicios. Quiero un sistema para ${topic} y me interesa la plática de 30 minutos.`);
+}
 
 export const SERVICES = [
   {
     icon: DashboardSquare01Icon,
     title: "Sistemas a la medida",
     description:
-      "Paneles, control de inventario, tickets, citas, CRM y reportes, con usuarios y permisos para cada persona de tu equipo.",
+      "Paneles, control de inventario, tickets, citas, clientes y reportes, con usuarios y permisos para cada persona de tu equipo.",
   },
   {
     icon: SmartPhone01Icon,
@@ -106,7 +132,10 @@ export type PortfolioProject = {
 export const PORTFOLIO_INTRO =
   "Estos sistemas los construí y los opero yo. Son la mejor prueba de lo que puedo hacer por tu negocio.";
 
-/** The first project is the wide featured card and leads the hero thumbnails. */
+/**
+ * The first project is the wide featured card. Kadesh Negocios is left out on purpose: this page
+ * must not be confused with it (Marco, 2026-12-23).
+ */
 export const PORTFOLIO: PortfolioProject[] = [
   {
     name: "Kadesh Pet",
@@ -116,14 +145,6 @@ export const PORTFOLIO: PortfolioProject[] = [
     urlLabel: "pet.kadesh.com.mx",
     image: "/images/servicios/kadesh-pet.webp",
     imageAlt: "Página de inicio de Kadesh Pet para reportar mascotas perdidas, con mapa de reportes y veterinarias",
-  },
-  {
-    name: "Kadesh Negocios",
-    description: "Prospección B2B desde Google Maps e INEGI con CRM, WhatsApp e IA.",
-    url: Routes.home,
-    urlLabel: "kadesh.com.mx",
-    image: "/images/servicios/kadesh-negocios.webp",
-    imageAlt: "Página de inicio de Kadesh Negocios: búsqueda de restaurantes en el mapa y leads con teléfono agregados al CRM",
   },
   {
     name: "Kadesh Food",
@@ -194,28 +215,15 @@ export const POS_SERVICE = {
   imageAlt: "Caja de Kadesh POS con una venta de cinco productos: ropa por talla, ferretería, cable por metro y copias",
 } as const;
 
+/** The three steps of the ad, word for word. */
 export const STEPS = [
-  {
-    title: "Diagnóstico gratis de 30 minutos",
-    description: "Entiendo tu proceso y lo que hoy te cuesta.",
-  },
-  {
-    title: "Prototipo",
-    description: "Ves cómo se verá tu sistema antes de pagar el desarrollo.",
-  },
-  {
-    title: "Cotización cerrada",
-    description: "Precio y tiempos por escrito, sin sorpresas.",
-  },
-  {
-    title: "Desarrollo por etapas",
-    description: "Pagas por avance y ves el progreso.",
-  },
-  {
-    title: "Entrega y 30 días de soporte incluidos",
-    description: "Te dejo el sistema funcionando y te acompaño el primer mes.",
-  },
+  { title: "Me cuentas cómo trabajan hoy", description: "30 minutos, sin costo. Sea cual sea tu giro." },
+  { title: "Ves un prototipo", description: "Antes de pagar el desarrollo." },
+  { title: "Precio y tiempos por escrito", description: "Pagas por etapas, conforme avanza." },
 ] as const;
+
+export const STEPS_NOTE =
+  "Después lo desarrollo entre 1 y 4 semanas, según tu proceso, y te acompaño 30 días a partir de la entrega.";
 
 export const TRUST_POINTS = [
   { icon: Invoice01Icon, text: "Facturo (CFDI)" },
@@ -283,6 +291,26 @@ export const SUPPORT_PLAN = {
 
 export const FAQS = [
   {
+    question: "¿Qué pasa en la plática de 30 minutos?",
+    answer:
+      "Me cuentas qué llevas a mano y qué es lo que más tiempo te quita, y vemos juntos qué te conviene. No cuesta y no te compromete a nada.",
+  },
+  {
+    question: "¿Necesito saber de tecnología?",
+    answer:
+      "No. Tú me explicas cómo trabajan hoy, con tus palabras, y yo me encargo de la parte técnica. Antes de pagar el desarrollo ves un prototipo.",
+  },
+  {
+    question: "¿Sirve para mi giro?",
+    answer:
+      "Sí, porque el sistema se arma para lo que hace tu negocio: soporte técnico, alimentos, entregas, pedidos, citas, inventario, cobranza u otro proceso que hoy lleves a mano.",
+  },
+  {
+    question: "¿Cuánto cuesta un sistema?",
+    answer:
+      `Un sistema a la medida va desde ${PACKAGES[1].price}, una página web desde ${PACKAGES[0].price} y una app móvil desde ${PACKAGES[2].price}, en pesos y más IVA. El precio final depende de tu proceso y te lo doy por escrito antes de empezar.`,
+  },
+  {
     question: "¿Cuánto tarda un sistema?",
     answer:
       "Entre 1 y 4 semanas, según qué tan complejo sea tu proceso. En la cotización te doy las fechas de cada etapa por escrito.",
@@ -314,14 +342,10 @@ export const FAQS = [
   },
 ] as const;
 
-export const CLOSING = {
-  title: "Cuéntame qué proceso te quita más tiempo. En 30 minutos te digo cómo se resolvería.",
-} as const;
-
 export const FORM_COPY = {
-  title: "Pide tu diagnóstico gratis",
-  subtitle: "Son 30 minutos, sin compromiso. Te escribo por WhatsApp para acordar la hora.",
-  submit: "Quiero mi diagnóstico",
+  title: "Cuéntame qué llevas a mano",
+  subtitle: "Lo más rápido es WhatsApp. Si prefieres, déjame tus datos y te escribo yo para acordar los 30 minutos.",
+  submit: "Que Marco me escriba",
   submitting: "Enviando…",
   success: "Listo, te escribo por WhatsApp en menos de 24 horas hábiles.",
   successWhatsApp: "Escribirme por WhatsApp ahora",

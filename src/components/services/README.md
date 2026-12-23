@@ -1,6 +1,8 @@
 # Página de servicios (`/servicios`)
 
-Página pública donde Marco ofrece desarrollo a la medida: sistemas, apps Android e iOS y páginas web. **No es una página de Kadesh Negocios**: vende el servicio de desarrollo, y su meta es que la visita pida un diagnóstico gratis o escriba por WhatsApp.
+Página pública donde Marco ofrece desarrollo a la medida: sistemas, apps Android e iOS y páginas web. Es la página de destino del anuncio de Facebook (activo del 2026-12-23 al 2027-01-06) y su meta es que la visita escriba por WhatsApp o deje sus datos.
+
+**No es Kadesh Negocios y no debe mostrarlo ni enlazarlo:** nada de `BrandNavigation`, `Footer`, precios, prueba gratis, login ni la tarjeta de Negocios en proyectos. Usa su propio menú y pie (`ServicesChrome.tsx`).
 
 ## Contenido
 
@@ -10,46 +12,51 @@ Página pública donde Marco ofrece desarrollo a la medida: sistemas, apps Andro
 
 ## Cómo está armada
 
-- `ServicesPage.tsx` es un componente de servidor. Solo son de cliente los botones de WhatsApp (`ServicesWhatsAppButton`), el acordeón (`FaqAccordion` de `kadesh/components/brand`) y el formulario (`DiagnosisForm`).
+- `ServicesPage.tsx` es un componente de servidor. Solo son de cliente los enlaces de contacto (`ContactLink`, `ServicesWhatsAppButton`), la barra fija del celular (`StickyContactBar`), el acordeón (`FaqAccordion` de `kadesh/components/brand`) y el formulario (`DiagnosisForm`).
 - La página no hace ninguna petición GraphQL al cargar. La única es la mutación `RequestServiceDiagnosis`, al enviar el formulario.
 - Capturas en `public/images/servicios/` (WebP de 28–34 KB). La imagen para compartir es `og-servicios.png` (1200×630).
 - Metadatos en `src/app/servicios/layout.tsx`. El JSON-LD sale de `structuredData.ts` y lo inserta `src/app/servicios/page.tsx`: un `ProfessionalService` con `priceRange` y un `OfferCatalog` con los cuatro precios «desde», y un `FAQPage` con las preguntas frecuentes. Se arma con las mismas constantes de `constants.ts` que muestra la página: al cambiar un precio o una respuesta, el JSON-LD cambia solo.
-- Navegación: "Servicios" en el menú (escritorio y celular) y "Servicios de desarrollo" en el pie. También está en `sitemap.ts` y `public/llms.txt`.
+- Desde el resto del sitio se llega por "Servicios" en el menú (escritorio y celular) y "Servicios de desarrollo" en el pie. También está en `sitemap.ts` y `public/llms.txt`.
 
 ## Formulario
 
 - Reglas en `validation.ts`, copia de kadesh-back `utils/services/diagnosisRequest.ts`. **Si cambias una, cambia la otra.**
 - WhatsApp: 10 dígitos de México (acepta `+52` y `521`) o `+`/`00` con la lada de otro país.
 - Contra spam: campo trampa `website` oculto (si viene lleno se muestra éxito sin enviar nada) y en el back un límite de 5 envíos por IP por hora.
+- Pide cuatro datos: nombre, negocio, WhatsApp y qué llevan a mano. Correo, tipo de proyecto y presupuesto están en «Agregar más detalles (opcional)». El back exige tipo y presupuesto: vacíos se mandan como `unsure` («No sé»).
 - Al enviar con éxito: mensaje "Listo, te escribo por WhatsApp en menos de 24 horas hábiles." y botón para abrir WhatsApp.
 - Qué hace el back con la solicitud (lead en el CRM de Kadesh, espacio "Servicios de desarrollo", correo y campana): kadesh-back `utils/services/README.md`.
 
 ## Medición (píxel de Meta)
 
 - `Lead` al enviar el formulario con éxito (`content_category` = tipo de proyecto).
-- `Contact` en cada clic a WhatsApp (`placement`: `hero`, `closing`, `form_success`).
+- `Contact` en cada clic a WhatsApp (`placement`: `header`, `hero`, `need`, `steps`, `contact`, `sticky`, `footer`, `form_success`).
 - Solo salen si la persona aceptó cookies (Consent Mode del píxel). No llevan datos personales.
 
-## Diseño: «Carta de Marco» en la marca v2
+## Diseño: la carta de Marco y el anuncio
 
-La página sigue siendo una carta firmada por Marco, ahora con el sistema de marca v2 (`DESIGN.md`, componentes en `kadesh/components/brand`), igual que la home. Mismas secciones, mismo orden y mismo texto.
+Marca v2 (`DESIGN.md`, `kadesh/components/brand`), en este orden:
 
-- Raíz `BrandScope product="negocios"` y menú `BrandNavigation` (la píldora flotante de la home).
-- Encabezado: saludo «Hola, soy Marco.» como primera línea de la carta (texto normal, no etiqueta), título con «propio.» en serif, firma (monograma «MC», sin foto por decisión de Marco) y los dos botones. A la derecha, la captura de Kadesh Pet en un `DeviceFrame` sobre el escenario oscuro (`MediaStage`) con una ficha «Kadesh Pet · pet.kadesh.com.mx»; debajo, la línea «Sistemas que construí y opero:» con los tres nombres, que lleva a `#proyectos`.
-- Problemas: lista con renglones (la libreta que reemplaza), íconos en círculos.
-- «Qué hago»: bento; «Sistemas a la medida» en la tarjeta grande de tinta, apps y web a la derecha. Antes eran tres renglones iguales.
-- Proyectos: bento con Kadesh Pet a lo ancho y Negocios, Food y POS debajo, tres por fila (`md:col-span-2`), cada captura en un marco de navegador sobre fondo `tile`.
-- Kadesh POS (`POS_SERVICE`): después de los proyectos, la opción ya hecha para quien vende en mostrador. Captura de la caja, precio «desde», seis servicios y botón `ghost` a pos.kadesh.com.mx.
-- «Cómo trabajo»: pasos numerados (aquí sí importa el orden) en tarjetas en una banda blanca.
-- «Por qué confiar»: una hoja firmada sobre el lienzo.
-- Paquetes: precio grande en Inter Tight, «MXN MÁS IVA» en mono, botones `ghost` («Pedir diagnóstico») para que el naranja quede en la acción principal. Debajo, soporte mensual y una tarjeta de tinta con el pago por etapas: la frase de `PACKAGES_PAYMENT_NOTE` y una barra 50/30/20 que solo la dibuja (oculta a lectores de pantalla porque la frase ya lo dice).
-- FAQ con `FaqAccordion` (respuestas en el HTML aunque estén cerradas, igual que el `FAQPage` del JSON-LD). Se borró `ServicesFaq.tsx`.
-- Formulario sobre banda blanca, en una hoja `canvas`. Campos con tokens `k-`, tipo de proyecto como chips (el elegido en tinta, como `ChipGroup`) pero con radios nativos para no tocar la validación ni el foco del primer error. Enviar es `PillButton` de acento.
-- Cierre: banda oscura redondeada (como el cierre de la home) con el título, «— Marco» y los botones en `light` y `ghost-on-dark`.
-- Botones: `PillButton`. El de WhatsApp (`ServicesWhatsAppButton`) ahora recibe `variant` y sigue mandando el evento `Contact` con su `placement`.
-- Movimiento: el único momento de autor es la ficha del escenario (`k-chip-in`, el mismo de la home). Se quitó la animación de la hoja del encabezado (`services-sheet-settle`); el keyframe también se quitó de `globals.css`.
+1. **Encabezado:** el título del anuncio, WhatsApp (acento) y enlace al formulario. A la derecha, la primera imagen del anuncio: libreta, Excel y chat (`TodayScene`).
+2. **Carta:** el texto del anuncio (`LETTER`), firmado.
+3. **«Todo eso, en un solo lugar»:** la segunda imagen (`OneSystemScene`, marcada «Ejemplo»). Sus etiquetas (`ONE_PLACE.needs`) abren WhatsApp con el mensaje ya escrito.
+4. **«Primero platicamos, después se programa»:** los tres pasos de la tercera imagen.
+5. Qué hago, proyectos propios (Pet a lo ancho; Food y POS debajo, `md:col-span-3`), Kadesh POS (`POS_SERVICE`), por qué confiar, paquetes y preguntas.
+6. **Contacto:** WhatsApp junto al formulario corto.
+
+- En celular hay una barra fija con WhatsApp. Se esconde cuando se ven los botones del encabezado o la sección de contacto.
+- `AdScenes.tsx` son ilustraciones hechas en código, no capturas de un producto: es una excepción a la regla de `DeviceFrame`, para que quien toca el anuncio reconozca la página.
+- **Si cambia el anuncio, cambian `HERO`, `LETTER`, `ONE_PLACE` y `STEPS`.**
 
 ## Decisiones
+
+### 2026-12-23: Página de destino del anuncio, separada de Kadesh Negocios
+
+- Quien llega del anuncio busca un desarrollo a la medida; el menú y el pie de Negocios lo mandaban a probar otro producto. Se quitaron, junto con su tarjeta en «Proyectos propios» y su firma en los metadatos.
+- El mensaje de la página repite el del anuncio para que la persona confirme que llegó al lugar correcto.
+- El formulario bajó de seis datos obligatorios a cuatro. Se pierde el filtro por presupuesto; eso se platica en los 30 minutos.
+- Sin llamadas: todo el contacto es por WhatsApp. La página no muestra ningún teléfono ni enlaces `tel:`, y el JSON-LD de la página tampoco lleva `telephone`.
+- Lo que sigue compartido con el sitio: el aviso de privacidad (con el menú de Negocios; se abre en otra pestaña, salvo desde el aviso de cookies) y el JSON-LD global de `src/app/layout.tsx`, que no se ve pero describe Negocios.
 
 ### 2026-12-23: Servicios de Kadesh POS
 
