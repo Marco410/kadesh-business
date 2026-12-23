@@ -19,9 +19,11 @@ import {
 import {
   ADMIN_COMPANY_SERVICES_QUERY,
   SAVE_COMPANY_SERVICES_MUTATION,
+  TEST_COMPANY_SERVICES_MUTATION,
   companyServicesVariables,
   type AdminCompanyServicesAccount,
   type AdminCompanyServicesResponse,
+  type AdminTestCompanyServicesResponse,
 } from "../../clients-queries";
 
 type State = "on" | "off";
@@ -32,10 +34,10 @@ const mxn = (cents: number) =>
 /**
  * Servicios y recargas del POS (Red Nacional de Pagos). Solo lo ve el equipo de Kadesh.
  *
- * El alta de cada tienda la hace RNP: Kadesh le manda los datos de la tienda y la comisión
- * asignada, y RNP devuelve la referencia y la API Key de la tienda. Aquí se capturan las dos con la
- * comisión y se prende o apaga el servicio. La API Key solo entra: el back la guarda cifrada y nunca
- * la regresa; aquí solo se ven sus últimos 4 caracteres.
+ * Kadesh da de alta cada tienda en el portal de RNP (usuario, contraseña y referencia bancaria, en
+ * la tarjeta de arriba) y ahí genera su API Key. Aquí se capturan la API Key y la comisión, se
+ * prueba la conexión y se prende o apaga el servicio. La API Key solo entra: el back la guarda
+ * cifrada y nunca la regresa; aquí solo se ven sus últimos 4 caracteres.
  */
 export default function CompanyServices({ companyId }: { companyId: string }) {
   const { data, loading, error } = useQuery<AdminCompanyServicesResponse>(ADMIN_COMPANY_SERVICES_QUERY, {
@@ -52,7 +54,6 @@ export default function CompanyServices({ companyId }: { companyId: string }) {
       key={[
         companyId,
         account?.isActive !== false,
-        account?.storeReference ?? "",
         account?.rechargeCommissionBps ?? 0,
         account?.apiKeySetAt ?? "",
       ].join("|")}
@@ -73,7 +74,6 @@ function ServicesForm({
   data: AdminCompanyServicesResponse | null;
 }) {
   const [state, setState] = useState<State>(account?.isActive === false ? "off" : "on");
-  const [reference, setReference] = useState(account?.storeReference ?? "");
   const [apiKey, setApiKey] = useState("");
   const [removeKey, setRemoveKey] = useState(false);
   const savedPercent = ((account?.rechargeCommissionBps ?? 0) / 100).toFixed(2);
@@ -85,11 +85,9 @@ function ServicesForm({
   });
 
   const isActive = account?.isActive !== false;
-  const storeReference = account?.storeReference?.trim() || "";
   const hasKey = !!account?.apiKeyLast4;
   const dirty =
     (state === "on") !== isActive ||
-    reference.trim() !== storeReference ||
     percent.trim() !== savedPercent ||
     apiKey.trim() !== "" ||
     removeKey;
@@ -109,7 +107,6 @@ function ServicesForm({
           input: {
             companyId,
             isActive: state === "on",
-            storeReference: reference.trim(),
             rechargeCommissionBps: bps,
             apiKey: key || null,
             removeApiKey: removeKey && !key,
@@ -124,19 +121,18 @@ function ServicesForm({
     }
   }
 
-  const registered = !!storeReference && hasKey;
   const badge = !account?.activatedAt
     ? { label: "Bloqueado", tone: "neutral" as const }
     : !isActive
       ? { label: "En pausa", tone: "neutral" as const }
-      : registered
+      : hasKey
         ? { label: "Activo", tone: "ok" as const }
-        : { label: "Pendiente de alta en RNP", tone: "warning" as const };
+        : { label: "Falta la API Key", tone: "warning" as const };
 
   return (
     <AdminSectionCard
       title="API Key y cobro en la caja"
-      description="Red Nacional de Pagos en la caja del POS. La misma API Key sirve para recargas y pago de servicios: cada tienda cobra con la referencia y la API Key que le da RNP."
+      description="Red Nacional de Pagos en la caja del POS. Cada tienda cobra con su usuario y contraseña del portal y con su propia API Key, la misma para recargas y pago de servicios."
       action={<AdminStatusBadge label={badge.label} tone={badge.tone} />}
     >
       <div className="grid gap-5 lg:grid-cols-[1fr_1fr]">
@@ -166,22 +162,6 @@ function ServicesForm({
             ) : null}
           </div>
           <div>
-            <label htmlFor="rnp-store-reference" className={adminLabelClass}>
-              Referencia de la tienda con RNP
-            </label>
-            <input
-              id="rnp-store-reference"
-              className={adminInputClass}
-              value={reference}
-              maxLength={64}
-              onChange={(e) => setReference(e.target.value)}
-              placeholder="La que devuelve RNP al dar de alta la tienda"
-            />
-            <p className="mt-1.5 text-[13px] text-dash-muted">
-              Con ella la tienda deposita su saldo. Si la cambias, escribe también su API Key.
-            </p>
-          </div>
-          <div>
             <label htmlFor="rnp-api-key" className={adminLabelClass}>
               API Key de la tienda
             </label>
@@ -197,7 +177,7 @@ function ServicesForm({
               data-lpignore="true"
               disabled={removeKey}
               onChange={(e) => setApiKey(e.target.value)}
-              placeholder={hasKey ? "Escribe una nueva solo para reemplazarla" : "La que devuelve RNP con la referencia"}
+              placeholder={hasKey ? "Escribe una nueva solo para reemplazarla" : "La que se genera en el portal con la sesión de la tienda"}
             />
             <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-dash-muted">
               {hasKey ? (
@@ -245,7 +225,7 @@ function ServicesForm({
               placeholder="0.00"
             />
             <p className="mt-1.5 text-[13px] text-dash-muted">
-              La misma que se manda a RNP en el alta. Con 5 %, en una recarga de $100 la tienda gana $5. Solo cuenta para
+              La misma que se pone en el portal al crear el punto de venta. Con 5 %, en una recarga de $100 la tienda gana $5. Solo cuenta para
               su utilidad en reportes; no cambia lo que se cobra.
             </p>
           </div>
@@ -261,6 +241,19 @@ function ServicesForm({
           </div>
         </form>
         <div className="space-y-5">
+          <RegistrationSteps />
+          <ConnectionTest
+            companyId={companyId}
+            blocked={
+              !account?.activatedAt
+                ? "Primero guarda arriba el usuario, la contraseña y la referencia del portal."
+                : !hasKey
+                  ? "Primero guarda la API Key."
+                  : dirty
+                    ? "Guarda los cambios antes de probar."
+                    : null
+            }
+          />
           <RegistrationData data={data} companyId={companyId} percent={percent} />
           <AdminDefinitionList
             columns={2}
@@ -281,7 +274,72 @@ function ServicesForm({
   );
 }
 
-/** What Kadesh sends RNP to register the store, ready to copy. */
+const REGISTRATION_STEPS = [
+  "Crea la tienda en el portal, en la opción PDV. Guarda arriba el usuario, la contraseña y la referencia que te da.",
+  "Avisa a RNP qué usuario es, para que le habiliten la venta por WebService.",
+  "Entra al portal con la sesión de esa tienda y genera su API Key en Manuales → Webservice → Introducción.",
+  "Guarda aquí la API Key con la caja en Apagado y prueba la conexión. Préndela cuando RNP confirme el paso 2: al prenderla, la tienda recibe el aviso de que ya puede cobrar.",
+];
+
+/** How a store is registered: done by hand by Kadesh's team, in this order. */
+function RegistrationSteps() {
+  return (
+    <div className="rounded-2xl border border-dash-line p-4">
+      <p className="text-sm font-semibold text-dash-ink">Alta de una tienda</p>
+      <ol className="mt-2 list-decimal space-y-1.5 pl-5 text-[13px] leading-relaxed text-dash-muted">
+        {REGISTRATION_STEPS.map((step) => (
+          <li key={step}>{step}</li>
+        ))}
+      </ol>
+    </div>
+  );
+}
+
+/** Asks for the store's balances with what is saved. One call per click; it sells nothing. */
+function ConnectionTest({ companyId, blocked }: { companyId: string; blocked: string | null }) {
+  const [test, { data, loading, error }] = useMutation<AdminTestCompanyServicesResponse>(
+    TEST_COMPANY_SERVICES_MUTATION,
+    { variables: { companyId }, fetchPolicy: "no-cache" },
+  );
+  const result = data?.adminTestPosServiceConnection ?? null;
+  return (
+    <div className="rounded-2xl border border-dash-line p-4">
+      <div className="flex items-center justify-between gap-3">
+        <div>
+          <p className="text-sm font-semibold text-dash-ink">Conexión con RNP</p>
+          <p className="text-[13px] text-dash-muted">{blocked ?? "Consulta el saldo de la tienda. No cobra nada."}</p>
+        </div>
+        <AdminButton
+          variant="outline"
+          size="sm"
+          className="shrink-0"
+          disabled={!!blocked || loading}
+          onClick={() => void test().catch(() => undefined)}
+        >
+          {loading ? "Probando…" : "Probar conexión"}
+        </AdminButton>
+      </div>
+      <div aria-live="polite" className="text-[13px]">
+        {blocked || loading ? null : error ? (
+          <p className="mt-3 text-tint-red-fg">{adminErrorText(error, "No se pudo probar la conexión.")}</p>
+        ) : result?.ok ? (
+          <>
+            <p className="mt-3 text-tint-green-fg">
+              Conexión correcta. Recargas {mxn(result.rechargesCents ?? 0)} · Servicios {mxn(result.servicesCents ?? 0)}
+            </p>
+            <p className="mt-1 text-dash-muted">
+              No demuestra que RNP ya haya habilitado la venta por WebService: confírmalo con ellos.
+            </p>
+          </>
+        ) : result ? (
+          <p className="mt-3 text-tint-red-fg">{result.message ?? "La prueba falló."}</p>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
+/** The store's data for its registration in the portal, ready to copy. */
 function RegistrationData({
   data,
   companyId,
@@ -323,8 +381,8 @@ function RegistrationData({
     <div className="rounded-2xl border border-dash-line p-4">
       <div className="mb-3 flex items-center justify-between gap-3">
         <div>
-          <p className="text-sm font-semibold text-dash-ink">Datos para el alta en RNP</p>
-          <p className="text-[13px] text-dash-muted">Mándalos a RNP; te devuelve la referencia y la API Key.</p>
+          <p className="text-sm font-semibold text-dash-ink">Datos para el alta en el portal</p>
+          <p className="text-[13px] text-dash-muted">Los que pide el portal al crear el punto de venta.</p>
         </div>
         <AdminButton variant="outline" size="sm" onClick={() => void copy()}>
           Copiar

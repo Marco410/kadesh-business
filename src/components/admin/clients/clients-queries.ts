@@ -847,6 +847,27 @@ export const SAVE_COMPANY_SERVICES_MUTATION = gql`
   }
 `;
 
+/** Asks RNP for the store's balances with its saved access. It sells nothing. */
+export const TEST_COMPANY_SERVICES_MUTATION = gql`
+  mutation AdminTestPosServiceConnection($companyId: ID!) {
+    adminTestPosServiceConnection(companyId: $companyId) {
+      ok
+      message
+      rechargesCents
+      servicesCents
+    }
+  }
+`;
+
+export type AdminTestCompanyServicesResponse = {
+  adminTestPosServiceConnection: {
+    ok: boolean;
+    message: string | null;
+    rechargesCents: number | null;
+    servicesCents: number | null;
+  };
+};
+
 export type AdminCompanyServicesAccount = {
   id: string;
   storeReference: string | null;
