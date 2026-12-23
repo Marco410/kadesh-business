@@ -41,6 +41,7 @@ import CompanyActivity from "./sections/CompanyActivity";
 import CompanyBilling from "./sections/CompanyBilling";
 import CompanyCrm from "./sections/CompanyCrm";
 import CompanyIntegrations from "./sections/CompanyIntegrations";
+import CompanyPos from "./sections/CompanyPos";
 import CompanySummary from "./sections/CompanySummary";
 import CompanyTeam from "./sections/CompanyTeam";
 import CompanyUsage from "./sections/CompanyUsage";
@@ -239,6 +240,7 @@ export default function AdminCompany360({ companyId }: { companyId: string }) {
           {section === CLIENT_SECTIONS.INTEGRATIONS ? (
             <CompanyIntegrations companyId={company.id} insights={insights} />
           ) : null}
+          {section === CLIENT_SECTIONS.POS ? <CompanyPos companyId={company.id} /> : null}
           {section === CLIENT_SECTIONS.NOTES ? <CompanyNotes companyId={company.id} /> : null}
         </div>
       </div>

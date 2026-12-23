@@ -1,3 +1,4 @@
 export { default as ServicesPage } from "./ServicesPage";
-export { SERVICES_SEO } from "./constants";
+export { ServicesFooter, ServicesHeader } from "./ServicesChrome";
+export { SERVICES_CONTACT, SERVICES_SEO, TOP_ID } from "./constants";
 export { servicesStructuredDataJson } from "./structuredData";

@@ -10,7 +10,7 @@ type Props = {
   label: string;
   /** Where on the page it was clicked (goes to the pixel event, no personal data). */
   placement: string;
-  /** `ghost` next to the main action; `ghost-on-dark` on the closing band; `accent` when it is the only action. */
+  /** `accent` where it is the main action of the view; `ink` or `ghost` elsewhere. */
   variant?: PillButtonVariant;
   className?: string;
 };

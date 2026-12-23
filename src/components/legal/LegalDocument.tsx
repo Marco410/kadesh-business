@@ -31,6 +31,9 @@ type LegalDocumentProps = {
   toc?: readonly LegalTocItem[];
   /** Closing line under the text (address, date). */
   footnote?: ReactNode;
+  /** Replace the site navigation and footer on pages that must stay apart from Kadesh Negocios. */
+  header?: ReactNode;
+  footer?: ReactNode;
   children: ReactNode;
 };
 
@@ -39,12 +42,21 @@ type LegalDocumentProps = {
  * a table of contents (collapsible on phones, sticky beside the text from `lg`) and the text in
  * one readable column. Server Component.
  */
-export default function LegalDocument({ title, subtitle, updatedAt, toc, footnote, children }: LegalDocumentProps) {
+export default function LegalDocument({
+  title,
+  subtitle,
+  updatedAt,
+  toc,
+  footnote,
+  header = <BrandNavigation />,
+  footer = <Footer />,
+  children,
+}: LegalDocumentProps) {
   const hasToc = Boolean(toc && toc.length > 0);
 
   return (
     <BrandScope product="negocios">
-      <BrandNavigation />
+      {header}
       <main className="min-h-[72vh] pb-18 pt-28 lg:pb-28 lg:pt-36">
         <Container>
           <header className="max-w-[52rem] border-b border-k-line pb-8 lg:pb-10">
@@ -90,7 +102,7 @@ export default function LegalDocument({ title, subtitle, updatedAt, toc, footnot
           ) : null}
         </Container>
       </main>
-      <Footer />
+      {footer}
     </BrandScope>
   );
 }
