@@ -966,12 +966,8 @@ export const ADMIN_COMPANY_POS_DEPOSITS_QUERY = gql`
   query AdminCompanyPosDeposits($where: PosServiceAccountWhereInput!) {
     posServiceAccounts(where: $where, take: 1) {
       id
-      depositRechargesBank
-      depositRechargesHolder
-      depositRechargesClabe
-      depositServicesBank
-      depositServicesHolder
-      depositServicesClabe
+      rechargesDepositAccounts
+      servicesDepositAccounts
     }
   }
 `;
@@ -982,14 +978,12 @@ export const SAVE_COMPANY_POS_DEPOSITS_MUTATION = gql`
   }
 `;
 
+export type AdminPosDepositAccount = { bank: string; holder: string; clabe: string };
+
 export type AdminCompanyPosDepositsResponse = {
   posServiceAccounts: Array<{
     id: string;
-    depositRechargesBank: string | null;
-    depositRechargesHolder: string | null;
-    depositRechargesClabe: string | null;
-    depositServicesBank: string | null;
-    depositServicesHolder: string | null;
-    depositServicesClabe: string | null;
+    rechargesDepositAccounts: AdminPosDepositAccount[] | null;
+    servicesDepositAccounts: AdminPosDepositAccount[] | null;
   }>;
 };
