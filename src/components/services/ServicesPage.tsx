@@ -35,6 +35,7 @@ import {
   SUPPORT_PLAN,
   PORTFOLIO,
   PORTFOLIO_INTRO,
+  POS_SERVICE,
   PROBLEMS,
   PROJECTS_SECTION_ID,
   SERVICES,
@@ -122,7 +123,7 @@ function ProjectTile({ project, wide = false }: { project: PortfolioProject; wid
       padded={false}
       tone="surface"
       className={`flex flex-col ${project.pending ? "!border-2 !border-dashed !shadow-none" : ""} ${
-        wide ? "md:col-span-6 md:grid md:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]" : "md:col-span-3"
+        wide ? "md:col-span-6 md:grid md:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]" : "md:col-span-2"
       }`}
     >
       <div className={`bg-k-tile p-4 sm:p-6 ${wide ? "md:p-8" : ""}`}>
@@ -133,7 +134,7 @@ function ProjectTile({ project, wide = false }: { project: PortfolioProject; wid
             alt={project.imageAlt}
             width={800}
             height={500}
-            sizes={wide ? "(min-width: 1280px) 44rem, (min-width: 768px) 58vw, 92vw" : "(min-width: 1280px) 34rem, (min-width: 768px) 45vw, 92vw"}
+            sizes={wide ? "(min-width: 1280px) 44rem, (min-width: 768px) 58vw, 92vw" : "(min-width: 1280px) 22rem, (min-width: 768px) 30vw, 92vw"}
           />
         ) : (
           <div className="flex aspect-[16/10] flex-col items-center justify-center gap-2 rounded-[18px] border border-k-line bg-k-surface text-sm text-k-ink-muted">
@@ -310,6 +311,50 @@ index === 0 ? BIG_TILE_TITLE_CLASS : TILE_TITLE_CLASS
               <ProjectTile key={project.name} project={project} />
             ))}
           </BentoGrid>
+        </Section>
+
+        {/* Kadesh POS: the ready-made option for shops */}
+        <Section ariaLabelledby="services-pos" className="pt-0!">
+          <div className="grid gap-8 lg:grid-cols-2 lg:items-center lg:gap-14">
+            <div>
+              <h2 id="services-pos" className={`${TITLE_CLASS} text-k-ink`}>
+                {POS_SERVICE.title}
+              </h2>
+              <p className={`${LEAD_CLASS} mt-5`}>{POS_SERVICE.description}</p>
+              <p className="mt-6 flex flex-wrap items-baseline gap-x-2 text-k-ink-body">
+                <span>desde</span>
+                <span className="font-k-display text-[2.6rem] font-extrabold leading-none tracking-[-0.045em] tabular-nums text-k-ink">
+                  {POS_SERVICE.priceFrom}
+                </span>
+                <span>{POS_SERVICE.pricePeriod}</span>
+              </p>
+              <p className="mt-2 text-sm text-k-ink-muted">{POS_SERVICE.trialNote}</p>
+              <PillButton href={POS_SERVICE.url} external variant="ghost" arrow={false} fullWidthOnPhone className="mt-6">
+                {POS_SERVICE.cta}
+              </PillButton>
+            </div>
+            <DeviceFrame
+              variant="browser"
+              src={POS_SERVICE.image}
+              alt={POS_SERVICE.imageAlt}
+              width={1200}
+              height={750}
+              sizes="(min-width: 1280px) 36rem, (min-width: 1024px) 46vw, 92vw"
+            />
+          </div>
+          <ul className="mt-10 grid gap-x-10 gap-y-7 border-t border-k-line pt-8 sm:grid-cols-2 lg:grid-cols-3">
+            {POS_SERVICE.features.map((feature) => (
+              <li key={feature.title} className="flex gap-4">
+                <IconCircle icon={feature.icon} />
+                <div>
+                  <h3 className="font-k-display text-[1.1rem] font-bold leading-snug tracking-[-0.02em] text-k-ink">
+                    {feature.title}
+                  </h3>
+                  <p className="mt-1.5 leading-relaxed text-k-ink-body">{feature.description}</p>
+                </div>
+              </li>
+            ))}
+          </ul>
         </Section>
 
         {/* 5. How I work: the sequence matters, so the steps are numbered */}

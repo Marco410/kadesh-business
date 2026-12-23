@@ -1,15 +1,20 @@
 import {
   Agreement01Icon,
+  BarCode01Icon,
   ChartLineData01Icon,
+  CreditCardIcon,
   CustomerSupportIcon,
   DashboardSquare01Icon,
   Globe02Icon,
   Invoice01Icon,
+  Invoice03Icon,
   MortarboardIcon,
   Note01Icon,
+  PackageIcon,
   PuzzleIcon,
   RepeatIcon,
   SmartPhone01Icon,
+  UserMultipleIcon,
   UserShield01Icon,
   Wallet01Icon,
   WhatsappIcon,
@@ -129,8 +134,65 @@ export const PORTFOLIO: PortfolioProject[] = [
     image: "/images/servicios/kadesh-food.webp",
     imageAlt: "Página de inicio de Kadesh Food, software para restaurantes con punto de venta, cocina e inventario",
   },
-  // Kadesh POS or other projects go here once Marco confirms them (`pending: true` shows a dashed placeholder).
+  {
+    name: "Kadesh POS",
+    description: "Punto de venta para tiendas y negocios con mostrador, con inventario, corte de caja y reportes.",
+    url: "https://pos.kadesh.com.mx",
+    urlLabel: "pos.kadesh.com.mx",
+    image: "/images/servicios/kadesh-pos-home.webp",
+    imageAlt: "Página de inicio de Kadesh POS, punto de venta para negocios con mostrador",
+  },
 ];
+
+/**
+ * Kadesh POS: the ready-made option for shops, sold as a monthly plan and not as a project.
+ * Same facts as its landing (kadesh-pos `components/landing/content.ts`) and its cheapest
+ * active plan: change them together.
+ */
+export const POS_SERVICE = {
+  title: "¿Vendes en mostrador? Ya tengo el sistema listo.",
+  description:
+    "Kadesh POS es mi punto de venta para tiendas. Funciona en el navegador de la computadora o tableta que ya tienes, sin pagar un desarrollo.",
+  features: [
+    {
+      icon: BarCode01Icon,
+      title: "Caja y corte",
+      description: "Vende con lector o por nombre, por pieza, peso, metro o talla, y cuadra el cajón al cerrar.",
+    },
+    {
+      icon: Invoice03Icon,
+      title: "Recibos y recargas",
+      description: "Cobra luz, agua, internet y recargas de celular en la misma caja. Se activa a solicitud de cada tienda.",
+    },
+    {
+      icon: CreditCardIcon,
+      title: "Tarjeta, efectivo y fiado",
+      description: "Combina formas de pago y lleva la cuenta de cada cliente con su límite de crédito.",
+    },
+    {
+      icon: PackageIcon,
+      title: "Inventario",
+      description: "Existencias, avisos de stock bajo y conteos de anaquel con el lector.",
+    },
+    {
+      icon: UserMultipleIcon,
+      title: "Cajeros y sucursales",
+      description: "Cada cajero entra con su PIN y sus permisos. Cada sucursal lleva su propio inventario.",
+    },
+    {
+      icon: ChartLineData01Icon,
+      title: "Reportes",
+      description: "Lo vendido por día, por cajero y por forma de pago, desde donde estés.",
+    },
+  ],
+  priceFrom: "$199",
+  pricePeriod: "MXN al mes",
+  trialNote: "14 días de prueba, sin tarjeta",
+  cta: "Conocer Kadesh POS",
+  url: "https://pos.kadesh.com.mx",
+  image: "/images/servicios/kadesh-pos.webp",
+  imageAlt: "Caja de Kadesh POS con una venta de cinco productos: ropa por talla, ferretería, cable por metro y copias",
+} as const;
 
 export const STEPS = [
   {

@@ -38,7 +38,8 @@ La página sigue siendo una carta firmada por Marco, ahora con el sistema de mar
 - Encabezado: saludo «Hola, soy Marco.» como primera línea de la carta (texto normal, no etiqueta), título con «propio.» en serif, firma (monograma «MC», sin foto por decisión de Marco) y los dos botones. A la derecha, la captura de Kadesh Pet en un `DeviceFrame` sobre el escenario oscuro (`MediaStage`) con una ficha «Kadesh Pet · pet.kadesh.com.mx»; debajo, la línea «Sistemas que construí y opero:» con los tres nombres, que lleva a `#proyectos`.
 - Problemas: lista con renglones (la libreta que reemplaza), íconos en círculos.
 - «Qué hago»: bento; «Sistemas a la medida» en la tarjeta grande de tinta, apps y web a la derecha. Antes eran tres renglones iguales.
-- Proyectos: bento con Kadesh Pet a lo ancho y Negocios y Food debajo, cada captura en un marco de navegador sobre fondo `tile`. Si vuelve un cuarto proyecto, las tarjetas chicas usan `md:col-span-3`: con cuatro conviene `md:col-span-2` y tres por fila.
+- Proyectos: bento con Kadesh Pet a lo ancho y Negocios, Food y POS debajo, tres por fila (`md:col-span-2`), cada captura en un marco de navegador sobre fondo `tile`.
+- Kadesh POS (`POS_SERVICE`): después de los proyectos, la opción ya hecha para quien vende en mostrador. Captura de la caja, precio «desde», seis servicios y botón `ghost` a pos.kadesh.com.mx.
 - «Cómo trabajo»: pasos numerados (aquí sí importa el orden) en tarjetas en una banda blanca.
 - «Por qué confiar»: una hoja firmada sobre el lienzo.
 - Paquetes: precio grande en Inter Tight, «MXN MÁS IVA» en mono, botones `ghost` («Pedir diagnóstico») para que el naranja quede en la acción principal. Debajo, soporte mensual y una tarjeta de tinta con el pago por etapas: la frase de `PACKAGES_PAYMENT_NOTE` y una barra 50/30/20 que solo la dibuja (oculta a lectores de pantalla porque la frase ya lo dice).
@@ -49,6 +50,13 @@ La página sigue siendo una carta firmada por Marco, ahora con el sistema de mar
 - Movimiento: el único momento de autor es la ficha del escenario (`k-chip-in`, el mismo de la home). Se quitó la animación de la hoja del encabezado (`services-sheet-settle`); el keyframe también se quitó de `globals.css`.
 
 ## Decisiones
+
+### 2026-12-23: Servicios de Kadesh POS
+
+- Marco pidió agregar los servicios del POS. Van en su propia sección y no en «Paquetes» ni en el JSON-LD de ofertas, porque es una mensualidad de un producto hecho y no un desarrollo.
+- Marco pidió que también salga en «Proyectos propios»: va al final de `PORTFOLIO`, con la captura de su página de inicio (`kadesh-pos-home.webp`); la sección propia usa la de la caja (`kadesh-pos.webp`).
+- Los datos salen de la landing del POS (kadesh-pos `src/components/landing/content.ts`). El precio es el del plan Básico y está escrito a mano para que la página siga sin consultar el back: **si cambia el plan, cambia `POS_SERVICE.priceFrom`.**
+- «Recibos y recargas» dice que se activa a solicitud, porque Kadesh la activa tienda por tienda. No se nombran marcas (CFE, Telcel…) mientras no se revisen contra el catálogo del proveedor. Al 2026-12-23 el proveedor aún no está integrado en el back.
 
 ### 2026-12-21: Marca v2
 
