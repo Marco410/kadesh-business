@@ -17,7 +17,7 @@ export const HELP = {
   extractions24h: "Extracciones de leads de las últimas 24 horas y cuántas fallaron.",
   creditsMonth: "Créditos que gastaron todas las empresas este mes en extracciones e IA.",
   attention:
-    "Empresas que necesitan algo de Kadesh: pagos, pruebas por vencer, sin créditos, errores, riesgo de baja u oportunidad de venta. Las rojas primero.",
+    "Empresas que necesitan algo de Kadesh: pagos, solicitudes de servicios y recargas, pruebas por vencer, sin créditos, errores, riesgo de baja u oportunidad de venta. Las rojas primero.",
 
   // Salud
   healthy: "Puntaje de 70 o más: usa Kadesh seguido y con su equipo.",

@@ -39,6 +39,7 @@ import { ADMIN_OVERVIEW_QUERY, type AdminOverviewResponse } from "./queries";
 import {
   ADMIN_TABS,
   ATTENTION_REASON_LABELS,
+  CLIENT_SECTIONS,
   CLIENTS_VISTAS,
   PET_PLACE_CLAIM_STATUS,
   PET_PLACE_CLAIM_STATUS_CLASSES,
@@ -313,7 +314,7 @@ function AttentionCard({
     <AdminSectionCard
       index={1}
       title="Requiere atención"
-      description="Pagos, pruebas, créditos, errores y riesgo de baja."
+      description="Pagos, solicitudes, pruebas, créditos, errores y riesgo de baja."
       help={HELP.attention}
       icon={Alert02Icon}
       tone="red"
@@ -330,7 +331,15 @@ function AttentionCard({
           <ul className={rowListClass}>
             {visible.map((item) => (
               <li key={`${item.companyId}-${item.reason}`}>
-                <button type="button" onClick={() => openCompany(item.companyId)} className={rowButton}>
+                <button
+                  type="button"
+                  onClick={() =>
+                    openCompany(item.companyId, {
+                      detalle: item.reason === "services_request" ? CLIENT_SECTIONS.POS : null,
+                    })
+                  }
+                  className={rowButton}
+                >
                   <ToneIcon icon={Alert02Icon} tone={SEVERITY_TONE[item.severity]} />
                   <span className="min-w-0 flex-1 leading-snug">
                     <span className="font-semibold text-dash-ink">{item.companyName}</span>

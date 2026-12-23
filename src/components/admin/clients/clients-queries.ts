@@ -803,6 +803,7 @@ export const ADMIN_COMPANY_SERVICES_QUERY = gql`
       billFeeCents
       apiKeyLast4
       apiKeySetAt
+      activatedAt
       updatedAt
     }
     saasCompany(where: { id: $companyId }) {
@@ -854,6 +855,8 @@ export type AdminCompanyServicesAccount = {
   billFeeCents: number | null;
   apiKeyLast4: string | null;
   apiKeySetAt: string | null;
+  /** Null = locked until the portal sign-in is complete. */
+  activatedAt: string | null;
   updatedAt: string | null;
 };
 
@@ -862,4 +865,110 @@ export type AdminCompanyServicesResponse = {
   saasCompany: { id: string; name: string | null; contactEmail: string | null; contactPhone: string | null } | null;
   posBusinessSettings: { id: string; legalName: string | null; taxId: string | null } | null;
   posBranches: Array<{ id: string; name: string | null; address: string | null; phone: string | null }> | null;
+};
+
+/* ───────────────────────── Acceso al portal de recargas (POS) ───────────────────────── */
+
+/** Apart from `AdminCompanyServices` so that a back without these fields only affects this card. */
+export const ADMIN_COMPANY_POS_PORTAL_QUERY = gql`
+  query AdminCompanyPosPortal($where: PosServiceAccountWhereInput!) {
+    posServiceAccounts(where: $where, take: 1) {
+      id
+      portalUsername
+      portalBankReference
+      portalPasswordSetAt
+      requestedAt
+      requestName
+      requestEmail
+      reviewStartedAt
+      activatedAt
+    }
+  }
+`;
+
+export function companyPosPortalVariables(companyId: string) {
+  return { where: { company: { id: { equals: companyId } } } };
+}
+
+/** The answer never carries the password. */
+export const SAVE_COMPANY_POS_PORTAL_MUTATION = gql`
+  mutation AdminSavePosPortalAccess($input: AdminPosPortalAccessInput!) {
+    adminSavePosPortalAccess(input: $input) {
+      id
+      portalUsername
+      portalBankReference
+      portalPasswordSetAt
+      reviewStartedAt
+      activatedAt
+    }
+  }
+`;
+
+/** Tells the store that its request is being worked on. */
+export const START_COMPANY_POS_REVIEW_MUTATION = gql`
+  mutation AdminStartPosServiceReview($companyId: ID!) {
+    adminStartPosServiceReview(companyId: $companyId) {
+      id
+      reviewStartedAt
+      activatedAt
+    }
+  }
+`;
+
+/** A mutation because each view is recorded. Fire it only from a click, never on mount. */
+export const REVEAL_COMPANY_POS_PORTAL_PASSWORD_MUTATION = gql`
+  mutation AdminRevealPosPortalPassword($companyId: ID!) {
+    adminRevealPosPortalPassword(companyId: $companyId)
+  }
+`;
+
+export type AdminCompanyPosPortal = {
+  id: string;
+  portalUsername: string | null;
+  portalBankReference: string | null;
+  portalPasswordSetAt: string | null;
+  /** The store's request to turn services on, sent from its POS. */
+  requestedAt: string | null;
+  requestName: string | null;
+  requestEmail: string | null;
+  reviewStartedAt: string | null;
+  /** Null = services are locked in the store's POS. */
+  activatedAt: string | null;
+};
+
+export type AdminCompanyPosPortalResponse = { posServiceAccounts: AdminCompanyPosPortal[] };
+
+/* ───────────────────────── Cuentas para depositar (POS) ───────────────────────── */
+
+/** Apart from the other cards so that a back without these fields only affects this one. */
+export const ADMIN_COMPANY_POS_DEPOSITS_QUERY = gql`
+  query AdminCompanyPosDeposits($where: PosServiceAccountWhereInput!) {
+    posServiceAccounts(where: $where, take: 1) {
+      id
+      depositRechargesBank
+      depositRechargesHolder
+      depositRechargesClabe
+      depositServicesBank
+      depositServicesHolder
+      depositServicesClabe
+    }
+  }
+`;
+
+export const SAVE_COMPANY_POS_DEPOSITS_MUTATION = gql`
+  mutation AdminSavePosDepositAccounts($input: AdminPosDepositAccountsInput!) {
+    adminSavePosDepositAccounts(input: $input)
+  }
+`;
+
+export type AdminCompanyPosDepositsResponse = {
+  posServiceAccounts: Array<{
+    id: string;
+    depositRechargesBank: string | null;
+    depositRechargesHolder: string | null;
+    depositRechargesClabe: string | null;
+    depositServicesBank: string | null;
+    depositServicesHolder: string | null;
+    depositServicesClabe: string | null;
+  }>;
 };

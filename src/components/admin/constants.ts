@@ -244,6 +244,7 @@ export const CLIENT_SECTIONS = {
   BILLING: "plan",
   TEAM: "equipo",
   INTEGRATIONS: "integraciones",
+  POS: "pos",
   NOTES: "notas",
 } as const;
 
@@ -257,6 +258,7 @@ export const CLIENT_SECTION_ITEMS: Array<{ id: ClientSection; label: string }> =
   { id: CLIENT_SECTIONS.BILLING, label: "Plan y pagos" },
   { id: CLIENT_SECTIONS.TEAM, label: "Equipo" },
   { id: CLIENT_SECTIONS.INTEGRATIONS, label: "Integraciones" },
+  { id: CLIENT_SECTIONS.POS, label: "Kadesh POS" },
   { id: CLIENT_SECTIONS.NOTES, label: "Notas" },
 ];
 
@@ -538,6 +540,7 @@ export const ATTENTION_REASON_LABELS: Record<string, string> = {
   churn_risk: "Riesgo de baja",
   upsell: "Oportunidad de venta",
   app_errors: "Errores en el panel",
+  services_request: "Pide activar servicios y recargas",
 };
 
 /** Vistas de Analítica (`&vista=`). */

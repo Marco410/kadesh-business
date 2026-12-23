@@ -48,7 +48,14 @@ export default function CompanyServices({ companyId }: { companyId: string }) {
   // The form starts again from what was saved each time the account changes.
   return (
     <ServicesForm
-      key={account ? `${account.id}:${account.updatedAt}` : "default"}
+      // Only what this form edits: saving the portal card must not erase an API key being typed here.
+      key={[
+        companyId,
+        account?.isActive !== false,
+        account?.storeReference ?? "",
+        account?.rechargeCommissionBps ?? 0,
+        account?.apiKeySetAt ?? "",
+      ].join("|")}
       companyId={companyId}
       account={account}
       data={data ?? null}
@@ -118,17 +125,18 @@ function ServicesForm({
   }
 
   const registered = !!storeReference && hasKey;
-  const badge = !isActive
-    ? { label: "Apagado", tone: "neutral" as const }
-    : registered
-      ? { label: "Activo", tone: "ok" as const }
-      : { label: "Pendiente de alta en RNP", tone: "warning" as const };
+  const badge = !account?.activatedAt
+    ? { label: "Bloqueado", tone: "neutral" as const }
+    : !isActive
+      ? { label: "En pausa", tone: "neutral" as const }
+      : registered
+        ? { label: "Activo", tone: "ok" as const }
+        : { label: "Pendiente de alta en RNP", tone: "warning" as const };
 
   return (
     <AdminSectionCard
-      title="Servicios y recargas"
-      description="Red Nacional de Pagos en la caja del POS. Cada tienda cobra con la referencia y la API Key que le da RNP."
-      className="xl:col-span-2"
+      title="API Key y cobro en la caja"
+      description="Red Nacional de Pagos en la caja del POS. La misma API Key sirve para recargas y pago de servicios: cada tienda cobra con la referencia y la API Key que le da RNP."
       action={<AdminStatusBadge label={badge.label} tone={badge.tone} />}
     >
       <div className="grid gap-5 lg:grid-cols-[1fr_1fr]">
@@ -151,6 +159,11 @@ function ServicesForm({
               value={state}
               onChange={setState}
             />
+            {!account?.activatedAt ? (
+              <p className="mt-1.5 text-[13px] text-dash-muted">
+                La tienda sigue bloqueada hasta guardar arriba su usuario, contraseña y referencia del portal.
+              </p>
+            ) : null}
           </div>
           <div>
             <label htmlFor="rnp-store-reference" className={adminLabelClass}>
