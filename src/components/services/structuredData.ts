@@ -46,7 +46,6 @@ export function buildServicesStructuredData() {
     url: PAGE_URL,
     image: `${SITE_URL}${SERVICES_SEO.ogImage}`,
     email: KADESH_LEGAL.email,
-    telephone: KADESH_LEGAL.phoneE164,
     priceRange: `Desde $${minPrice} hasta $${maxPrice} MXN más IVA`,
     currenciesAccepted: "MXN",
     founder: {

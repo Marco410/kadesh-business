@@ -3,12 +3,17 @@ import { SERVICES_SEO } from "kadesh/components/services";
 import { Routes } from "kadesh/core/routes";
 import { SITE_URL } from "kadesh/core/site";
 
+const SIGNATURE_NAME = "Marco Castañeda";
 const canonical = `${SITE_URL}${Routes.servicios}`;
 
 export const metadata: Metadata = {
   // `absolute`: the root template would append "| KADESH" a second time.
   title: { absolute: SERVICES_SEO.title },
   description: SERVICES_SEO.description,
+  // The root metadata signs as «KADESH Negocios», a different product.
+  authors: [{ name: SIGNATURE_NAME }],
+  creator: SIGNATURE_NAME,
+  publisher: "Kadesh",
   keywords: [
     "desarrollo de sistemas Morelia",
     "sistemas a la medida",

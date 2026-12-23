@@ -19,7 +19,6 @@ import {
   type AdminCompanyIntegrationsResponse,
 } from "../../clients-queries";
 import { adminErrorText } from "kadesh/components/admin/errors";
-import CompanyServices from "./CompanyServices";
 
 const TEMPLATE_STATUS: Record<string, string> = {
   none: "Sin plantilla",
@@ -196,8 +195,6 @@ export default function CompanyIntegrations({
           </div>
         ) : null}
       </AdminSectionCard>
-
-      <CompanyServices companyId={companyId} />
     </div>
   );
 }

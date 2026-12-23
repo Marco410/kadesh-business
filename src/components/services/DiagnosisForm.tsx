@@ -6,6 +6,7 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { CheckmarkCircle02Icon } from "@hugeicons/core-free-icons";
 import { trackFbq } from "kadesh/utils/facebook-pixel";
 import { PillButton } from "kadesh/components/brand";
+import { Routes } from "kadesh/core/routes";
 import { FORM_COPY } from "./constants";
 import {
   REQUEST_SERVICE_DIAGNOSIS_MUTATION,
@@ -33,7 +34,11 @@ const EMPTY_VALUES: DiagnosisFormValues = {
   budget: "",
 };
 
-const FIELD_ORDER: DiagnosisField[] = ["name", "business", "whatsapp", "email", "projectType", "goal", "budget"];
+const FIELD_ORDER: DiagnosisField[] = ["name", "business", "whatsapp", "goal", "email", "projectType", "budget"];
+/** Behind «Agregar más detalles»: optional here. */
+const EXTRA_FIELDS: DiagnosisField[] = ["email", "projectType", "budget"];
+/** The API requires type and budget; when left empty the person has not decided yet. */
+const NOT_DECIDED = "unsure";
 
 const inputClass =
   "w-full rounded-2xl border bg-k-surface px-4 py-3 text-base text-k-ink caret-k-accent-strong placeholder:text-k-ink-muted focus:border-k-accent-strong focus:outline-none focus:ring-2 focus:ring-k-accent/35";
@@ -61,6 +66,7 @@ export default function DiagnosisForm() {
   const [errors, setErrors] = useState<DiagnosisErrors>({});
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [sent, setSent] = useState(false);
+  const [showExtras, setShowExtras] = useState(false);
 
   const [requestDiagnosis, { loading }] = useMutation<
     RequestServiceDiagnosisResponse,
@@ -74,7 +80,10 @@ export default function DiagnosisForm() {
 
   const focusFirstError = (found: DiagnosisErrors) => {
     const first = FIELD_ORDER.find((field) => found[field]);
-    if (first) document.getElementById(`diagnosis-${first}`)?.focus();
+    if (!first) return;
+    if (EXTRA_FIELDS.includes(first)) setShowExtras(true);
+    // After the extra fields open: a field inside a closed <details> cannot take focus.
+    requestAnimationFrame(() => document.getElementById(`diagnosis-${first}`)?.focus());
   };
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
@@ -86,7 +95,9 @@ export default function DiagnosisForm() {
       return;
     }
 
-    const found = validateDiagnosisForm(values);
+    const projectType = values.projectType || NOT_DECIDED;
+    const budget = values.budget || NOT_DECIDED;
+    const found = validateDiagnosisForm({ ...values, projectType, budget });
     setErrors(found);
     if (Object.keys(found).length > 0) {
       focusFirstError(found);
@@ -101,9 +112,9 @@ export default function DiagnosisForm() {
             business: values.business.trim(),
             whatsapp: values.whatsapp.trim(),
             email: values.email.trim() || null,
-            projectType: values.projectType,
+            projectType,
             goal: values.goal.trim(),
-            budget: values.budget,
+            budget,
             website: null,
           },
         },
@@ -121,7 +132,7 @@ export default function DiagnosisForm() {
         setSubmitError(result?.message || FORM_COPY.genericError);
         return;
       }
-      trackFbq("Lead", { content_name: "servicios", content_category: values.projectType });
+      trackFbq("Lead", { content_name: "servicios", content_category: projectType });
       setSent(true);
       setValues(EMPTY_VALUES);
     } catch (error) {
@@ -232,67 +243,15 @@ export default function DiagnosisForm() {
           </p>
           <FieldError id="diagnosis-whatsapp-error" message={errors.whatsapp} />
         </div>
-
-        <div>
-          <label htmlFor="diagnosis-email" className={labelClass}>
-            Correo <span className="font-normal text-k-ink-muted">(opcional)</span>
-          </label>
-          <input
-            id="diagnosis-email"
-            type="email"
-            inputMode="email"
-            autoComplete="email"
-            maxLength={DIAGNOSIS_LIMITS.emailMax}
-            value={values.email}
-            onChange={(event) => setField("email", event.target.value)}
-            aria-invalid={Boolean(errors.email)}
-            aria-describedby={describedBy("email")}
-            className={`${inputClass} ${borderFor(Boolean(errors.email))}`}
-          />
-          <FieldError id="diagnosis-email-error" message={errors.email} />
-        </div>
       </div>
-
-      <fieldset>
-        <legend className="mb-2 text-sm font-semibold text-k-ink">
-          Tipo de proyecto {requiredMark}
-        </legend>
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-          {DIAGNOSIS_PROJECT_TYPES.map((option, index) => {
-            const checked = values.projectType === option.value;
-            return (
-              <label
-                key={option.value}
-                className={`flex min-h-12 cursor-pointer items-center justify-center rounded-full border px-3 py-2 text-center text-sm font-medium transition-colors duration-150 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-k-accent-strong ${
-                  checked
-                    ? "border-k-ink bg-k-ink text-k-on-ink"
-                    : `${errors.projectType ? "border-red-600 dark:border-red-500" : "border-transparent"} bg-k-tile text-k-ink-body hover:text-k-ink`
-                }`}
-              >
-                <input
-                  id={index === 0 ? "diagnosis-projectType" : undefined}
-                  type="radio"
-                  name="projectType"
-                  value={option.value}
-                  checked={checked}
-                  onChange={() => setField("projectType", option.value)}
-                  className="sr-only"
-                />
-                {option.label}
-              </label>
-            );
-          })}
-        </div>
-        <FieldError id="diagnosis-projectType-error" message={errors.projectType} />
-      </fieldset>
 
       <div>
         <label htmlFor="diagnosis-goal" className={labelClass}>
-          ¿Qué quieres resolver? {requiredMark}
+          ¿Qué llevas hoy a mano y qué te quita más tiempo? {requiredMark}
         </label>
         <textarea
           id="diagnosis-goal"
-          rows={4}
+          rows={3}
           maxLength={DIAGNOSIS_LIMITS.messageMax}
           placeholder="Ej.: Los pedidos me llegan por WhatsApp y se me pierden. Quiero verlos todos en un solo lugar."
           value={values.goal}
@@ -304,29 +263,92 @@ export default function DiagnosisForm() {
         <FieldError id="diagnosis-goal-error" message={errors.goal} />
       </div>
 
-      <div>
-        <label htmlFor="diagnosis-budget" className={labelClass}>
-          Presupuesto aproximado {requiredMark}
-        </label>
-        <select
-          id="diagnosis-budget"
-          value={values.budget}
-          onChange={(event) => setField("budget", event.target.value)}
-          aria-invalid={Boolean(errors.budget)}
-          aria-describedby={describedBy("budget")}
-          className={`${inputClass} ${borderFor(Boolean(errors.budget))} min-h-12`}
-        >
-          <option value="" disabled>
-            Elige una opción
-          </option>
-          {DIAGNOSIS_BUDGETS.map((option) => (
-            <option key={option.value} value={option.value}>
-              {option.label}
-            </option>
-          ))}
-        </select>
-        <FieldError id="diagnosis-budget-error" message={errors.budget} />
-      </div>
+      <details
+        open={showExtras}
+        onToggle={(event) => setShowExtras(event.currentTarget.open)}
+        className="rounded-2xl border border-k-line px-4 py-3"
+      >
+        <summary className="cursor-pointer py-1 text-sm font-semibold text-k-ink">
+          Agregar más detalles <span className="font-normal text-k-ink-muted">(opcional)</span>
+        </summary>
+        <div className="mt-4 flex flex-col gap-5 pb-2">
+          <div>
+            <label htmlFor="diagnosis-email" className={labelClass}>
+              Correo <span className="font-normal text-k-ink-muted">(opcional)</span>
+            </label>
+            <input
+              id="diagnosis-email"
+              type="email"
+              inputMode="email"
+              autoComplete="email"
+              maxLength={DIAGNOSIS_LIMITS.emailMax}
+              value={values.email}
+              onChange={(event) => setField("email", event.target.value)}
+              aria-invalid={Boolean(errors.email)}
+              aria-describedby={describedBy("email")}
+              className={`${inputClass} ${borderFor(Boolean(errors.email))}`}
+            />
+            <FieldError id="diagnosis-email-error" message={errors.email} />
+          </div>
+
+          <fieldset>
+            <legend className="mb-2 text-sm font-semibold text-k-ink">
+              Tipo de proyecto
+            </legend>
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+              {DIAGNOSIS_PROJECT_TYPES.map((option, index) => {
+                const checked = values.projectType === option.value;
+                return (
+                  <label
+                    key={option.value}
+                    className={`flex min-h-12 cursor-pointer items-center justify-center rounded-full border px-3 py-2 text-center text-sm font-medium transition-colors duration-150 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-k-accent-strong ${
+                      checked
+                        ? "border-k-ink bg-k-ink text-k-on-ink"
+                        : `${errors.projectType ? "border-red-600 dark:border-red-500" : "border-transparent"} bg-k-tile text-k-ink-body hover:text-k-ink`
+                    }`}
+                  >
+                    <input
+                      id={index === 0 ? "diagnosis-projectType" : undefined}
+                      type="radio"
+                      name="projectType"
+                      value={option.value}
+                      checked={checked}
+                      onChange={() => setField("projectType", option.value)}
+                      className="sr-only"
+                    />
+                    {option.label}
+                  </label>
+                );
+              })}
+            </div>
+            <FieldError id="diagnosis-projectType-error" message={errors.projectType} />
+          </fieldset>
+
+          <div>
+            <label htmlFor="diagnosis-budget" className={labelClass}>
+              Presupuesto aproximado
+            </label>
+            <select
+              id="diagnosis-budget"
+              value={values.budget}
+              onChange={(event) => setField("budget", event.target.value)}
+              aria-invalid={Boolean(errors.budget)}
+              aria-describedby={describedBy("budget")}
+              className={`${inputClass} ${borderFor(Boolean(errors.budget))} min-h-12`}
+            >
+              <option value="">
+                Elige una opción
+              </option>
+              {DIAGNOSIS_BUDGETS.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+            <FieldError id="diagnosis-budget-error" message={errors.budget} />
+          </div>
+        </div>
+      </details>
 
       {submitError ? (
         <p role="alert" className="rounded-2xl bg-red-50 px-4 py-3 text-sm text-red-700 dark:bg-red-950/40 dark:text-red-300">
@@ -338,7 +360,10 @@ export default function DiagnosisForm() {
         {loading ? FORM_COPY.submitting : FORM_COPY.submit}
       </PillButton>
       <p className="text-center text-xs text-k-ink-muted">
-        Solo uso tus datos para contactarte sobre tu proyecto.
+        Solo uso tus datos para contactarte sobre tu proyecto.{" "}
+        <a href={Routes.serviciosPrivacy} target="_blank" rel="noopener" className="underline underline-offset-2">
+          Aviso de privacidad
+        </a>
       </p>
     </form>
   );

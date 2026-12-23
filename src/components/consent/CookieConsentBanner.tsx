@@ -3,6 +3,7 @@
 import { createPortal } from "react-dom";
 import { useIsClient } from "kadesh/utils/useIsClient";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { CookieIcon } from "@hugeicons/core-free-icons";
 import { Routes } from "kadesh/core/routes";
@@ -16,8 +17,12 @@ const PILL = `inline-flex h-10 items-center justify-center whitespace-nowrap rou
 export function CookieConsentBanner() {
   const { status, accept, reject } = useCookieConsent();
   const mounted = useIsClient();
+  const pathname = usePathname();
 
   if (!mounted || status !== "pending") return null;
+
+  // The services landing has its own notice, apart from the Kadesh Negocios one.
+  const privacyHref = pathname?.startsWith(Routes.servicios) ? Routes.serviciosPrivacy : Routes.privacy;
 
   // Brand v2 (2026-12-22): full-width bottom sheet on phones (above the floating WhatsApp
   // button, which it covers completely until a choice is made), compact card bottom-left from
@@ -41,7 +46,7 @@ export function CookieConsentBanner() {
           Usamos cookies para analizar el uso del sitio y mejorar tu
           experiencia.{" "}
           <Link
-            href={Routes.privacy}
+            href={privacyHref}
             className={`rounded-sm text-dash-ink underline decoration-dash-line-strong underline-offset-2 transition-colors hover:decoration-dash-ink ${FOCUS_RING}`}
           >
             Conoce nuestra política de privacidad

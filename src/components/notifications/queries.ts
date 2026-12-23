@@ -1,9 +1,9 @@
 import { gql } from "@apollo/client";
 
-/** Las del usuario en sesión (el back filtra por destinatario). */
+/** Las del usuario en sesión (el back filtra por destinatario). Las de Kadesh POS salen en su propia campana. */
 export const MY_NOTIFICATIONS_QUERY = gql`
   query MyNotifications($take: Int!) {
-    notifications(orderBy: [{ createdAt: desc }], take: $take) {
+    notifications(where: { product: { notIn: ["pos"] } }, orderBy: [{ createdAt: desc }], take: $take) {
       id
       product
       type
@@ -16,13 +16,13 @@ export const MY_NOTIFICATIONS_QUERY = gql`
       readAt
       createdAt
     }
-    unread: notificationsCount(where: { readAt: null })
+    unread: notificationsCount(where: { product: { notIn: ["pos"] }, readAt: null })
   }
 `;
 
 export const MY_UNREAD_NOTIFICATIONS_COUNT_QUERY = gql`
   query MyUnreadNotificationsCount {
-    notificationsCount(where: { readAt: null })
+    notificationsCount(where: { product: { notIn: ["pos"] }, readAt: null })
   }
 `;
 
