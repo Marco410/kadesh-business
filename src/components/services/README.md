@@ -56,7 +56,8 @@ Marca v2 (`DESIGN.md`, `kadesh/components/brand`), en este orden:
 - El mensaje de la página repite el del anuncio para que la persona confirme que llegó al lugar correcto.
 - El formulario bajó de seis datos obligatorios a cuatro. Se pierde el filtro por presupuesto; eso se platica en los 30 minutos.
 - Sin llamadas: todo el contacto es por WhatsApp. La página no muestra ningún teléfono ni enlaces `tel:`, y el JSON-LD de la página tampoco lleva `telephone`.
-- Lo que sigue compartido con el sitio: el aviso de privacidad (con el menú de Negocios; se abre en otra pestaña, salvo desde el aviso de cookies) y el JSON-LD global de `src/app/layout.tsx`, que no se ve pero describe Negocios.
+- Aviso de privacidad propio en `/servicios/privacidad`, porque el general (`/privacidad`) describe la plataforma de Negocios. El formulario, el pie y el aviso de cookies enlazan a este cuando la visita está en `/servicios`. Responsable y plazos son los mismos: si cambian en uno, cambian en el otro.
+- El `SoftwareApplication` de Negocios salió del JSON-LD global (`src/app/layout.tsx`) y ahora solo está en la home (`HomeJsonLd`).
 
 ### 2026-12-23: Servicios de Kadesh POS
 

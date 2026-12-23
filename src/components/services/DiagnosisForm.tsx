@@ -361,7 +361,7 @@ export default function DiagnosisForm() {
       </PillButton>
       <p className="text-center text-xs text-k-ink-muted">
         Solo uso tus datos para contactarte sobre tu proyecto.{" "}
-        <a href={Routes.privacy} target="_blank" rel="noopener" className="underline underline-offset-2">
+        <a href={Routes.serviciosPrivacy} target="_blank" rel="noopener" className="underline underline-offset-2">
           Aviso de privacidad
         </a>
       </p>

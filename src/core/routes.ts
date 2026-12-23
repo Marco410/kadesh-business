@@ -70,6 +70,8 @@ export const Routes = {
   conocenos: "/conocenos",
   /** Desarrollo a la medida (sistemas, apps, páginas web). `#diagnostico` es el formulario. */
   servicios: "/servicios",
+  /** Privacy notice of the services only; `/privacidad` describes the Kadesh Negocios platform. */
+  serviciosPrivacy: "/servicios/privacidad",
   serviciosDiagnosis: "/servicios#diagnostico",
   precios: "/precios",
   /** Programa de referidos (antes era una sección de la home). */

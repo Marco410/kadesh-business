@@ -10,14 +10,14 @@ import ContactLink from "./ContactLink";
 /**
  * Own header and footer of /servicios. The site's `BrandNavigation` and `Footer` belong to
  * Kadesh Negocios (prices, trial, login, blog) and must not be used here: ad visitors came for
- * custom development. Nothing in this file links to a Negocios page except the privacy notice.
+ * custom development. Nothing in this file may link to a Negocios page.
  */
-export function ServicesHeader() {
+export function ServicesHeader({ homeHref = `#${TOP_ID}` }: { homeHref?: string }) {
   return (
     <div className="fixed inset-x-0 top-3 z-50">
       <Container>
         <div className="flex items-center justify-between gap-3 rounded-full border border-k-line bg-[color-mix(in_srgb,var(--k-surface)_88%,transparent)] py-1.5 pl-4 pr-1.5 backdrop-blur-[14px] sm:pl-5">
-          <a href={`#${TOP_ID}`} aria-label="Kadesh, ir al principio" className="flex items-center gap-2">
+          <a href={homeHref} aria-label="Kadesh, ir al principio" className="flex items-center gap-2">
             <Image
               src="/logo.png"
               alt=""
@@ -72,8 +72,7 @@ export function ServicesFooter() {
             </a>
           </li>
           <li>
-            {/* New tab: the notice is shared with the rest of the site and carries its menu. */}
-            <a href={Routes.privacy} target="_blank" rel="noopener" className={linkClass}>
+            <a href={Routes.serviciosPrivacy} className={linkClass}>
               Aviso de privacidad
             </a>
           </li>

@@ -8,6 +8,7 @@
 - Encabezado sobrio: el H1 (único de la página), el subtítulo y la fecha de actualización en monoespaciada (`MonoMeta`, es un dato). Sin palabra serif ni decoración: es una página para leer.
 - **Índice** (`toc`): en celular, un desplegable «Contenido» (`<details>`, sin JS); desde `lg`, una columna fija al lado del texto. Cada `id` del índice debe existir en un `h2` del texto.
 - **Tipografía del texto:** se aplica a los `h2`, `p`, `ul`, `ol`, `a` y `strong` hijos con selectores de Tailwind (`[&_p]:…`), así las páginas conservan su marcado tal cual y no llevan clases por párrafo. Medida de ~68 caracteres, cuerpo de 17 px con interlineado 1.7, enlaces subrayados en `accent-strong` (pasa AA en claro y en oscuro).
+- `header` y `footer` (opcionales) cambian el menú y el pie del sitio; los usa `/servicios/privacidad`, que no debe mostrar Kadesh Negocios.
 - `footnote`: la línea final (domicilio, fecha) separada por una línea.
 
 ## Reglas
