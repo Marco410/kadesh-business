@@ -204,3 +204,21 @@ export const ADMIN_SET_POS_STOCK_MINIMUM_MUTATION = gql`
     adminSetPosStockMinimum(companyId: $companyId, branchId: $branchId, variantId: $variantId, minMilli: $minMilli)
   }
 `;
+
+export const ADMIN_IMPORT_POS_PRODUCTS_MUTATION = gql`
+  mutation AdminImportPosProducts($companyId: ID!, $branchId: ID!, $rows: [PosImportRowInput!]!, $importKey: String) {
+    adminImportPosProducts(companyId: $companyId, branchId: $branchId, rows: $rows, importKey: $importKey) {
+      created
+      updated
+      skipped
+      errors {
+        row
+        message
+      }
+    }
+  }
+`;
+
+export type AdminImportPosProductsResponse = {
+  adminImportPosProducts: { created: number; updated: number; skipped: number; errors: Array<{ row: number; message: string }> };
+};

@@ -17,6 +17,7 @@ import {
 } from "../../../ui";
 import { NAME_BUTTON_CLASS } from "../../clientsStyles";
 import { formatCents, formatStock } from "./pos-products/format";
+import ImportDialog from "./pos-products/ImportDialog";
 import ProductForm, { ProductThumb } from "./pos-products/ProductForm";
 import StockDialog from "./pos-products/StockDialog";
 import {
@@ -71,6 +72,7 @@ function Products({ companyId, branches, defaultVat }: { companyId: string; bran
   const [page, setPage] = useState(1);
   /** `null` closed, `""` a new one. */
   const [editing, setEditing] = useState<string | null>(null);
+  const [importing, setImporting] = useState(false);
   const [stockOf, setStockOf] = useState<AdminPosCatalogItem | null>(null);
   const q = useDebouncedValue(search.trim());
 
@@ -91,9 +93,14 @@ function Products({ companyId, branches, defaultVat }: { companyId: string; bran
       title={TITLE}
       description={DESCRIPTION}
       action={
-        <AdminButton variant="dark" size="sm" onClick={() => setEditing("")}>
-          Agregar producto
-        </AdminButton>
+        <div className="flex flex-wrap gap-2">
+          <AdminButton variant="outline" size="sm" onClick={() => setImporting(true)}>
+            Importar
+          </AdminButton>
+          <AdminButton variant="dark" size="sm" onClick={() => setEditing("")}>
+            Agregar producto
+          </AdminButton>
+        </div>
       }
     >
       <div className="space-y-4">
@@ -156,6 +163,7 @@ function Products({ companyId, branches, defaultVat }: { companyId: string; bran
       {editing != null ? (
         <ProductForm key={editing} productId={editing || null} companyId={companyId} branch={branch} defaultVat={defaultVat} onClose={() => setEditing(null)} onChanged={reload} />
       ) : null}
+      {importing ? <ImportDialog companyId={companyId} branch={branch} onClose={() => setImporting(false)} onChanged={reload} /> : null}
       {stockOf ? <StockDialog key={stockOf.variantId} companyId={companyId} branch={branch} item={stockOf} onClose={() => setStockOf(null)} onChanged={reload} /> : null}
     </AdminSectionCard>
   );
