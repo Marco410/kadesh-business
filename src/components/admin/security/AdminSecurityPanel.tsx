@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useQuery } from "@apollo/client";
 import {
   Alert02Icon,
+  Search01Icon,
   SecurityBlockIcon,
   UserMultipleIcon,
 } from "@hugeicons/core-free-icons";
@@ -13,6 +14,7 @@ import { FOCUS_RING_CLASS } from "kadesh/components/profile/sales/clientesStyles
 import { Routes } from "kadesh/core/routes";
 import { cn } from "kadesh/utils/cn";
 import { formatDate, formatDateShort } from "kadesh/utils/format-date";
+import { AppChip } from "../activity/ActivityContext";
 import { toneChip } from "../activity/activityStyles";
 import { ROW_CLASS, TABLE_WRAP_CLASS, TD_BASE_CLASS, TH_BASE_CLASS } from "../analytics/analyticsStyles";
 import { HAIRLINE_LIST_CLASS, NAME_BUTTON_CLASS } from "../clients/clientsStyles";
@@ -117,7 +119,7 @@ export default function AdminSecurityPanel() {
       {/* The page header already shows the «Seguridad» title; only the how-to line stays. Table shells are `relative` so the sr-only «Acciones» header cannot widen the page. */}
       <p className="max-w-3xl text-sm text-dash-muted">
         Límites contra abuso (logins, registros, reportes, comentarios, reseñas, contacto y
-        veterinarias), IPs con varias cuentas nuevas e IPs bloqueadas. Cuando alguien se pasa de un
+        veterinarias), sondeos de la API, IPs con varias cuentas nuevas e IPs bloqueadas. Cuando alguien se pasa de un
         límite varias veces, te llega un aviso a la campana.
       </p>
 
@@ -133,7 +135,15 @@ export default function AdminSecurityPanel() {
 
       {summary ? (
         /* Color layer: limits amber (Seguridad), blocked IPs red, shared-IP accounts violet (Personas). */
-        <AdminStatStrip ariaLabel="Resumen de seguridad" columns="grid-cols-1 sm:grid-cols-3">
+        <AdminStatStrip ariaLabel="Resumen de seguridad" columns="grid-cols-2 lg:grid-cols-4">
+          <AdminStatTile
+            bare
+            label="Sondeos de la API"
+            icon={Search01Icon}
+            iconTone="red"
+            value={summary.probes.length}
+            tone={summary.probes.length ? "danger" : "default"}
+          />
           <AdminStatTile
             bare
             label="Límites rebasados"
@@ -162,7 +172,72 @@ export default function AdminSecurityPanel() {
 
       {summary ? (
         <>
-          <AdminSectionCard title="Límites rebasados" icon={Alert02Icon} tone="amber" index={1}>
+          <AdminSectionCard
+            title="Sondeos de la API"
+            description="Una IP que probó muchas consultas distintas que no existen o no le tocan. Cada una es un solo incidente; se bloquea 1 hora sola, salvo que la use un admin o mucha gente."
+            icon={Search01Icon}
+            tone="red"
+            index={1}
+          >
+            {summary.probes.length === 0 ? (
+              <p className="text-sm text-dash-soft">Nadie sondeó la API en el periodo.</p>
+            ) : (
+              <div className={cn(TABLE_WRAP_CLASS, "relative")}>
+                <table className="w-full text-left text-sm">
+                  <thead>
+                    <tr>
+                      <th className={TH}>IP</th>
+                      <th className={cn(TH, "hidden md:table-cell")}>Qué probó</th>
+                      <th className={cn(TH, "text-right")}>Rechazos</th>
+                      <th className={cn(TH, "hidden text-right sm:table-cell")}>Cuentas</th>
+                      <th className={cn(TH, "hidden lg:table-cell")}>Cuándo</th>
+                      <th className={TH}>
+                        <span className="sr-only">Acciones</span>
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {summary.probes.map((probe) => (
+                      <tr key={probe.ip} className={ROW_CLASS}>
+                        <td className={cn(TD, "min-w-[8.5rem]")}>
+                          <IpCell ip={probe.ip} />
+                          {probe.blocked ? <BlockedBadge /> : null}
+                        </td>
+                        <td className={cn(TD, "hidden max-w-[20rem] md:table-cell")}>
+                          <div className="flex flex-wrap gap-1">
+                            {probe.apps.map((app) => (
+                              <AppChip key={app} app={app} />
+                            ))}
+                          </div>
+                          <p className="mt-1 line-clamp-2 break-words font-k-mono text-[0.7rem] text-dash-muted">
+                            {probe.operations.join(", ")}
+                          </p>
+                        </td>
+                        <td className={cn(TD, "text-right")}>
+                          <CountCell value={probe.attempts} />
+                          <span className="block text-[11px] text-dash-faint">
+                            {probe.distinctCount.toLocaleString("es-MX")} distintos
+                          </span>
+                        </td>
+                        <td className={cn(TD, "hidden text-right sm:table-cell")}>
+                          <CountCell value={probe.accounts} />
+                        </td>
+                        <td className={cn(TD, "hidden whitespace-nowrap text-dash-soft lg:table-cell")}>
+                          {formatDate(probe.firstAt)}
+                          <span className="block text-xs text-dash-faint">a {formatDate(probe.lastAt)}</span>
+                        </td>
+                        <td className={cn(TD, "text-right")}>
+                          {!probe.blocked ? <BlockIpButton ip={probe.ip} /> : null}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </AdminSectionCard>
+
+          <AdminSectionCard title="Límites rebasados" icon={Alert02Icon} tone="amber" index={2}>
             {summary.rateLimited.length === 0 ? (
               <AdminEmptyState
                 title="Nadie se pasó de los límites"
@@ -228,7 +303,7 @@ export default function AdminSecurityPanel() {
             description="Dos o más registros desde la misma IP en el periodo. Puede ser una familia o una oficina; muchas cuentas seguidas suelen ser bots o multicuentas."
             icon={UserMultipleIcon}
             tone="violet"
-            index={2}
+            index={3}
           >
             {summary.signupIps.length === 0 ? (
               <p className="text-sm text-dash-soft">Ninguna IP creó varias cuentas en el periodo.</p>
@@ -275,7 +350,7 @@ export default function AdminSecurityPanel() {
         title={`IPs bloqueadas${summary ? ` (${summary.blockedCount})` : ""}`}
         icon={SecurityBlockIcon}
         tone="red"
-        index={3}
+        index={4}
       >
         <ManualBlock />
         {blockedIps.length === 0 ? (

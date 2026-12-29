@@ -436,6 +436,7 @@ export const ACTIVITY_APPS = [
   { slug: "pet", value: "pet-web", label: "Kadesh Pet" },
   { slug: "negocios", value: "business-web", label: "Negocios" },
   { slug: "movil", value: "pet-mobile", label: "App móvil" },
+  { slug: "pos", value: "pos-web", label: "Kadesh POS" },
 ] as const;
 
 export type ActivityAppSlug = (typeof ACTIVITY_APPS)[number]["slug"];
