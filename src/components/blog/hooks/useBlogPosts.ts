@@ -54,7 +54,7 @@ export function useBlogPosts({
   // Sin posts iniciales (otra categoría que la del HTML, o el servidor falló) sí se consulta.
   const canUseInitial = currentPage === 1 && initialPosts.length > 0;
 
-  const { data, loading, error } = useQuery<
+  const { data, loading, error, refetch } = useQuery<
     GetPostsQueryResult,
     GetPostsQueryVariables
   >(GET_POSTS_QUERY, {
@@ -102,6 +102,7 @@ export function useBlogPosts({
     loading: isLoading,
     isPageLoading: loading && !isLoading,
     error,
+    retry: () => void refetch().catch(() => undefined),
     currentPage,
     totalPages,
     totalPosts,

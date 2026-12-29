@@ -5,6 +5,11 @@ export const ADMIN_ERROR_ISSUES_QUERY = gql`
   query AdminErrorIssues($input: AdminErrorIssuesInput) {
     adminErrorIssues(input: $input) {
       openCount
+      totalCount
+      freshCount
+      reopenedCount
+      timesCount
+      hiddenProbeEvents
       items {
         fingerprint
         type
@@ -81,7 +86,17 @@ export type AdminErrorIssue = {
 };
 
 export type AdminErrorIssuesResponse = {
-  adminErrorIssues: { openCount: number; items: AdminErrorIssue[] };
+  adminErrorIssues: {
+    openCount: number;
+    /** Groups that match every filter; the rest of the counts are over them, not over the page. */
+    totalCount: number;
+    freshCount: number;
+    reopenedCount: number;
+    timesCount: number;
+    /** Rejected requests of API probes, shown in Seguridad instead. */
+    hiddenProbeEvents: number;
+    items: AdminErrorIssue[];
+  };
 };
 
 export type AdminErrorIssuesInput = {
@@ -90,7 +105,10 @@ export type AdminErrorIssuesInput = {
   days?: number;
   search?: string | null;
   take?: number;
+  skip?: number;
 };
+
+export const ERRORS_PAGE_SIZE = 50;
 
 /** Filtros de la URL (`&estado=`, `&rango=`). */
 export const ERROR_STATUS_FILTERS = [
