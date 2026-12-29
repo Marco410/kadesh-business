@@ -5,6 +5,17 @@ export const ADMIN_SECURITY_QUERY = gql`
   query AdminSecurity($days: Int) {
     adminSecuritySummary(days: $days) {
       blockedCount
+      probes {
+        ip
+        attempts
+        distinctCount
+        accounts
+        apps
+        operations
+        firstAt
+        lastAt
+        blocked
+      }
       rateLimited {
         ip
         rule
@@ -73,6 +84,19 @@ export type AdminRateLimitHit = {
   actor: PersonRef | null;
 };
 
+/** One IP that tried many requests that do not exist or are not allowed. */
+export type AdminApiProbe = {
+  ip: string;
+  attempts: number;
+  distinctCount: number;
+  accounts: number;
+  apps: string[];
+  operations: string[];
+  firstAt: string;
+  lastAt: string;
+  blocked: boolean;
+};
+
 export type AdminSignupIp = { ip: string; accounts: number; lastAt: string; blocked: boolean };
 
 export type AdminBlockedIp = {
@@ -88,6 +112,7 @@ export type AdminBlockedIp = {
 export type AdminSecurityResponse = {
   adminSecuritySummary: {
     blockedCount: number;
+    probes: AdminApiProbe[];
     rateLimited: AdminRateLimitHit[];
     signupIps: AdminSignupIp[];
   };

@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import Link from "next/link";
 import { useQuery } from "@apollo/client";
 import {
   Alert02Icon,
@@ -12,6 +13,7 @@ import { TONE_FILL_CLASS, TONE_TILE_CLASS } from "kadesh/components/app-shell";
 import { FOCUS_RING_CLASS } from "kadesh/components/profile/sales/clientesStyles";
 import { formatDate } from "kadesh/utils/format-date";
 import { cn } from "kadesh/utils/cn";
+import { Routes } from "kadesh/core/routes";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { AppChip } from "../activity/ActivityContext";
 import {
@@ -21,6 +23,7 @@ import {
 } from "../activity/activityStyles";
 import { CLICK_ROW_CLASS, TD_BASE_CLASS, TH_BASE_CLASS } from "../analytics/analyticsStyles";
 import {
+  ADMIN_TABS,
   activityAppValue,
   pageLabel,
   parseActivityAppSlug,
@@ -32,6 +35,7 @@ import {
   AdminErrorState,
   AdminFilterChips,
   AdminLoadingRows,
+  AdminPagination,
   AdminSearchInput,
   AdminStatStrip,
   AdminStatTile,
@@ -39,6 +43,7 @@ import {
 } from "../ui";
 import {
   ADMIN_ERROR_ISSUES_QUERY,
+  ERRORS_PAGE_SIZE,
   ERROR_RANGE_FILTERS,
   ERROR_STATUS_FILTERS,
   errorOriginLabel,
@@ -56,18 +61,6 @@ const STATUS_FILTER_OPTIONS = ERROR_STATUS_FILTERS.map(({ value, label, api }) =
   dot: api === "all" ? undefined : TONE_FILL_CLASS[errorStatusTone(api, false)],
 }));
 
-const DAY_MS = 24 * 60 * 60 * 1000;
-
-/** New in the last 24 h, reopened and total times, from the rows already loaded. */
-function summarizeIssues(items: AdminErrorIssuesResponse["adminErrorIssues"]["items"]) {
-  const since = Date.now() - DAY_MS;
-  return {
-    fresh: items.filter((item) => new Date(item.firstSeen).getTime() >= since).length,
-    reopened: items.filter((item) => item.reopened).length,
-    times: items.reduce((sum, item) => sum + item.count, 0),
-  };
-}
-
 const TH = `${TH_BASE_CLASS} px-3 py-2.5`;
 const TD = `${TD_BASE_CLASS} px-3 py-3 align-middle`;
 
@@ -84,6 +77,10 @@ export default function AdminErrorsPanel() {
   const openFingerprint = searchParams.get("huella");
   const [search, setSearch] = useState("");
   const debouncedSearch = useDebouncedValue(search);
+  // The page belongs to one set of filters: changing any of them goes back to the first.
+  const filterKey = [statusSlug, rangeSlug, appSlug, debouncedSearch.trim()].join("|");
+  const [paging, setPaging] = useState({ filterKey, page: 1 });
+  const page = paging.filterKey === filterKey ? paging.page : 1;
 
   const variables = useMemo(
     () => ({
@@ -92,10 +89,11 @@ export default function AdminErrorsPanel() {
         days: ERROR_RANGE_FILTERS.find((item) => item.value === rangeSlug)?.days ?? 7,
         app: activityAppValue(appSlug),
         search: debouncedSearch.trim() || null,
-        take: 100,
+        take: ERRORS_PAGE_SIZE,
+        skip: (page - 1) * ERRORS_PAGE_SIZE,
       },
     }),
-    [statusSlug, rangeSlug, appSlug, debouncedSearch],
+    [statusSlug, rangeSlug, appSlug, debouncedSearch, page],
   );
 
   const { data, loading, error, refetch } = useQuery<AdminErrorIssuesResponse>(
@@ -105,19 +103,32 @@ export default function AdminErrorsPanel() {
   const items = data?.adminErrorIssues.items ?? [];
   const openCount = data?.adminErrorIssues.openCount ?? null;
   const selected = items.find((item) => item.fingerprint === openFingerprint) ?? null;
-  // Summary of the list already loaded (no extra request): new in the last 24 h, reopened, times.
-  const listStats = useMemo(() => summarizeIssues(data?.adminErrorIssues.items ?? []), [data]);
+  const totals = data?.adminErrorIssues;
 
   return (
     <div className="flex flex-col gap-4">
       {/* The page header already shows the «Errores» title; only the how-to line stays. */}
       <p className="max-w-3xl text-sm text-dash-muted">
-        Lo que le falla a la gente en Kadesh Pet, Negocios y la app, agrupado por error. Incluye
+        Lo que le falla a la gente en Kadesh Pet, Negocios, Kadesh POS y la app, agrupado por error. Incluye
         errores del servidor y del navegador (sin conexión, pantallas caídas).
         {openCount != null ? ` ${openCount.toLocaleString("es-MX")} abiertos en el periodo.` : ""}
       </p>
 
-      {data ? (
+      {totals?.hiddenProbeEvents ? (
+        <p className="text-sm text-dash-muted">
+          {totals.hiddenProbeEvents.toLocaleString("es-MX")}{" "}
+          {totals.hiddenProbeEvents === 1 ? "rechazo" : "rechazos"} de sondeos de la API no{" "}
+          {totals.hiddenProbeEvents === 1 ? "sale" : "salen"} aquí.{" "}
+          <Link
+            href={Routes.panelAdminTab(ADMIN_TABS.SECURITY)}
+            className={cn("rounded-sm font-medium text-dash-ink underline underline-offset-2", FOCUS_RING_CLASS)}
+          >
+            Ver en Seguridad
+          </Link>
+        </p>
+      ) : null}
+
+      {totals ? (
         <AdminStatStrip ariaLabel="Resumen de errores" columns="grid-cols-2 lg:grid-cols-4">
           <AdminStatTile
             bare
@@ -133,25 +144,25 @@ export default function AdminErrorsPanel() {
             label="Nuevos (24 h)"
             icon={SparklesIcon}
             iconTone="blue"
-            value={listStats.fresh}
-            hint="En esta lista"
+            value={totals.freshCount}
+            hint="En el periodo"
           />
           <AdminStatTile
             bare
             label="Reabiertos"
             icon={RefreshIcon}
             iconTone="amber"
-            value={listStats.reopened}
-            tone={listStats.reopened ? "warning" : "default"}
-            hint="En esta lista"
+            value={totals.reopenedCount}
+            tone={totals.reopenedCount ? "warning" : "default"}
+            hint="En el periodo"
           />
           <AdminStatTile
             bare
             label="Veces"
             icon={Timer02Icon}
             iconTone="gray"
-            value={listStats.times}
-            hint="En esta lista"
+            value={totals.timesCount}
+            hint="En el periodo"
           />
         </AdminStatStrip>
       ) : null}
@@ -277,6 +288,15 @@ export default function AdminErrorsPanel() {
           </div>
         </div>
       )}
+
+      {totals && !error ? (
+        <AdminPagination
+          totalCount={totals.totalCount}
+          pageSize={ERRORS_PAGE_SIZE}
+          currentPage={page}
+          onPageChange={(next) => setPaging({ filterKey, page: next })}
+        />
+      ) : null}
 
       <ErrorIssueDrawer
         issue={selected}

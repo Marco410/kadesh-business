@@ -87,6 +87,7 @@ function BlogSectionContent({
     loading,
     isPageLoading,
     error,
+    retry,
     currentPage,
     totalPages,
     nextPage,
@@ -132,6 +133,7 @@ function BlogSectionContent({
       <BlogErrorState
         message={friendlyErrorText(error, 'Error desconocido al cargar los posts')}
         title="Error al cargar los posts"
+        onRetry={retry}
       />
     );
   }

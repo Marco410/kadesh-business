@@ -59,7 +59,6 @@ export default function NotificationBell({
   useOnPageVisible(() => void refetchCount(), { minHiddenMs: NOTIFICATIONS_REFRESH_AFTER_HIDDEN_MS });
   const [loadList, { data: listData, loading, refetch: refetchList }] =
     useLazyQuery<MyNotificationsResponse>(MY_NOTIFICATIONS_QUERY, {
-      variables: { take: NOTIFICATIONS_PAGE_SIZE },
       fetchPolicy: "network-only",
     });
   const [markRead] = useMutation(MARK_NOTIFICATION_READ_MUTATION);
@@ -87,7 +86,7 @@ export default function NotificationBell({
   const toggle = () => {
     const next = !open;
     setOpen(next);
-    if (next) void loadList();
+    if (next) void loadList({ variables: { take: NOTIFICATIONS_PAGE_SIZE } });
   };
 
   const refresh = async () => {
