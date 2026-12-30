@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { useApplyOnKeyChange } from "kadesh/utils/useApplyOnKeyChange";
 import { useQuery } from "@apollo/client";
 import { useStableQuery } from "kadesh/providers/useStableQuery";
 import { HugeiconsIcon } from "@hugeicons/react";
@@ -9,8 +8,11 @@ import { UserIcon, Chart01Icon, UserAdd01Icon } from "@hugeicons/core-free-icons
 import {
   REFERRED_USERS_QUERY,
   REFERRAL_COMMISSIONS_QUERY,
+  REFERRAL_TOTALS_QUERY,
   type ReferredUsersResponse,
   type ReferralCommissionsResponse,
+  type ReferralPageVariables,
+  type ReferralTotalsResponse,
   type CommissionStatus,
   type CommissionType,
 } from "./queries";
@@ -36,7 +38,8 @@ function formatDate(
 ): string {
   const empty = options?.emptyLabel ?? "—";
   if (dateStr == null || String(dateStr).trim() === "") return empty;
-  const d = new Date(dateStr);
+  // A day without a time ("2026-12-30") is read as local, so it does not move to the day before.
+  const d = new Date(dateStr.length === 10 ? `${dateStr}T00:00:00` : dateStr);
   const t = d.getTime();
   if (Number.isNaN(t) || t <= 0) return empty;
   return d.toLocaleDateString("es-MX", {
@@ -48,6 +51,10 @@ function formatDate(
 
 const STATUS_CONFIG: Record<CommissionStatus, { label: string; className: string }> = {
   PENDING: {
+    label: "Pendiente",
+    className: "bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-400",
+  },
+  EARNED: {
     label: "Pendiente",
     className: "bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-400",
   },
@@ -102,27 +109,30 @@ function SummaryCard({ label, amount, currency, highlight, color, className }: S
   );
 }
 
-function ReferredUsersTab({ userId }: { userId: string }) {
+function LoadError() {
+  return (
+    <p role="alert" className="py-16 text-center text-sm text-dash-muted">
+      No pudimos cargar esta lista. Recarga la página e intenta de nuevo.
+    </p>
+  );
+}
+
+function ReferredUsersTab() {
   const [page, setPage] = useState(1);
 
-  const { data, loading } = useQuery<ReferredUsersResponse>(REFERRED_USERS_QUERY, {
-    variables: { where: { referredBy: { id: { equals: userId } } } },
-    skip: !userId,
-  });
-
-  const users = data?.users ?? [];
-  const totalPages = Math.max(1, Math.ceil(users.length / REFERRED_USERS_PAGE_SIZE));
-  const currentPage = Math.min(page, totalPages);
-  const paginatedUsers = users.slice(
-    (currentPage - 1) * REFERRED_USERS_PAGE_SIZE,
-    currentPage * REFERRED_USERS_PAGE_SIZE,
+  const { data, previousData, loading, error } = useQuery<ReferredUsersResponse, ReferralPageVariables>(
+    REFERRED_USERS_QUERY,
+    { variables: { take: REFERRED_USERS_PAGE_SIZE, skip: (page - 1) * REFERRED_USERS_PAGE_SIZE } },
   );
 
-  useApplyOnKeyChange(userId, () => {
-    setPage(1);
-  });
+  const result = (data ?? previousData)?.myReferredUsers;
+  const users = result?.items ?? [];
+  const total = result?.total ?? 0;
+  const totalPages = Math.max(1, Math.ceil(total / REFERRED_USERS_PAGE_SIZE));
 
-  if (loading) {
+  if (error && !result) return <LoadError />;
+
+  if (loading && !result) {
     return (
       <div className="flex items-center justify-center py-16">
         <div className="animate-spin rounded-full h-8 w-8 border-2 border-orange-500 border-t-transparent" />
@@ -130,7 +140,7 @@ function ReferredUsersTab({ userId }: { userId: string }) {
     );
   }
 
-  if (!users.length) {
+  if (!total) {
     return (
       <div className="flex flex-col items-center justify-center py-16 text-center">
         <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-orange-500/10 text-orange-500 mb-4">
@@ -147,20 +157,19 @@ function ReferredUsersTab({ userId }: { userId: string }) {
   return (
     <div className="space-y-3">
       <p className="text-sm text-dash-muted">
-        <span className="font-medium text-dash-soft">{users.length}</span>{" "}
-        {users.length === 1 ? "usuario registrado" : "usuarios registrados"} con tu código
+        <span className="font-medium text-dash-soft">{total}</span>{" "}
+        {total === 1 ? "usuario registrado" : "usuarios registrados"} con tu código
         <span className="text-dash-faint"> · más recientes primero</span>
       </p>
       <div className="rounded-xl border border-dash-line bg-dash-surface overflow-hidden">
-        <div className="hidden sm:grid sm:grid-cols-[minmax(0,1fr)_auto_auto] gap-4 px-5 py-2.5 border-b border-dash-line bg-dash-surface-2 text-[10px] font-semibold uppercase tracking-wide text-dash-faint">
+        <div className="hidden sm:grid sm:grid-cols-[minmax(0,1fr)_auto] gap-4 px-5 py-2.5 border-b border-dash-line bg-dash-surface-2 text-[10px] font-semibold uppercase tracking-wide text-dash-faint">
           <span>Referido</span>
-          <span className="text-right sm:text-left whitespace-nowrap">Último acceso</span>
           <span className="text-right sm:text-left whitespace-nowrap">Registro</span>
         </div>
         <ul className="divide-y divide-dash-line">
-          {paginatedUsers.map((user) => (
+          {users.map((user) => (
             <li key={user.id}>
-              <div className="flex flex-col gap-3 px-5 py-4 sm:grid sm:grid-cols-[minmax(0,1fr)_auto_auto] sm:items-center sm:gap-4">
+              <div className="flex flex-col gap-3 px-5 py-4 sm:grid sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:gap-4">
                 <div className="flex items-center gap-3 min-w-0">
                   <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-dash-surface-2 text-dash-faint">
                     <HugeiconsIcon icon={UserIcon} size={18} />
@@ -169,18 +178,10 @@ function ReferredUsersTab({ userId }: { userId: string }) {
                     <p className="text-sm font-medium text-dash-ink truncate">
                       {user.name?.trim() || "Sin nombre"}
                     </p>
-                    <p className="text-xs text-dash-muted truncate">{user.email}</p>
+                    <p className="text-xs text-dash-muted truncate">{user.maskedEmail}</p>
                   </div>
                 </div>
                 <div className="flex sm:contents flex-wrap gap-4 pl-[52px] sm:pl-0">
-                  <div className="min-w-[8.5rem]">
-                    <p className="text-[10px] font-medium uppercase tracking-wide text-dash-faint sm:hidden">
-                      Último acceso
-                    </p>
-                    <p className="text-sm text-dash-soft tabular-nums">
-                      {formatDate(user.lastLoginAt, { emptyLabel: "Sin ingresos aún" })}
-                    </p>
-                  </div>
                   <div className="min-w-[8.5rem]">
                     <p className="text-[10px] font-medium uppercase tracking-wide text-dash-faint sm:hidden">
                       Registro
@@ -197,25 +198,25 @@ function ReferredUsersTab({ userId }: { userId: string }) {
         {totalPages > 1 && (
           <div className="flex flex-col gap-2 border-t border-dash-line px-5 py-3.5 sm:flex-row sm:items-center sm:justify-between">
             <p className="text-xs text-dash-faint">
-              {(currentPage - 1) * REFERRED_USERS_PAGE_SIZE + 1}–
-              {Math.min(currentPage * REFERRED_USERS_PAGE_SIZE, users.length)} de {users.length}
+              {(page - 1) * REFERRED_USERS_PAGE_SIZE + 1}–
+              {Math.min(page * REFERRED_USERS_PAGE_SIZE, total)} de {total}
             </p>
             <div className="flex items-center gap-1">
               <button
                 type="button"
-                onClick={() => setPage(Math.max(1, currentPage - 1))}
-                disabled={currentPage === 1}
+                onClick={() => setPage(Math.max(1, page - 1))}
+                disabled={page === 1}
                 className="rounded-lg border border-dash-line px-3 py-1.5 text-xs font-medium text-dash-soft dark:text-[#bdbdbd] hover:bg-dash-hover disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
               >
                 ← Anterior
               </button>
               <span className="px-2 text-xs text-dash-muted">
-                {currentPage} / {totalPages}
+                {page} / {totalPages}
               </span>
               <button
                 type="button"
-                onClick={() => setPage(Math.min(totalPages, currentPage + 1))}
-                disabled={currentPage === totalPages}
+                onClick={() => setPage(Math.min(totalPages, page + 1))}
+                disabled={page === totalPages}
                 className="rounded-lg border border-dash-line px-3 py-1.5 text-xs font-medium text-dash-soft dark:text-[#bdbdbd] hover:bg-dash-hover disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
               >
                 Siguiente →
@@ -231,31 +232,26 @@ function ReferredUsersTab({ userId }: { userId: string }) {
 const PAGE_SIZE = 15;
 const REFERRED_USERS_PAGE_SIZE = 10;
 
-function CommissionsTab({ userId }: { userId: string }) {
+function CommissionsTab() {
   const [page, setPage] = useState(1);
 
-  const { data, loading } = useQuery<ReferralCommissionsResponse>(REFERRAL_COMMISSIONS_QUERY, {
-    variables: { where: { referrer: { id: { equals: userId } } }, orderBy: [{ createdAt: "desc" }] },
-    skip: !userId,
-  });
-
-  const commissions = data?.saasReferralCommissions ?? [];
-  const currency = commissions[0]?.currency ?? "mxn";
-  const totalPages = Math.max(1, Math.ceil(commissions.length / PAGE_SIZE));
-  const paginated = commissions.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
-
-  type TotalsKey = "pending" | "paid" | "cancelled" | "total";
-  const totals = commissions.reduce<Record<TotalsKey, number>>(
-    (acc, c) => {
-      const key = c.status.toLowerCase() as "pending" | "paid" | "cancelled";
-      acc[key] += c.amount;
-      if (key !== "cancelled") acc.total += c.amount;
-      return acc;
-    },
-    { pending: 0, paid: 0, cancelled: 0, total: 0 },
+  const { data, previousData, loading, error } = useQuery<ReferralCommissionsResponse, ReferralPageVariables>(
+    REFERRAL_COMMISSIONS_QUERY,
+    { variables: { take: PAGE_SIZE, skip: (page - 1) * PAGE_SIZE } },
   );
+  const { data: totalsData } = useQuery<ReferralTotalsResponse>(REFERRAL_TOTALS_QUERY);
 
-  if (loading) {
+  const result = (data ?? previousData)?.myReferralCommissions;
+  const commissions = result?.items ?? [];
+  const total = result?.total ?? 0;
+  const currency = commissions[0]?.currency ?? "mxn";
+  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  const pending = totalsData?.myReferralProgram.pendingAmount ?? 0;
+  const paid = totalsData?.myReferralProgram.paidAmount ?? 0;
+
+  if (error && !result) return <LoadError />;
+
+  if (loading && !result) {
     return (
       <div className="flex items-center justify-center py-16">
         <div className="animate-spin rounded-full h-8 w-8 border-2 border-orange-500 border-t-transparent" />
@@ -263,7 +259,7 @@ function CommissionsTab({ userId }: { userId: string }) {
     );
   }
 
-  if (!commissions.length) {
+  if (!total) {
     return (
       <div className="flex flex-col items-center justify-center py-16 text-center">
         <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-orange-500/10 text-orange-500 mb-4">
@@ -282,19 +278,19 @@ function CommissionsTab({ userId }: { userId: string }) {
       <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
         <SummaryCard
           label="Total generado"
-          amount={totals.total}
+          amount={pending + paid}
           currency={currency}
           highlight
         />
         <SummaryCard
           label="Pendiente de pago"
-          amount={totals.pending}
+          amount={pending}
           currency={currency}
           color="amber"
         />
         <SummaryCard
           label="Pagado"
-          amount={totals.paid}
+          amount={paid}
           currency={currency}
           color="emerald"
           className="col-span-2 sm:col-span-1"
@@ -330,7 +326,7 @@ function CommissionsTab({ userId }: { userId: string }) {
               </tr>
             </thead>
             <tbody className="divide-y divide-dash-line">
-              {paginated.map((commission) => {
+              {commissions.map((commission) => {
                 const statusCfg = STATUS_CONFIG[commission.status] ?? STATUS_CONFIG.PENDING;
                 const typeCfg = TYPE_CONFIG[commission.type] ?? TYPE_CONFIG.RECURRING;
                 const typeLabel =
@@ -345,10 +341,13 @@ function CommissionsTab({ userId }: { userId: string }) {
                 return (
                   <tr key={commission.id} className="hover:bg-dash-hover dark:hover:bg-[#1a1a1a] transition-colors">
                     <td className="px-5 py-3.5">
-                      {commission.referredUser.name} {commission.referredUser.lastName}
+                      {commission.referredName}
                     </td>
                     <td className="px-5 py-3.5">
-                      {commission.plan.name}
+                      {commission.planName ?? "—"}
+                      <span className="block text-xs text-dash-muted">
+                        {commission.app === "pos" ? "Kadesh POS" : "Kadesh Negocios"}
+                      </span>
                     </td>
                     <td className="px-5 py-3.5">
                       <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${typeCfg.className}`}>
@@ -379,8 +378,7 @@ function CommissionsTab({ userId }: { userId: string }) {
         {totalPages > 1 && (
           <div className="flex items-center justify-between border-t border-dash-line px-5 py-3.5">
             <p className="text-xs text-dash-faint">
-              {(page - 1) * PAGE_SIZE + 1}–{Math.min(page * PAGE_SIZE, commissions.length)} de{" "}
-              {commissions.length} comisiones
+              {(page - 1) * PAGE_SIZE + 1}–{Math.min(page * PAGE_SIZE, total)} de {total} comisiones
             </p>
             <div className="flex items-center gap-1">
               <button
@@ -489,9 +487,9 @@ export default function ReferralDashboardSection({ userId }: ReferralDashboardSe
 
 
       {activeSubTab === "users" ? (
-        <ReferredUsersTab userId={userId} />
+        <ReferredUsersTab />
       ) : (
-        <CommissionsTab userId={userId} />
+        <CommissionsTab />
       )}
     </div>
   );

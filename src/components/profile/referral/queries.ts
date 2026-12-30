@@ -1,13 +1,19 @@
 import { gql } from "@apollo/client";
 
+/**
+ * The person's own referrals. Shared with Kadesh POS: the generic `users` list never returns people
+ * of another company, so the back gives here only the name, the masked email and the sign-up date.
+ */
 export const REFERRED_USERS_QUERY = gql`
-  query ReferredUsers($where: UserWhereInput!) {
-    users(where: $where, orderBy: [{ createdAt: desc }]) {
-      id
-      name
-      email
-      createdAt
-      lastLoginAt
+  query MyReferredUsers($take: Int, $skip: Int) {
+    myReferredUsers(take: $take, skip: $skip) {
+      total
+      items {
+        id
+        name
+        maskedEmail
+        createdAt
+      }
     }
   }
 `;
@@ -15,87 +21,74 @@ export const REFERRED_USERS_QUERY = gql`
 export interface ReferredUser {
   id: string;
   name: string;
-  email: string;
-  createdAt: string;
-  lastLoginAt: string | null;
+  maskedEmail: string | null;
+  createdAt: string | null;
 }
 
 export interface ReferredUsersResponse {
-  users: ReferredUser[];
+  myReferredUsers: { total: number; items: ReferredUser[] };
 }
 
-export interface ReferredUsersVariables {
-  where: {
-    referredBy: {
-      id: {
-        equals: string;
-      };
-    };
-  };
+export interface ReferralPageVariables {
+  take: number;
+  skip: number;
 }
 
 export const REFERRAL_COMMISSIONS_QUERY = gql`
-  query ReferralCommissions($where: SaasReferralCommissionWhereInput!, $orderBy: [SaasReferralCommissionOrderByInput!]) {
-    saasReferralCommissions(where: $where, orderBy: $orderBy) {
-      amount
-      currency
-      id
-      notes
-      periodEnd
-      periodIndex
-      periodStart
-      status
-      type
-      updatedAt
-      createdAt
-      referredUser {
+  query MyReferralCommissions($take: Int, $skip: Int) {
+    myReferralCommissions(take: $take, skip: $skip) {
+      total
+      items {
         id
-        name
-        lastName
-      }
-      plan {
-        name
+        amount
+        currency
+        periodStart
+        periodEnd
+        periodIndex
+        status
+        type
+        createdAt
+        referredName
+        planName
+        app
       }
     }
   }
 `;
 
-export type CommissionStatus = "PENDING" | "PAID" | "CANCELLED";
+/** Totals of every commission, not only the page on screen. */
+export const REFERRAL_TOTALS_QUERY = gql`
+  query MyReferralTotals {
+    myReferralProgram {
+      pendingAmount
+      paidAmount
+    }
+  }
+`;
+
+export interface ReferralTotalsResponse {
+  myReferralProgram: { pendingAmount: number; paidAmount: number };
+}
+
+export type CommissionStatus = "PENDING" | "EARNED" | "PAID" | "CANCELLED";
 export type CommissionType = "UPFRONT" | "RECURRING";
 
 export interface ReferralCommission {
+  id: string;
   amount: number;
   currency: string;
-  id: string;
-  notes: string | null;
-  periodEnd: string | null;
-  periodIndex: number;
   periodStart: string | null;
+  periodEnd: string | null;
+  periodIndex: number | null;
   status: CommissionStatus;
   type: CommissionType;
-  updatedAt: string;
-  createdAt: string;
-  referredUser: {
-    id: string;
-    name: string;
-    lastName: string;
-  };
-  plan: {
-    name: string;
-  };
+  createdAt: string | null;
+  referredName: string;
+  planName: string | null;
+  /** `pos` for Kadesh POS plans; anything else is Negocios. */
+  app: string | null;
 }
 
 export interface ReferralCommissionsResponse {
-  saasReferralCommissions: ReferralCommission[];
-}
-
-export interface ReferralCommissionsVariables {
-  where: {
-    referrer: {
-      id: {
-        equals: string;
-      };
-    };
-  };
-  orderBy?: { createdAt: "asc" | "desc" }[];
+  myReferralCommissions: { total: number; items: ReferralCommission[] };
 }
