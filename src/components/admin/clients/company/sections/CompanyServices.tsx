@@ -327,9 +327,13 @@ function ConnectionTest({ companyId, blocked }: { companyId: string; blocked: st
             <p className="mt-3 text-tint-green-fg">
               Conexión correcta. Recargas {mxn(result.rechargesCents ?? 0)} · Servicios {mxn(result.servicesCents ?? 0)}
             </p>
-            <p className="mt-1 text-dash-muted">
-              No demuestra que RNP ya haya habilitado la venta por WebService: confírmalo con ellos.
-            </p>
+            {result.message ? (
+              <p className="mt-1 font-medium text-amber-700 dark:text-amber-300">{result.message}</p>
+            ) : (
+              <p className="mt-1 text-dash-muted">
+                No demuestra que RNP ya haya habilitado la venta por WebService: confírmalo con ellos.
+              </p>
+            )}
           </>
         ) : result ? (
           <p className="mt-3 text-tint-red-fg">{result.message ?? "La prueba falló."}</p>
