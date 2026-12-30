@@ -3,6 +3,7 @@ export const POS_VISTAS = {
   SUMMARY: "resumen",
   BUSINESSES: "negocios",
   PLANS: "planes",
+  INSTALLATIONS: "instalaciones",
   ACTIVITY: "actividad",
 } as const;
 

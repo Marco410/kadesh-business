@@ -22,6 +22,7 @@ import {
   Store01Icon,
   Megaphone01Icon,
   Task01Icon,
+  ToolsIcon,
   UserGroupIcon,
 } from "@hugeicons/core-free-icons";
 import { PIPELINE_STATUS, Role } from "kadesh/constants/constans";
@@ -121,6 +122,7 @@ export const ADMIN_NAV_GROUPS: Array<{ id: string; title: string; items: AdminNa
       { id: "pos-resumen", tone: "gray", label: "Resumen", icon: DashboardBrowsingIcon, tab: "pos", description: "Negocios, pruebas, cobros y uso del punto de venta." },
       { id: "pos-negocios", tone: "green", label: "Negocios", icon: CashierIcon, tab: "pos", vista: "negocios", description: "Quién tiene Kadesh POS, su plan y su acceso." },
       { id: "pos-planes", tone: "amber", label: "Planes", icon: PackageIcon, tab: "pos", vista: "planes", description: "Precio, visibilidad y lo que se lee de cada plan del POS." },
+      { id: "pos-instalaciones", tone: "teal", label: "Instalaciones", icon: ToolsIcon, tab: "pos", vista: "instalaciones", description: "Quién pidió instalación, qué eligió, cuánto deja, y los precios de la página." },
       { id: "pos-actividad", tone: "blue", label: "Actividad", icon: Activity01Icon, tab: "pos", vista: "actividad", description: "Lo que pasa en las cajas de todos los negocios." },
     ],
   },
@@ -866,8 +868,9 @@ export const ADMIN_SCOPED_PARAMS = [
   "app",
   "ip",
   "huella",
-  // Kadesh POS: negocio abierto.
+  // Kadesh POS: negocio y solicitud de instalación abiertos.
   "negocio",
+  "solicitud",
 ] as const;
 
 /** Arma un enlace interno de Operaciones (siempre sobre `Routes.panelAdmin`). */

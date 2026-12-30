@@ -8,6 +8,7 @@ import {
   Notification01Icon,
   SecurityBlockIcon,
   Store01Icon,
+  ToolsIcon,
 } from "@hugeicons/core-free-icons";
 import { Routes } from "kadesh/core/routes";
 import { ADMIN_TABS } from "kadesh/components/admin/constants";
@@ -28,6 +29,8 @@ export const NOTIFICATION_TYPE = {
   SERVICES_DIAGNOSIS_REQUESTED: "services.diagnosis_requested",
   /** A business asked to turn services and top-ups on in its POS (to admins). */
   POS_SERVICES_REQUESTED: "pos.services_requested",
+  /** Someone sent «Arma tu instalación» from the POS prices page (to admins). */
+  POS_INSTALLATION_REQUESTED: "pos.installation_requested",
 } as const;
 
 /**
@@ -57,6 +60,8 @@ export function notificationIcon(type: string | null) {
       return CodeIcon;
     case NOTIFICATION_TYPE.POS_SERVICES_REQUESTED:
       return Store01Icon;
+    case NOTIFICATION_TYPE.POS_INSTALLATION_REQUESTED:
+      return ToolsIcon;
     default:
       return Notification01Icon;
   }
@@ -90,6 +95,9 @@ export function notificationHref(item: NotificationItem): string | null {
     // The company's Kadesh POS tab; the back sends the link with its id.
     case NOTIFICATION_TYPE.POS_SERVICES_REQUESTED:
       return item.url || Routes.panelAdminTab(ADMIN_TABS.CLIENTS);
+    // The request open in Kadesh POS → Instalaciones.
+    case NOTIFICATION_TYPE.POS_INSTALLATION_REQUESTED:
+      return item.url || Routes.panelAdminTab(ADMIN_TABS.POS, { vista: "instalaciones" });
     default:
       return item.url || null;
   }

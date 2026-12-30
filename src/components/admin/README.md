@@ -23,7 +23,7 @@ Operaciones vive en su propio shell (`kadesh/components/app-shell`). No lleva la
    - **Clientes:** Empresas, Personas, Planes.
    - **Contenido:** Blog, Correos, Novedades.
    - **Kadesh Pet:** Resumen, Animales, Veterinarias, Servicios, Eventos, Espacios de rescate, Avisos, Alertas de zona, Tienda, Anuncios.
-   - **Kadesh POS:** Resumen, Negocios, Planes, Actividad.
+   - **Kadesh POS:** Resumen, Negocios, Planes, Instalaciones, Actividad.
 
    Cada item es una sección (`tab`) o una vista (`vista`). Por eso Empresas/Personas, Blog/Correos y las de Pet ya no tienen segmentado propio. La opción activa es una píldora blanca que se desliza, con el icono naranja. Veterinarias, Servicios, Eventos y Espacios de rescate llevan un globo con lo que espera revisión, y Errores con los abiertos en 24 h (`ADMIN_NAV_COUNTS_QUERY`, cada minuto y al verificar o aprobar; el de espacios de rescate va en su propia query, `AdminRescueNavCount`). En móvil el menú es un cajón.
 2. **Vista dentro de una sección** (Artículos / Categorías / Etiquetas, las 7 de Analítica, Catálogo / Módulos, las subvistas del 360): `AdminSegmented`. Pista cálida con la opción activa en píldora que se desliza.
@@ -552,11 +552,12 @@ Las reglas (tipos, lugares, límites, cómo se cuenta) están en kadesh-back `mo
 
 ## Kadesh POS
 
-Grupo **Kadesh POS** del menú (`?tab=pos`, código en `pos/`). Cuatro vistas, y solo se monta la abierta. `?negocio=<id de la empresa>` abre el panel de un negocio desde Resumen, Negocios o Actividad.
+Grupo **Kadesh POS** del menú (`?tab=pos`, código en `pos/`). Cinco vistas, y solo se monta la abierta. `?negocio=<id de la empresa>` abre el panel de un negocio desde Resumen, Negocios o Actividad.
 
 - **Resumen** (sin `vista`): negocios por estado, altas de 30 días, ventas cobradas, dispositivos en uso, pruebas que vencen en 7 días y cobros pendientes.
 - **Negocios** (`&vista=negocios`, filtro en `&estado=`): búsqueda por nombre, plan y vigencia.
 - **Planes** (`&vista=planes`): los `SaasPlan` con `app: pos`. Se edita nombre, visibilidad, «El más elegido», monto, precio tachado, ID del precio de Stripe y los renglones que se leen en precios.
+- **Instalaciones** (`&vista=instalaciones`): solicitudes de «Arma tu instalación» de la página de precios del POS, con estado, desglose, costo, ganancia y porcentaje (en rojo si baja de 20 %; «parcial» si falta cotizar algo). `&solicitud=<id>` abre una, y a eso lleva el aviso de la campana. Los montos son la copia guardada con la solicitud; en lo que quedó por cotizar se captura precio y costo, y el servidor recalcula total y ganancia. `&detalle=precios` edita precios, costos internos, zonas y descuentos: cada guardado es una versión nueva. Carga: lista 1 petición (25 filas y 7 conteos), abrir una solicitud otra, precios otra (1 fila); sin polling.
 - **Actividad** (`&vista=actividad`): la bitácora de las cajas (`PosActivity`, 180 días), por tipo y negocio.
 - **Panel del negocio**: uso, última venta, últimos 10 movimientos y su acceso: dar o extender la prueba, activar sin cobro, pausar ventas (solo lectura) o cancelar el acceso.
 
